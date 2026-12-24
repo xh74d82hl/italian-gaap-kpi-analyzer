@@ -16,6 +16,7 @@ use axum::{
 };
 
 use app_logic::{
+    amounts::format_amount_it,
     balance_sheet_config::get_position_names,
     calculator::{
         calculate_selected_kpis, format_kpi_value, input_notes, validate_balance_sheet,
@@ -24,7 +25,7 @@ use app_logic::{
     kpi_config::{get_available_kpis, CNDCEC_2019_NOTE},
     kpi_requirements_logic::get_kpi_requirements,
     positions,
-    validators::{unknown_position_fields, validate_financial_data},
+    validators::{thousands_reading_notes, unknown_position_fields, validate_financial_data},
 };
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -91,6 +92,8 @@ struct ResultsTemplate {
     /// "ok", "off" or "unknown" (a total is not a finite number).
     balance_state: &'static str,
     balance_difference: String,
+    /// Amounts where a single dot was read as a thousands separator (W2).
+    thousands_notes: Vec<ThousandsNote>,
     /// For the "Modifica dati" form: the KPIs and the amounts as typed.
     selected_kpis: Vec<String>,
     typed_values: Vec<(String, String)>,
@@ -105,6 +108,14 @@ struct ResultsTemplate {
     source_list: Vec<SourceDisplay>,
     /// True when at least one card shows a sector note.
     has_sector_notes: bool,
+}
+
+/// "hai scritto «1.234», letto come 1.234,00 euro".
+struct ThousandsNote {
+    pos: String,
+    label: String,
+    typed: String,
+    read: String,
 }
 
 struct SourceDisplay {
@@ -499,13 +510,10 @@ fn kpi_display_state(
     }
 }
 
-/// An amount of the balance line; never "inf" or "NaN".
+/// An amount of the balance line in Italian notation (4.170.000,00); never
+/// "inf" or "NaN": a value that is not finite reads "n.d.".
 fn balance_amount(value: f64) -> String {
-    if value.is_finite() {
-        format!("{value:.2}")
-    } else {
-        "n.d.".to_string()
-    }
+    format_amount_it(value)
 }
 
 async fn calculate_kpis(form: Result<RawForm, RawFormRejection>) -> Response {
@@ -643,9 +651,24 @@ async fn calculate_kpis(form: Result<RawForm, RawFormRejection>) -> Response {
         "off"
     };
 
+    // Amounts typed with a single dot that was read as a thousands separator
+    // (1.234 -> 1234): shown as a notice, because a decimal may have been meant.
+    let position_names = get_position_names();
+    let thousands_notes: Vec<ThousandsNote> =
+        thousands_reading_notes(&form, &positions_to_validate)
+            .into_iter()
+            .map(|(pos, typed, value)| ThousandsNote {
+                label: position_names.get(&pos).cloned().unwrap_or_default(),
+                pos,
+                typed,
+                read: format_amount_it(value),
+            })
+            .collect();
+
     let template = ResultsTemplate {
         version: VERSION,
         results: display_results,
+        thousands_notes,
         balance_state,
         balance_difference: balance_amount(balance_difference.abs()),
         balance_assets: balance_amount(balance.assets),
@@ -858,7 +881,7 @@ mod tests {
         assert!(shown.is_empty() && !message.is_empty());
 
         let (status, shown, _) = kpi_display_state(Some(2.5), STATUS_OK, "", true);
-        assert_eq!((status.as_str(), shown.as_str()), (STATUS_OK, "2.5000"));
+        assert_eq!((status.as_str(), shown.as_str()), (STATUS_OK, "2,5000"));
         let (status, _, message) = kpi_display_state(None, "not_meaningful", "PN negativo", true);
         assert_eq!(
             (status.as_str(), message.as_str()),
@@ -870,7 +893,8 @@ mod tests {
     fn balance_amounts_never_print_inf_or_nan() {
         assert_eq!(balance_amount(f64::INFINITY), "n.d.");
         assert_eq!(balance_amount(f64::NAN), "n.d.");
-        assert_eq!(balance_amount(60.0), "60.00");
+        assert_eq!(balance_amount(60.0), "60,00");
+        assert_eq!(balance_amount(4_170_000.0), "4.170.000,00");
     }
 
     #[test]

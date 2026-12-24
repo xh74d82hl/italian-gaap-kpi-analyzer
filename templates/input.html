@@ -45,13 +45,14 @@
   </div>
 
   <p class="app-muted">
-    Importi in euro, senza separatore delle migliaia; decimali con la virgola o con il punto (es. 1234,56).
+    Importi in euro: i decimali si scrivono con la virgola, i punti delle migliaia sono accettati (es. 1234,56 oppure 1.234,56).
+    Un importo con un solo punto seguito da tre cifre (es. 1.234) è letto come migliaia e segnalato nella pagina dei risultati.
     I campi lasciati vuoti valgono zero. Perdite e riserve negative vanno inserite con il segno meno.
     Le voci con l'indicazione «Serve ai KPI scelti» entrano nel calcolo dei KPI selezionati; le altre servono solo alla quadratura del bilancio.
   </p>
 
   <!-- Short hint read with each field; the paragraph above is plain text. -->
-  <p id="hint-importi" class="visually-hidden">Importo in euro, es. 1234,56</p>
+  <p id="hint-importi" class="visually-hidden">Importo in euro, es. 1234,56 oppure 1.234,56</p>
 
   <form action="/calculate" method="post" id="input-data-form" novalidate>
     {% for kpi in selected_kpis %}

@@ -25,6 +25,18 @@
     </div>
   {% endif %}
 
+  {% if !thousands_notes.is_empty() %}
+    <div class="alert alert-warning" id="avviso-migliaia">
+      <strong>Attenzione: in {% if thousands_notes.len() == 1 %}un importo{% else %}{{ thousands_notes.len() }} importi{% endif %} il punto è stato letto come separatore delle migliaia.</strong>
+      <ul class="mb-1">
+        {% for note in thousands_notes %}
+          <li>Voce {{ note.pos }} – {{ note.label }}: hai scritto «{{ note.typed }}», letto come {{ note.read }} euro.</li>
+        {% endfor %}
+      </ul>
+      Se intendevi un decimale, usa la virgola: premi «Modifica dati» e correggi l'importo.
+    </div>
+  {% endif %}
+
   {% for note in input_notes %}
     <div class="alert alert-info"><strong>Nota:</strong> {{ note }}</div>
   {% endfor %}

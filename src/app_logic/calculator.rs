@@ -387,13 +387,14 @@ fn calculate_debt_ratio_excl_tfr(data: &BTreeMap<String, f64>) -> KpiResult {
     )
 }
 
-/// Display form of a KPI value: ratios with 4 decimals (0.0376 must not read
-/// "0.04"), amounts in euro with 2. Tests compare the raw `f64`, never this.
+/// Display form of a KPI value, in Italian notation: ratios with 4 decimals
+/// (0,0376 must not read "0,04"), amounts in euro with 2 and thousands dots
+/// (620.000,00). Tests compare the raw `f64`, never this.
 pub fn format_kpi_value(value: f64, is_ratio: bool) -> String {
     if is_ratio {
-        format!("{value:.4}")
+        super::amounts::format_decimal_it(value, 4)
     } else {
-        format!("{value:.2}")
+        super::amounts::format_amount_it(value)
     }
 }
 
@@ -903,8 +904,10 @@ mod tests {
 
     #[test]
     fn ratios_are_displayed_with_four_decimals_and_amounts_with_two() {
-        assert_eq!(format_kpi_value(0.037_649_88, true), "0.0376");
-        assert_eq!(format_kpi_value(620_000.0, false), "620000.00");
+        assert_eq!(format_kpi_value(0.037_649_88, true), "0,0376");
+        assert_eq!(format_kpi_value(2.5, true), "2,5000");
+        assert_eq!(format_kpi_value(620_000.0, false), "620.000,00");
+        assert_eq!(format_kpi_value(-355_000.0, false), "-355.000,00");
     }
 
     #[test]

@@ -127,6 +127,26 @@ fn calculate_body(kpis: &[&str], fields: &[(String, String)]) -> String {
     encode(&all)
 }
 
+/// Italian notation, written here independently of the engine formatter:
+/// 4170000 with 2 decimals -> "4.170.000,00"; 2.5 with 4 -> "2,5000".
+fn italian(value: f64, decimals: usize) -> String {
+    let plain = format!("{:.*}", decimals, value.abs());
+    let (integer, fraction) = plain.split_once('.').unwrap_or((plain.as_str(), ""));
+    let mut grouped = String::new();
+    for (index, digit) in integer.chars().enumerate() {
+        if index > 0 && (integer.len() - index) % 3 == 0 {
+            grouped.push('.');
+        }
+        grouped.push(digit);
+    }
+    let sign = if value < 0.0 { "-" } else { "" };
+    if decimals == 0 {
+        format!("{sign}{grouped}")
+    } else {
+        format!("{sign}{grouped},{fraction}")
+    }
+}
+
 fn count(haystack: &str, needle: &str) -> usize {
     haystack.matches(needle).count()
 }
@@ -291,16 +311,19 @@ async fn valid_balance_sheet_shows_every_kpi_with_the_golden_values() {
         .unwrap();
         // KPI 6 and 11 are amounts in euro, the others pure ratios.
         let shown = if number == "6" || number == "11" {
-            format!("{value:.2}")
+            italian(value, 2)
         } else {
-            format!("{value:.4}")
+            italian(value, 4)
         };
         assert!(body.contains(&shown), "KPI {number} ({key}): {shown}");
     }
     // Total assets = total equity and liabilities = 4,170,000.
     assert!(body.contains("Il bilancio quadra."));
     assert!(!body.contains("non quadra"));
-    assert_eq!(count(&body, "4170000.00"), 2);
+    assert_eq!(italian(4_170_000.0, 2), "4.170.000,00");
+    assert_eq!(count(&body, "4.170.000,00"), 2);
+    assert!(body.contains(">620.000,00<") && body.contains(">1,4697<"));
+    assert!(!body.contains("4170000.00") && !body.contains("1.4697"));
     assert!(!body.contains(">n.d.<"));
     assert!(!body.contains(">n.s.<"));
     // Formula text of each KPI is shown; table headers are scoped.
@@ -381,7 +404,7 @@ async fn empty_field_counts_as_zero() {
 
     assert_eq!(status, StatusCode::OK);
     assert!(body.contains("Risultati KPI"));
-    assert!(body.contains("0.0000"));
+    assert!(body.contains(">0,0000<"));
 }
 
 #[tokio::test]
@@ -398,7 +421,7 @@ async fn zero_denominator_shows_nd() {
     assert_eq!(status, StatusCode::OK);
     assert!(count(&body, ">n.d.<") >= 3);
     assert!(body.contains("Non determinabile"));
-    assert!(body.contains("0.3333"));
+    assert!(body.contains(">0,3333<"));
     assert!(!body.contains("inf"));
     assert!(!body.contains("NaN"));
 }
@@ -419,7 +442,7 @@ async fn negative_equity_shows_ns_and_the_warning() {
     assert!(body.contains("Non significativo"));
     assert!(body.contains("Patrimonio netto negativo o nullo"));
     // KPI 5 is still computed (1.2618) and carries the warning as text.
-    assert!(body.contains("1.2618"));
+    assert!(body.contains(">1,2618<"));
     assert!(body.contains("Attenzione"));
     assert!(body.contains("Patrimonio netto negativo."));
 }
@@ -430,11 +453,11 @@ async fn unbalanced_balance_sheet_is_flagged() {
     let (status, _, body) = post_form("/calculate", calculate_body(&["cash_ratio"], &fields)).await;
 
     assert_eq!(status, StatusCode::OK);
-    assert!(body.contains("il bilancio non quadra (differenza: 60.00)"));
+    assert!(body.contains("il bilancio non quadra (differenza: 60,00)"));
     assert!(!body.contains("Il bilancio quadra."));
-    assert!(body.contains("Totale attivo: 100.00"));
-    assert!(body.contains("totale passivo e patrimonio netto: 40.00"));
-    assert!(body.contains("2.5000"));
+    assert!(body.contains("Totale attivo: 100,00"));
+    assert!(body.contains("totale passivo e patrimonio netto: 40,00"));
+    assert!(body.contains(">2,5000<"));
 }
 
 #[tokio::test]
@@ -616,7 +639,7 @@ async fn every_input_has_a_label_and_sits_in_a_fieldset() {
     assert_eq!(count(&input, "aria-describedby=\"hint-importi\""), fields);
     // W7: the hint read with each field is the short one.
     assert!(input.contains(
-        "<p id=\"hint-importi\" class=\"visually-hidden\">Importo in euro, es. 1234,56</p>"
+        "<p id=\"hint-importi\" class=\"visually-hidden\">Importo in euro, es. 1234,56 oppure 1.234,56</p>"
     ));
     assert_eq!(count(&input, "<fieldset"), count(&input, "<legend"));
     for legend in [
@@ -894,6 +917,7 @@ async fn modifica_dati_brings_back_the_amounts_as_typed() {
         ("pos_31", "499.5"),
         ("pos_79", " 800 "),
         ("pos_59", "1200"),
+        ("pos_32", "1.234,56"),
         ("pos_50", ""),
     ]);
     let selected = ["current_ratio", "cash_ratio"];
@@ -911,6 +935,7 @@ async fn modifica_dati_brings_back_the_amounts_as_typed() {
         ("31", "499.5"),
         ("79", " 800 "),
         ("59", "1200"),
+        ("32", "1.234,56"),
     ] {
         let field = format!("id=\"pos-{pos}\" name=\"pos_{pos}\" value=\"{typed}\"");
         assert!(form.contains(&field), "{field}");
@@ -958,7 +983,7 @@ async fn repeated_position_field_is_rejected() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert!(page.contains("Campi ripetuti: pos_49"));
     assert!(!page.contains("Risultati KPI"));
-    assert!(!page.contains("3.0000"));
+    assert!(!page.contains("3,0000"));
 }
 
 // W9: defensive headers on every response.
@@ -1037,7 +1062,12 @@ async fn overflowing_amounts_never_show_inf_or_a_blank_computed_value() {
     let (status, _, body) =
         post_form("/calculate", calculate_body(&["current_ratio"], &fields)).await;
 
-    assert!(status == StatusCode::OK || status == StatusCode::UNPROCESSABLE_ENTITY);
+    // The engine refuses exponent notation and amounts of 1e15 or more, so
+    // the request stops at the form; the web-layer guard for non-finite
+    // values is covered by the unit tests in src/lib.rs.
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(body.contains("notazione esponenziale"));
+    assert!(body.contains("value=\"1e308\""));
     assert!(body.contains("<main"));
     for text in [
         ">inf<",
@@ -1080,4 +1110,87 @@ async fn one_product_name_and_sentence_case_everywhere() {
     let results = results_for("a_ordinario_sano", &["cash_ratio"]).await;
     assert!(results.contains(">Modifica dati</button>"));
     assert!(results.contains(">Nuova analisi</a>"));
+}
+
+// ------------------------------------------- italian notation (W2, W5)
+
+fn dot_request(typed: &str) -> String {
+    let fields = pairs(&[("pos_49", typed), ("pos_79", "1000")]);
+    calculate_body(&["current_ratio"], &fields)
+}
+
+// W2: a single dot followed by three digits is read as thousands and reported.
+#[tokio::test]
+async fn single_dot_is_read_as_thousands_and_the_results_page_says_so() {
+    let (status, _, body) = post_form("/calculate", dot_request("1.234")).await;
+
+    assert_eq!(status, StatusCode::OK);
+    // 1234 / 1000, not 1.234 / 1000.
+    assert!(body.contains(">1,2340<"));
+    assert!(!body.contains(">0,0012<"));
+    assert!(body.contains("Totale attivo: 1.234,00"));
+    assert!(body.contains("id=\"avviso-migliaia\""));
+    assert!(body.contains(
+        "Attenzione: in un importo il punto è stato letto come separatore delle migliaia."
+    ));
+    assert!(body.contains(
+        "Voce 49 – Depositi bancari e postali: hai scritto «1.234», letto come 1.234,00 euro."
+    ));
+    assert!(body.contains("Se intendevi un decimale, usa la virgola"));
+}
+
+#[tokio::test]
+async fn italian_decimal_with_thousands_dot_is_accepted_without_a_notice() {
+    let (status, _, body) = post_form("/calculate", dot_request("1.234,56")).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains(">1,2346<"));
+    assert!(body.contains("Totale attivo: 1.234,56"));
+    assert!(!body.contains("avviso-migliaia"));
+    assert!(!body.contains("separatore delle migliaia"));
+
+    // Several notes: one line per amount; 0.500 is a decimal and is not listed.
+    let fields = pairs(&[
+        ("pos_49", "12.345"),
+        ("pos_50", "0.500"),
+        ("pos_31", "150.000"),
+        ("pos_79", "1.000.000"),
+    ]);
+    let (status, _, body) =
+        post_form("/calculate", calculate_body(&["current_ratio"], &fields)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("in 2 importi il punto"));
+    assert!(body.contains("hai scritto «12.345», letto come 12.345,00 euro."));
+    assert!(body.contains("hai scritto «150.000», letto come 150.000,00 euro."));
+    assert!(!body.contains("hai scritto «0.500»"));
+    assert!(!body.contains("hai scritto «1.000.000»"));
+    assert!(body.contains("Totale attivo: 162.345,50"));
+}
+
+#[tokio::test]
+async fn english_notation_and_out_of_scale_amounts_are_refused_with_the_reason() {
+    let (status, _, body) = post_form("/calculate", dot_request("1,234,567")).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(body.contains("Valore non valido: più di una virgola"));
+    assert!(body.contains("value=\"1,234,567\""));
+    assert!(body.contains("href=\"#pos-49\""));
+    assert!(!body.contains("Risultati KPI"));
+
+    for (typed, reason) in [
+        ("1e308", "notazione esponenziale"),
+        ("1,234.56", "notazione anglosassone"),
+        ("99999999999999999999", "importo fuori scala"),
+    ] {
+        let (status, _, body) = post_form("/calculate", dot_request(typed)).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{typed}");
+        assert!(body.contains(reason), "{typed}");
+        assert!(body.contains(&format!("value=\"{typed}\"")), "{typed}");
+    }
+}
+
+#[tokio::test]
+async fn input_hint_explains_the_italian_notation() {
+    let (_, _, body) = get("/input?kpis=cash_ratio").await;
+    assert!(body.contains("i punti delle migliaia sono accettati (es. 1234,56 oppure 1.234,56)"));
+    assert!(!body.contains("senza separatore delle migliaia"));
 }
