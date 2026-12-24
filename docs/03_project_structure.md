@@ -72,7 +72,7 @@ italian-gaap-kpi-analyzer/
     *   an invalid value: the form again (422) with an error summary, a message at each field and the typed values kept;
     *   an unknown field, a repeated position or no valid KPI: an error page (400).
 5. `POST /edit` ("Modifica dati" on the results page) returns the form with the amounts as typed.
-6. `POST /select` ("Cambia selezione KPI") returns the selection page with the current KPIs ticked and the amounts in hidden fields.
+6. `POST /select` ("Cambia selezione KPI" on the results page, "Indietro" on the form) returns the selection page with the current KPIs ticked and the amounts in hidden fields.
 7. `GET /calculate`, `GET /edit` and `GET /select` redirect to `/`.
 8. Any other path returns the error page with status 404.
 9. `GET /static/css/custom.css`, `GET /static/js/app.js` and `GET /static/vendor/...` serve the embedded files.

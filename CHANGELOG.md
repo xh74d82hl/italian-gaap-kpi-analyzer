@@ -18,7 +18,7 @@ Formula audit and new web layer. Nothing in this section has been released: the 
 - Results page: the formula applied and the warnings for each KPI
 - Sourced reading notes for each KPI (`docs/kpi/interpretation.md`), shown on the results page under "Come leggerlo"; three KPIs carry a historical CNDCEC 2019 sector reference, the other sixteen carry no threshold. The sources are listed once, at the end of the page
 - Notice on the results page that lists every amount whose single dot was read as a thousands separator, with the text typed and the value used
-- "Cambia selezione KPI" on the results page: goes back to the selection with the current KPIs ticked and keeps the amounts typed so far
+- "Cambia selezione KPI" on the results page: goes back to the selection with the current KPIs ticked and keeps the amounts typed so far. "Indietro" on the input page does the same, including amounts that are not valid yet
 - Input errors: a summary at the top with a link to each field, a message at each invalid field, and the typed values kept
 - Accessibility: a label for every input, fieldsets that follow art. 2424, page landmarks, a skip link, and states written as text instead of colour alone
 - Layout usable at 390 px wide, and a print stylesheet for the results page

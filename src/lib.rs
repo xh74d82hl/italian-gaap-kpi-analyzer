@@ -39,8 +39,8 @@ struct SelectKpiTemplate {
     version: &'static str,
     categories: Vec<KpiCategory>,
     error: String,
-    /// Amounts typed so far, carried as hidden fields when the user comes from
-    /// "Cambia selezione KPI". Empty on an ordinary visit.
+    /// Amounts typed so far, carried as hidden fields when the user comes back
+    /// from the input or the results page. Empty on an ordinary visit.
     typed_values: Vec<(String, String)>,
 }
 
@@ -532,8 +532,9 @@ async fn edit_data(form: Result<RawForm, RawFormRejection>) -> Response {
     .into_response()
 }
 
-/// "Cambia selezione KPI" on the results page: the selection page with the
-/// current KPIs ticked, carrying the amounts as typed.
+/// "Cambia selezione KPI" on the results page and "Indietro" on the input
+/// page: the selection page with the current KPIs ticked, carrying the amounts
+/// as typed. Amounts are not validated here, so a mistyped one survives too.
 async fn change_selection(form: Result<RawForm, RawFormRejection>) -> Response {
     let Submission {
         selected_kpis,

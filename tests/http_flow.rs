@@ -1406,3 +1406,60 @@ async fn an_ordinary_first_visit_has_no_ticks_and_no_carried_amounts() {
     assert_eq!(count(&page, "type=\"hidden\""), 0);
     assert!(!page.contains("importi-conservati"));
 }
+
+#[tokio::test]
+async fn indietro_on_the_input_page_keeps_ticks_and_amounts_even_invalid_ones() {
+    let typed = pairs(&[
+        ("pos_31", "12o.000"),
+        ("pos_49", "1.234"),
+        ("pos_79", "800"),
+    ]);
+    let kpis = ["current_ratio", "cash_ratio"];
+
+    // Same buttons on the empty form and on the form that comes back with errors.
+    let (_, _, empty) = get("/input?kpis=current_ratio,cash_ratio").await;
+    let (status, _, with_errors) = post_form("/calculate", calculate_body(&kpis, &typed)).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    for page in [&empty, &with_errors] {
+        let form = page.split("id=\"input-data-form\"").nth(1).unwrap();
+        let form = form.split("</form>").next().unwrap();
+        let buttons: Vec<&str> = form
+            .split("<button type=\"submit\"")
+            .skip(1)
+            .map(|chunk| chunk.split("</button>").next().unwrap())
+            .collect();
+        // Enter in a field presses the first submit button: the calculation.
+        assert_eq!(buttons.len(), 2);
+        assert!(buttons[0].contains("Calcola KPI"));
+        assert!(!buttons[0].contains("formaction"));
+        assert!(buttons[1].contains("formaction=\"/select\""));
+        assert!(buttons[1].ends_with(">Indietro"));
+        assert!(!form.contains("href=\"/\""));
+    }
+
+    // The browser sends every field of the form, the empty ones too.
+    let mut fields = typed.clone();
+    fields.push(("pos_50".to_string(), String::new()));
+    let (status, headers, select) = post_form("/select", calculate_body(&kpis, &fields)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(location(&headers), "");
+    assert_eq!(ticked_kpis(&select), vec!["cash_ratio", "current_ratio"]);
+    assert_eq!(hidden_amounts(&select), typed);
+
+    // Back on the input page the mistyped amount is there, to be corrected.
+    let (status, _, input) = post_form("/input", selection_body(&select, &["cash_ratio"])).await;
+    assert_eq!(status, StatusCode::OK);
+    for (name, value) in &typed {
+        let field = format!("name=\"{name}\" value=\"{value}\"");
+        assert!(input.contains(&field), "{field}");
+    }
+
+    // Nothing typed yet: the ticks stay and the ordinary redirect applies.
+    let (status, _, select) = post_form("/select", calculate_body(&["cash_ratio"], &[])).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(ticked_kpis(&select), vec!["cash_ratio"]);
+    assert!(!select.contains("importi-conservati"));
+    let (status, headers, _) = post_form("/input", selection_body(&select, &["cash_ratio"])).await;
+    assert_eq!(status, StatusCode::SEE_OTHER);
+    assert_eq!(location(&headers), "/input?kpis=cash_ratio");
+}
