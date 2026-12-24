@@ -327,7 +327,7 @@ async fn valid_balance_sheet_shows_every_kpi_with_the_golden_values() {
     assert!(!body.contains(">n.d.<"));
     assert!(!body.contains(">n.s.<"));
     // Formula text of each KPI is shown; table headers are scoped.
-    assert!(body.contains("Attività Correnti / Passività Correnti"));
+    assert!(body.contains("Attivo corrente / Passività correnti"));
     assert!(body.contains("<th scope=\"col\""));
     assert_eq!(count(&body, "<th scope=\"row\""), 19);
     assert_eq!(count(&body, "<dt>Formula</dt>"), 19);
@@ -1125,6 +1125,32 @@ async fn totals_one_cent_apart_do_not_balance() {
         assert!(body.contains("il bilancio non quadra (differenza: 0,01)"));
         assert!(!body.contains("Il bilancio quadra."), "{assets} {sources}");
     }
+}
+
+// E1: the aggregates of the formulas are defined on the page, once, and only
+// those the formulas name. That the texts match the calculator is tested in
+// src/app_logic/formulas.rs.
+#[tokio::test]
+async fn formulas_come_with_the_definition_of_the_aggregates_they_name() {
+    let page = results_for(
+        "a_ordinario_sano",
+        &["fixed_asset_coverage_ratio", "cash_ratio"],
+    )
+    .await;
+    assert!(page.contains("<dd>Patrimonio netto / Attivo fisso</dd>"));
+    assert!(page.contains("<dd>C.IV disponibilità liquide / Passività correnti</dd>"));
+
+    let terms = page.split("id=\"voci-formule\"").nth(1).unwrap();
+    let terms = terms.split("</dl>").next().unwrap();
+    for name in ["Attivo fisso", "Patrimonio netto", "Passività correnti"] {
+        assert_eq!(count(terms, &format!("<dt>{name}</dt>")), 1, "{name}");
+    }
+    assert_eq!(count(terms, "<dt>"), 3);
+    assert!(terms.contains("− B.III.2 crediti immobilizzati entro 12 mesi"));
+
+    let page = results_for("a_ordinario_sano", &["tangible_net_worth"]).await;
+    assert_eq!(count(&page, "<dt>Patrimonio netto</dt>"), 1);
+    assert_eq!(count(&page, "id=\"voci-formule\""), 1);
 }
 
 // ------------------------------------------- italian notation (W2, W5)

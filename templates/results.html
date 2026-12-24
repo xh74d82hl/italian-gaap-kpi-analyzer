@@ -93,6 +93,17 @@
       I testi «Come leggerlo» sono un aiuto alla lettura, non un giudizio sull'impresa.
       {% if has_sector_notes %}Le note sul settore sono ragionamento dell'autore, non dati: i valori di riferimento vanno cercati nei bilanci di imprese comparabili.{% endif %}
     </p>
+    {% if !aggregates.is_empty() %}
+      <div class="formula-terms mb-3" id="voci-formule">
+        <h3 class="h6">Voci usate nelle formule</h3>
+        <dl class="mb-0">
+          {% for aggregate in aggregates %}
+            <dt>{{ aggregate.name }}</dt>
+            <dd>= {{ aggregate.definition }}.{% if !aggregate.note.is_empty() %} {{ aggregate.note }}{% endif %}</dd>
+          {% endfor %}
+        </dl>
+      </div>
+    {% endif %}
     <div class="row g-3">
       {% for result in results %}
         <div class="col-md-6">

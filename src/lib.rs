@@ -22,6 +22,7 @@ use app_logic::{
         calculate_selected_kpis, format_kpi_value, input_notes, validate_balance_sheet,
         STATUS_NOT_AVAILABLE, STATUS_OK,
     },
+    formulas::{aggregates_named_in, Aggregate},
     kpi_config::{get_available_kpis, CNDCEC_2019_NOTE},
     kpi_requirements_logic::get_kpi_requirements,
     positions,
@@ -96,6 +97,8 @@ struct ResultsTemplate {
     /// "ok", "off" or "unknown" (a total is not a finite number).
     balance_state: &'static str,
     balance_difference: String,
+    /// Definitions of the aggregates named by the formulas on this page.
+    aggregates: Vec<Aggregate>,
     /// Amounts where a single dot was read as a thousands separator (W2).
     thousands_notes: Vec<ThousandsNote>,
     /// For "Modifica dati" and "Cambia selezione KPI": the KPIs and the
@@ -747,8 +750,12 @@ async fn calculate_kpis(form: Result<RawForm, RawFormRejection>) -> Response {
         })
         .collect();
 
+    let aggregates =
+        aggregates_named_in(display_results.iter().map(|result| result.formula.as_str()));
+
     let template = ResultsTemplate {
         version: VERSION,
+        aggregates,
         results: display_results,
         thousands_notes,
         balance_state,

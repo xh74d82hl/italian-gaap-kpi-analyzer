@@ -69,7 +69,7 @@
       ]
     },
     "asset_rigidity_index": {
-      "text_it": "Un valore più alto indica un attivo più immobilizzato (immobilizzazioni e crediti oltre 12 mesi), che torna liquido in tempi lunghi; un valore più basso indica una struttura più leggera. Non è di per sé un pregio o un difetto: descrive il modello di attività. Non dice se gli immobilizzi sono finanziati con fonti durevoli: per questo servono gli indici di copertura. Risente di ammortamenti, rivalutazioni e beni in leasing o in affitto, che di norma non sono nell'attivo. Non esistono soglie di legge.",
+      "text_it": "Un valore più alto indica un attivo più immobilizzato (attivo fisso: immobilizzazioni, senza i crediti immobilizzati entro 12 mesi, e crediti oltre 12 mesi), che torna liquido in tempi lunghi; un valore più basso indica una struttura più leggera. Non è di per sé un pregio o un difetto: descrive il modello di attività. Non dice se gli immobilizzi sono finanziati con fonti durevoli: per questo servono gli indici di copertura. Risente di ammortamenti, rivalutazioni e beni in leasing o in affitto, che di norma non sono nell'attivo. Non esistono soglie di legge.",
       "sector_dependent": true,
       "sector_note_it": "Ragionamento, non dato: è l'indice che più dipende dal settore. Industria pesante, alberghi, utility, immobiliari e holding di partecipazioni hanno attivo molto immobilizzato; commercio, servizi professionali e società su commessa molto meno.",
       "threshold": null,
@@ -89,7 +89,7 @@
       ]
     },
     "fixed_asset_coverage_ratio": {
-      "text_it": "Un valore più alto indica che una parte maggiore dell'attivo fisso è finanziata con capitale proprio; un valore più basso indica che gli immobilizzi sono coperti in misura maggiore da mezzi di terzi. Da solo non segnala uno squilibrio: va letto con la copertura che include le passività oltre 12 mesi. Il denominatore è l'attivo fisso (immobilizzazioni nette più crediti oltre 12 mesi). Con patrimonio netto negativo il valore è mostrato con un avviso. Per il CNDCEC (2009) non esistono indicatori o valori generalmente accettati per accertare in modo assoluto se una società è sottocapitalizzata.",
+      "text_it": "Un valore più alto indica che una parte maggiore dell'attivo fisso è finanziata con capitale proprio; un valore più basso, che pesano di più i mezzi di terzi. Da solo non segnala uno squilibrio: va letto con la copertura che include le passività oltre 12 mesi. L'attivo fisso non coincide con la classe B: esclude i crediti B.III.2 entro 12 mesi e comprende le altre voci oltre 12 mesi. Con patrimonio netto negativo il valore è mostrato con un avviso. Per il CNDCEC (2009) non esistono indicatori o valori generalmente accettati per accertare in modo assoluto se una società è sottocapitalizzata.",
       "sector_dependent": true,
       "sector_note_it": "Ragionamento, non dato: le imprese con pochi immobilizzi (servizi, commercio) mostrano valori alti anche con poco patrimonio; quelle ad alta intensità di capitale finanziano normalmente parte degli immobilizzi con debito a lungo termine.",
       "threshold": null,
@@ -232,7 +232,7 @@
       "consulted": "2026-12-24"
     },
     "S5": {
-      "ref": "CNDCEC, «La relazione sulla gestione dei bilanci d'esercizio alla luce delle novità introdotte dal D.Lgs. 32/2007», Roma, 14 gennaio 2009, 31 pagine: pagg. 18-20 (indicatori di solidita'), 23 (stato patrimoniale finanziario) e 24-25 (indicatori di solvibilita')",
+      "ref": "CNDCEC, «La relazione sulla gestione dei bilanci d'esercizio alla luce delle novità introdotte dal D.Lgs. 32/2007», Roma, 14 gennaio 2009, 31 pagine: pagg. 18-20 (indicatori di solidità), 23 (stato patrimoniale finanziario) e 24-25 (indicatori di solvibilità)",
       "url": "https://www.odcec.roma.it/storage/media/attachments/170_Relazione%20Bilancio1.pdf",
       "consulted": "2026-12-24"
     }
