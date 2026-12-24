@@ -14,7 +14,7 @@ use axum::{
 
 use app_logic::{
     balance_sheet_config::get_position_names,
-    calculator::{calculate_selected_kpis, validate_balance_sheet},
+    calculator::{calculate_selected_kpis, format_kpi_value, validate_balance_sheet},
     kpi_config::get_available_kpis,
     kpi_requirements_logic::get_kpi_requirements,
     positions,
@@ -296,7 +296,7 @@ async fn calculate_kpis(RawForm(body): RawForm) -> Html<String> {
         let value_str = result
             .value
             .filter(|value| value.is_finite())
-            .map(|value| format!("{value:.2}"))
+            .map(|value| format_kpi_value(value, kpi_details.is_ratio))
             .unwrap_or_default();
 
         display_results.push(KpiResultDisplay {
