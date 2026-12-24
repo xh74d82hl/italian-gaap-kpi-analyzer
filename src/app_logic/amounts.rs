@@ -27,8 +27,12 @@
 //!    neither a canonical grouping nor a single decimal point (`1.2.3`,
 //!    `1.23.456`); a comma before a dot (`1,234.56`, English notation);
 //!    exponent notation, `inf`, `nan`, `+`, currency symbols, spaces or
-//!    apostrophes inside the number, a lone `-`, `.5`, `5.`, `,5`, `5,`,
-//!    any other character (non-ASCII digits included); and an absolute value
+//!    apostrophes inside the number, a lone `-`, `.5`, `5.`, `,5`, `5,`;
+//!    a negative written as `(1.234)` or with a typographic dash (`−`, `–`),
+//!    refused with the way to write it, because dropping the sign would turn
+//!    a loss into a profit; a dash in place of the cents (`1.234,-`);
+//!    letters (`1.234 euro`); invisible characters pasted from a PDF; any
+//!    other character (non-ASCII digits included); and an absolute value
 //!    of 1e15 or more ("importo fuori scala"), so that sums can never
 //!    overflow or lose whole-euro precision.
 //!
@@ -84,7 +88,13 @@ pub enum AmountError {
     Apostrophe,
     MisplacedMinus,
     LoneMinus,
+    /// `(1.234)`, `−1.234`, `–1.234`: a negative as printed in accounts.
+    NegativeNotation,
+    /// `1.234,-`: a dash in place of the cents, not a minus sign.
+    DashForCents,
     MissingDigits,
+    Letters,
+    InvisibleCharacter,
     InvalidCharacter(char),
     OutOfScale,
 }
@@ -141,8 +151,20 @@ impl AmountError {
             AmountError::MissingDigits => {
                 "mancano cifre prima o dopo il separatore decimale. Scrivere 0,5 oppure 5,0.".to_string()
             }
+            AmountError::NegativeNotation => {
+                "per un importo negativo usare il segno meno davanti al numero (es. -1234,56), non le parentesi o un altro trattino.".to_string()
+            }
+            AmountError::DashForCents => {
+                "trattino al posto dei centesimi. Scrivere 1234 oppure 1.234,00.".to_string()
+            }
+            AmountError::Letters => {
+                "contiene lettere. Scrivere solo l'importo, senza parole o sigle (es. 1234,56).".to_string()
+            }
+            AmountError::InvisibleCharacter => {
+                "contiene un carattere invisibile, di solito copiato da un PDF. Svuotare il campo e riscrivere l'importo a mano (es. 1234,56).".to_string()
+            }
             AmountError::InvalidCharacter(character) => format!(
-                "carattere «{character}» non ammesso. Usare solo cifre, punto e virgola (es. 1234,56)."
+                "carattere «{character}» non ammesso. Usare solo cifre, punto, virgola e segno meno davanti (es. 1234,56 oppure -1234,56)."
             ),
             AmountError::OutOfScale => {
                 "importo fuori scala (massimo 999.999.999.999.999). Controllare le cifre.".to_string()
@@ -150,6 +172,50 @@ impl AmountError {
         };
         format!("Valore non valido: {reason}")
     }
+}
+
+/// Parentheses and the dashes that look like a minus sign but are not `-`.
+fn is_negative_notation(character: char) -> bool {
+    matches!(
+        character,
+        '(' | ')' | '\u{2212}' | '\u{2010}'..='\u{2015}' | '\u{fe63}' | '\u{ff0d}'
+    )
+}
+
+/// Characters that leave nothing to see on the page: zero-width characters,
+/// text-direction marks, soft hyphen, byte-order mark, control characters.
+fn is_invisible(character: char) -> bool {
+    matches!(
+        character,
+        '\u{ad}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{2069}' | '\u{feff}'
+    ) || (character.is_control() && !character.is_whitespace())
+}
+
+/// `1.234,-`, `1.234,--`, `1.234,–`, `1.234,=`: no cents, as on a cheque.
+fn has_dash_for_cents(text: &str) -> bool {
+    let without_dashes = text.trim_end_matches(|character: char| {
+        matches!(character, '-' | '=') || is_negative_notation(character) && character != ')'
+    });
+    without_dashes.len() < text.len()
+        && without_dashes
+            .strip_suffix(',')
+            .is_some_and(|amount| amount.ends_with(|c: char| c.is_ascii_digit()))
+}
+
+/// `1e5`, `1,5E-3`: an `e` between a digit and a digit (or a signed one).
+fn has_exponent(text: &str) -> bool {
+    let characters: Vec<char> = text.chars().collect();
+    characters.iter().enumerate().any(|(index, character)| {
+        let before = index.checked_sub(1).map(|i| characters[i]);
+        let mut after = characters[index + 1..].iter().copied();
+        let next = match after.next() {
+            Some('+' | '-') => after.next(),
+            other => other,
+        };
+        matches!(character, 'e' | 'E')
+            && before.is_some_and(|c| c.is_ascii_digit() || c == '.' || c == ',')
+            && next.is_some_and(|c| c.is_ascii_digit())
+    })
 }
 
 fn all_digits(text: &str) -> bool {
@@ -241,19 +307,31 @@ pub fn parse_amount(raw: &str) -> Result<ParsedAmount, AmountError> {
     {
         return Err(AmountError::CurrencySymbol);
     }
-    let mut previous: Option<char> = None;
+    // The problem named first is the one that matters most: what cannot be
+    // seen, then the sign (losing it turns a loss into a profit), then words.
+    if text.chars().any(is_invisible) {
+        return Err(AmountError::InvisibleCharacter);
+    }
+    if has_dash_for_cents(text) {
+        return Err(AmountError::DashForCents);
+    }
+    if text.chars().any(is_negative_notation) {
+        return Err(AmountError::NegativeNotation);
+    }
+    if has_exponent(text) {
+        return Err(AmountError::Exponent);
+    }
+    if text.chars().any(char::is_alphabetic) {
+        return Err(AmountError::Letters);
+    }
     for character in text.chars() {
         match character {
             '0'..='9' | '.' | ',' | '-' => {}
             '+' => return Err(AmountError::PlusSign),
             '\'' | '’' | '`' => return Err(AmountError::Apostrophe),
-            'e' | 'E' if previous.is_some_and(|p| p.is_ascii_digit() || p == '.' || p == ',') => {
-                return Err(AmountError::Exponent)
-            }
             other if other.is_whitespace() => return Err(AmountError::InnerSpace),
             other => return Err(AmountError::InvalidCharacter(other)),
         }
-        previous = Some(character);
     }
 
     // From here on the text is ASCII: digits, dots, commas, minus signs.
@@ -502,8 +580,36 @@ mod tests {
             ("1e308", Err(E::Exponent)),
             ("1e5", Err(E::Exponent)),
             ("1,5E3", Err(E::Exponent)),
-            ("0x10", Err(E::InvalidCharacter('x'))),
-            ("abc", Err(E::InvalidCharacter('a'))),
+            ("1e-5", Err(E::Exponent)),
+            // Letters, also when a space or a digit comes first.
+            ("0x10", Err(E::Letters)),
+            ("abc", Err(E::Letters)),
+            ("n.d.", Err(E::Letters)),
+            ("1.234 euro", Err(E::Letters)),
+            ("1234euro", Err(E::Letters)),
+            ("EUR 1.234", Err(E::Letters)),
+            ("1.234,00 D", Err(E::Letters)),
+            // Negatives as printed in accounts.
+            ("(1.234)", Err(E::NegativeNotation)),
+            ("(1.234,56)", Err(E::NegativeNotation)),
+            ("( 1.234 )", Err(E::NegativeNotation)),
+            ("\u{2212}1.234", Err(E::NegativeNotation)),
+            ("\u{2013}1.234", Err(E::NegativeNotation)),
+            ("\u{2013} 1.234,56", Err(E::NegativeNotation)),
+            ("(1.234) euro", Err(E::NegativeNotation)),
+            // A dash in place of the cents.
+            ("1.234,-", Err(E::DashForCents)),
+            ("1.234,--", Err(E::DashForCents)),
+            ("1.234,\u{2013}", Err(E::DashForCents)),
+            ("1.234,=", Err(E::DashForCents)),
+            ("1.234-", Err(E::MisplacedMinus)),
+            ("1.234,56-", Err(E::MisplacedMinus)),
+            // Invisible characters.
+            ("\u{200b}1.234", Err(E::InvisibleCharacter)),
+            ("1.234\u{feff}", Err(E::InvisibleCharacter)),
+            ("1\u{0}2", Err(E::InvisibleCharacter)),
+            ("1234%", Err(E::InvalidCharacter('%'))),
+            ("=1234", Err(E::InvalidCharacter('='))),
             ("١٢٣", Err(E::InvalidCharacter('١'))),
             ("NaN", Err(E::NotANumber)),
             ("inf", Err(E::NotANumber)),
@@ -567,8 +673,12 @@ mod tests {
             E::Apostrophe,
             E::MisplacedMinus,
             E::LoneMinus,
+            E::NegativeNotation,
+            E::DashForCents,
             E::MissingDigits,
-            E::InvalidCharacter('x'),
+            E::Letters,
+            E::InvisibleCharacter,
+            E::InvalidCharacter('%'),
             E::OutOfScale,
         ];
         let mut seen = std::collections::BTreeSet::new();
@@ -596,7 +706,9 @@ mod tests {
             ambiguous(true, 150, 7).message_it(),
             "Valore non valido: «-150,007» è ambiguo. Per le migliaia scrivere -150007 oppure -150.007; per un decimale usare al massimo due cifre (es. -150,00)."
         );
-        assert!(E::InvalidCharacter('x').message_it().contains("«x»"));
+        let general = E::InvalidCharacter('%').message_it();
+        assert!(general.contains("«%»") && general.contains("segno meno"));
+        assert!(E::NegativeNotation.message_it().contains("-1234,56"));
     }
 
     #[test]

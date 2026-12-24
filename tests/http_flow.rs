@@ -1184,6 +1184,12 @@ async fn english_notation_and_out_of_scale_amounts_are_refused_with_the_reason()
     for (typed, reason) in [
         ("1e308", "notazione esponenziale"),
         ("1,234.56", "notazione anglosassone"),
+        ("(1.234)", "usare il segno meno davanti al numero (es. -1234,56)"),
+        (
+            "\u{2212}1.234",
+            "usare il segno meno davanti al numero (es. -1234,56)",
+        ),
+        ("1.234 euro", "contiene lettere"),
         ("0.500", "più di due decimali"),
         ("1234.567", "più di due decimali"),
         ("1.234,567", "più di due decimali"),
