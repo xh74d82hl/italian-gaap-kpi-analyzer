@@ -47,7 +47,8 @@ const KPI_KEYS: [&str; 19] = [
 const AMOUNT_KPIS: [usize; 2] = [6, 11];
 
 /// Art. 2424 line code -> position that receives the whole amount.
-/// `Att.B.III`, `Att.B.III.entro`, `Pas.D.entro`, `Pas.D.12` and `Pas.D.13`
+/// `Att.B.III`, `Att.B.III.entro`, `Pas.D.entro`, `Pas.D.oltre`, `Pas.D.12` and
+/// `Pas.D.13`
 /// are handled in [`build_input`] because they are totals with "di cui".
 const LINE_TO_POSITION: &[(&str, &str)] = &[
     // Deriver default: crediti verso soci all current (always 0 in the cases).
@@ -72,7 +73,6 @@ const LINE_TO_POSITION: &[(&str, &str)] = &[
     ("Pas.A.X", "66"),
     ("Pas.B", "69"),
     ("Pas.C", "100"),
-    ("Pas.D.oltre", "73"),
     ("Pas.E", "88"),
 ];
 
@@ -163,32 +163,47 @@ fn build_input(case: &Case) -> BTreeMap<String, f64> {
         }
     }
 
-    // D.12 and D.13 are "di cui" of class D: they go to their own positions
-    // and the rest of the debts due within 12 months to position 79.
+    // D.12 and D.13 are "di cui" of class D (entro + oltre): they go to their
+    // own positions, the rest of the debts within 12 months to position 79 and
+    // the rest of the debts beyond 12 months to position 73 (banche oltre).
     let d_12 = line("Pas.D.12");
     let d_13 = line("Pas.D.13");
-    let d_entro = line("Pas.D.entro").unwrap_or(0.0);
-    let (d_12_entro, d_13_entro) = split_tax_social(d_12, d_13, d_entro);
-    if let Some(value) = d_12 {
-        data.insert("85".to_string(), d_12_entro);
-        data.insert("85.NCL".to_string(), value - d_12_entro);
+    let (d_12_beyond, d_13_beyond) = tax_social_beyond(&case.id);
+    let mut d_entro_rest = line("Pas.D.entro").unwrap_or(0.0);
+    let mut d_oltre_rest = line("Pas.D.oltre").unwrap_or(0.0);
+    for (total, beyond, within_position, beyond_position) in [
+        (d_12, d_12_beyond, "85", "85.NCL"),
+        (d_13, d_13_beyond, "86", "86.NCL"),
+    ] {
+        match total {
+            Some(total) => {
+                data.insert(within_position.to_string(), total - beyond);
+                data.insert(beyond_position.to_string(), beyond);
+                d_entro_rest -= total - beyond;
+                d_oltre_rest -= beyond;
+            }
+            None => assert_eq!(beyond, 0.0, "{}: split without a total", case.id),
+        }
     }
-    if let Some(value) = d_13 {
-        data.insert("86".to_string(), d_13_entro);
-        data.insert("86.NCL".to_string(), value - d_13_entro);
-    }
-    data.insert("79".to_string(), d_entro - d_12_entro - d_13_entro);
+    assert!(d_entro_rest >= 0.0 && d_oltre_rest >= 0.0, "{}", case.id);
+    data.insert("79".to_string(), d_entro_rest);
+    data.insert("73".to_string(), d_oltre_rest);
 
     data
 }
 
-/// The golden inputs give D.12 and D.13 as totals (entro + oltre). As much as
-/// fits is treated as due within 12 months, which leaves every aggregate
-/// (D.entro, D.oltre, D.12 + D.13) equal to the golden one.
-fn split_tax_social(d_12: Option<f64>, d_13: Option<f64>, d_entro: f64) -> (f64, f64) {
-    let d_12_entro = d_12.unwrap_or(0.0).min(d_entro);
-    let d_13_entro = d_13.unwrap_or(0.0).min(d_entro - d_12_entro);
-    (d_12_entro, d_13_entro)
+/// Parts of D.12 and D.13 due beyond 12 months. `cases.json` gives D.12 and
+/// D.13 only as totals; the split is stated in the case `description` (case b:
+/// "debiti tributari 230.000 (190.000 entro + 40.000 oltre 12 mesi,
+/// rateizzati)"). [`tax_social_split_matches_the_case_description`] ties this
+/// table to that text.
+const TAX_SOCIAL_BEYOND_12_MONTHS: &[(&str, f64, f64)] = &[("b_crisi_pn_negativo", 40_000.0, 0.0)];
+
+fn tax_social_beyond(case_id: &str) -> (f64, f64) {
+    TAX_SOCIAL_BEYOND_12_MONTHS
+        .iter()
+        .find(|(id, _, _)| *id == case_id)
+        .map_or((0.0, 0.0), |(_, d_12, d_13)| (*d_12, *d_13))
 }
 
 fn computed(case: &Case) -> BTreeMap<usize, Option<f64>> {
@@ -220,6 +235,41 @@ fn is_known_open(case_id: &str, number: usize) -> bool {
     KNOWN_OPEN
         .iter()
         .any(|(id, kpi, _)| *id == case_id && *kpi == number)
+}
+
+#[test]
+fn tax_social_split_matches_the_case_description() {
+    let root: Value = serde_json::from_str(CASES_JSON).unwrap();
+    let case_b = root["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| case["id"] == "b_crisi_pn_negativo")
+        .unwrap();
+    let description = case_b["description"].as_str().unwrap();
+    assert!(description.contains("190.000 entro + 40.000 oltre 12 mesi"));
+    assert!(description.contains("previdenziali 120.000 (entro)"));
+    // No other case states a part of D.12 / D.13 beyond 12 months.
+    assert_eq!(TAX_SOCIAL_BEYOND_12_MONTHS.len(), 1);
+}
+
+/// Case b with the tax debt in instalments in its own position: 190,000 in 85,
+/// 40,000 in 85.NCL (consolidated, in the KPI 10 numerator, not current, not
+/// in the KPI 13 numerator), the other 140,000 of D oltre in 73.
+#[test]
+fn case_b_places_the_tax_debt_beyond_twelve_months_in_its_own_position() {
+    let case = cases()
+        .into_iter()
+        .find(|case| case.id == "b_crisi_pn_negativo")
+        .unwrap();
+    let data = build_input(&case);
+    assert_eq!(data["85"], 190_000.0);
+    assert_eq!(data["85.NCL"], 40_000.0);
+    assert_eq!(data["86"], 120_000.0);
+    assert_eq!(data["73"], 140_000.0);
+    assert_eq!(sum(&data, positions::CURRENT_LIABILITIES), 850_000.0);
+    assert_eq!(sum(&data, positions::CONSOLIDATED_LIABILITIES), 355_000.0);
+    assert_eq!(sum(&data, positions::LONG_TERM_DEBT), 140_000.0);
 }
 
 #[test]
