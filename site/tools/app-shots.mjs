@@ -21,7 +21,7 @@ if (sum(demo.assets) !== sum(demo.liabilities_equity)) {
 const page = await launch();
 try {
   // 1. KPI selection, everything ticked.
-  await page.viewport(1280, 800, 'light');
+  await page.viewport(1024, 640, 'light');
   await page.goto(`${baseUrl}/`);
   const kpiCount = await page.eval(`(() => {
     const boxes = [...document.querySelectorAll('input[name="kpi_keys"]')];
