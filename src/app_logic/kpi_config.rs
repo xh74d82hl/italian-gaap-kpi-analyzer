@@ -26,9 +26,9 @@ pub struct KpiDetails {
 }
 
 /// Text to show next to a KPI flagged `cndcec_2019_index`. Never call it a
-/// legal obligation: the alert system it belonged to was repealed.
-#[allow(dead_code)] // Not rendered yet: the UI shows it next to the flagged KPI.
-pub const CNDCEC_2019_NOTE: &str = "Indice del documento CNDCEC 20/10/2019 (sistema di allerta abrogato dal D.Lgs. 83/2022): riferimento storico, non obbligo di legge.";
+/// legal obligation: the alert system it belonged to never entered into force
+/// and was replaced (sources: `docs/kpi/interpretation.md`, S1 and S4).
+pub const CNDCEC_2019_NOTE: &str = "Indice del documento CNDCEC 20/10/2019 (sistema di allerta mai entrato in vigore, sostituito dal D.Lgs. 83/2022): riferimento storico, non obbligo di legge.";
 
 pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
     let mut kpis = BTreeMap::new();
@@ -349,5 +349,7 @@ mod tests {
         assert!(!CNDCEC_2019_NOTE
             .to_lowercase()
             .contains("legge sulla crisi"));
+        // The original art. 13 CCII never entered into force: "abrogato" is wrong.
+        assert!(!CNDCEC_2019_NOTE.contains("abrogat"));
     }
 }
