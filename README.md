@@ -25,7 +25,7 @@ Un'applicazione web locale, scritta in Rust (Axum + Askama), che calcola 19 indi
 
 ## Che cos'è e a chi serve
 
-Si scelgono gli indici, si digitano le voci dello stato patrimoniale e si ottiene, per ogni indice, il valore, la formula applicata e gli eventuali avvisi. È pensata per chi legge bilanci italiani redatti in forma ordinaria: commercialisti, revisori, analisti, studenti, imprenditori.
+Si scelgono gli indici, si digitano le voci dello stato patrimoniale e si ottiene, per ogni indice, il valore, la formula applicata con le voci di bilancio che la compongono e gli eventuali avvisi. È pensata per chi legge bilanci italiani redatti in forma ordinaria: commercialisti, revisori, analisti, studenti, imprenditori.
 
 È uno strumento di calcolo, non un giudizio sull'impresa: non assegna voti e non applica soglie prive di fonte.
 
@@ -146,6 +146,7 @@ cargo test
 
 La suite comprende:
 
+- un test che ricalcola ogni indice dalla formula stampata nella pagina e lo confronta con il risultato del programma, così testo e calcolo non possono divergere (`src/app_logic/formulas.rs`);
 - test unitari sulle formule, sulla quadratura, sulla lettura degli importi, sui validatori e sulle voci richieste da ciascun indice;
 - test «golden»: i cinque bilanci di [docs/kpi/golden-cases.md](./docs/kpi/golden-cases.md), calcolati senza leggere il codice, confrontati con i risultati del programma (`tests/golden/cases.json`);
 - test di proprietà: identità e invarianti contabili verificati su bilanci generati (`src/app_logic/property_tests.rs`);

@@ -53,7 +53,7 @@ A KPI is accepted only with a sourced definition, a reference case worked out in
 2.  **Golden case.** Work the expected values out by hand or with a separate script, without running the application, for the five cases in `tests/golden/cases.json`. Add them there and show the steps in [kpi/golden-cases.md](./kpi/golden-cases.md).
 3.  **Code.**
     *   `src/app_logic/positions.rs`: reuse the existing aggregates; add one only if the definition needs it.
-    *   `src/app_logic/kpi_config.rs`: key, name, category, description and formula text.
+    *   `src/app_logic/kpi_config.rs`: key, name, category, description and formula text. The text may only name aggregates defined in `src/app_logic/formulas.rs` or balance-sheet items: a test recomputes the KPI from it.
     *   `src/app_logic/kpi_requirements_logic.rs`: the positions the KPI needs.
     *   `src/app_logic/calculator.rs`: the formula, with "n.d." for a zero denominator and "n.s." where the KPI has no meaning.
 4.  **Tests.** A unit test next to the formula, the golden comparison in `src/app_logic/golden_tests.rs`, and the HTTP tests in `tests/http_flow.rs` that count or list the KPIs.
