@@ -119,7 +119,7 @@
                   {% endif %}
                   {% if !result.sources.is_empty() %}
                     <p class="kpi-sources mb-0"><strong>Fonti:</strong>
-                      {% for source in result.sources %}<a href="#fonte-{{ source }}">[{{ source }}]</a>{% if !loop.last %}, {% endif %}{% endfor %}
+                      {% for source in result.sources %}<a href="#fonte-{{ source }}">[{{ source }}]</a> {% endfor %}
                     </p>
                   {% endif %}
                 </div>

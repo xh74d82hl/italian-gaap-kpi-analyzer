@@ -943,7 +943,13 @@ fieldset.kpi-category > legend {
         border: 1px solid #000000 !important;
         height: auto !important;
     }
-    /* One card per line in a plain block flow: flex rows are cut across pages. */
+    /* One card per line in a plain block flow: flex rows are cut across
+       pages, and inline blocks leave one row per page. The detail starts on
+       a new page so its heading is not left alone at the bottom of the first. */
+    section[aria-labelledby="titolo-dettaglio"] {
+        break-before: page;
+        page-break-before: always;
+    }
     .row.g-3 {
         display: block;
         margin: 0;
