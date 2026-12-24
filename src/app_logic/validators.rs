@@ -2,8 +2,9 @@ use std::collections::BTreeMap;
 
 /// Parses and validates the submitted `pos_*` fields.
 ///
-/// Empty fields are treated as zero: the form shows every balance-sheet
-/// position, so users are not expected to fill all of them.
+/// Empty fields are not an error and are left out of the result: the form
+/// shows every balance-sheet position, so users are not expected to fill all
+/// of them. The calculator sums a missing position as zero.
 pub fn validate_financial_data(
     form_data: &BTreeMap<String, String>,
     required_positions: &[String],
@@ -20,7 +21,8 @@ pub fn validate_financial_data(
             .trim();
 
         if raw_value.is_empty() {
-            validated_data.insert(pos.clone(), 0.0);
+            // Left out on purpose: sums read a missing position as 0, and a
+            // KPI can tell "not filled in" from "zero" (KPI 10, finding F14).
             continue;
         }
 
@@ -42,6 +44,36 @@ pub fn validate_financial_data(
     }
 
     (validated_data, errors)
+}
+
+/// Submitted `pos_*` fields that are not positions of the form (crafted or
+/// stale requests). They must be rejected, not silently summed or dropped.
+pub fn unknown_position_fields(
+    form_data: &BTreeMap<String, String>,
+    known_positions: &BTreeMap<String, String>,
+) -> Vec<String> {
+    form_data
+        .keys()
+        .filter(|field| {
+            field
+                .strip_prefix("pos_")
+                .is_some_and(|position| !known_positions.contains_key(position))
+        })
+        .cloned()
+        .collect()
+}
+
+/// Positions that may legitimately be negative: A.VII (59), utili/perdite a
+/// nuovo (64), risultato d'esercizio (65), riserva negativa azioni proprie (66).
+pub const SIGNED_POSITIONS: &[&str] = &["59", "64", "65", "66"];
+
+/// Positions with a negative amount where art. 2424 c.c. expects a positive
+/// one. Non-blocking: the caller shows them as a warning.
+pub fn negative_value_warnings(data: &BTreeMap<String, f64>) -> Vec<String> {
+    data.iter()
+        .filter(|(position, value)| **value < 0.0 && !SIGNED_POSITIONS.contains(&position.as_str()))
+        .map(|(position, _)| position.clone())
+        .collect()
 }
 
 #[allow(dead_code)]
@@ -81,12 +113,11 @@ mod tests {
     }
 
     #[test]
-    fn empty_fields_are_zero() {
+    fn empty_fields_are_left_out() {
         let (data, errors) = validate_financial_data(&form(&[]), &positions(&["31", "79"]));
 
         assert!(errors.is_empty());
-        assert_eq!(data["31"], 0.0);
-        assert_eq!(data["79"], 0.0);
+        assert!(data.is_empty());
     }
 
     #[test]
@@ -111,11 +142,33 @@ mod tests {
     }
 
     #[test]
+    fn negative_amounts_are_reported_except_for_signed_equity_lines() {
+        let data: BTreeMap<String, f64> = [("31", -5.0), ("65", -10.0), ("66", -3.0), ("79", 4.0)]
+            .iter()
+            .map(|(position, value)| ((*position).to_string(), *value))
+            .collect();
+
+        assert_eq!(negative_value_warnings(&data), vec!["31".to_string()]);
+    }
+
+    #[test]
+    fn unknown_position_fields_are_listed() {
+        let known: BTreeMap<String, String> =
+            [("31".to_string(), "Materie prime".to_string())].into();
+        let unknown = unknown_position_fields(
+            &form(&[("pos_31", "1"), ("pos_36", "5"), ("pos_99", "abc")]),
+            &known,
+        );
+
+        assert_eq!(unknown, vec!["pos_36".to_string(), "pos_99".to_string()]);
+    }
+
+    #[test]
     fn ignores_whitespace() {
         let (data, errors) =
             validate_financial_data(&form(&[("pos_31", "   ")]), &positions(&["31"]));
 
         assert!(errors.is_empty());
-        assert_eq!(data["31"], 0.0);
+        assert!(!data.contains_key("31"));
     }
 }

@@ -14,11 +14,11 @@ use axum::{
 
 use app_logic::{
     balance_sheet_config::get_position_names,
-    calculator::{calculate_selected_kpis, validate_balance_sheet},
+    calculator::{calculate_selected_kpis, format_kpi_value, input_notes, validate_balance_sheet},
     kpi_config::get_available_kpis,
     kpi_requirements_logic::get_kpi_requirements,
     positions,
-    validators::validate_financial_data,
+    validators::{unknown_position_fields, validate_financial_data},
 };
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -71,6 +71,8 @@ struct ResultsTemplate {
     balance_check_valid: bool,
     balance_assets: String,
     balance_liabilities_equity: String,
+    /// Notes on how the input was read (sign normalised, negative amounts).
+    input_notes: Vec<String>,
     edit_url: String,
 }
 
@@ -81,6 +83,8 @@ struct KpiResultDisplay {
     message: String,
     is_ratio: bool,
     description: String,
+    /// Non-blocking warning shown under a computed value.
+    warning: String,
 }
 
 #[derive(Template)]
@@ -268,6 +272,15 @@ async fn calculate_kpis(RawForm(body): RawForm) -> Html<String> {
         }
     }
 
+    // Fields that are not positions of the form are rejected (finding F5/F17).
+    let unknown_fields = unknown_position_fields(&form, &get_position_names());
+    if !unknown_fields.is_empty() {
+        return render_error(&format!(
+            "Campi non riconosciuti: {}. Torna al modulo e reinserisci i dati.",
+            unknown_fields.join(", ")
+        ));
+    }
+
     let (validated_data, errors) = validate_financial_data(&form, &positions_to_validate);
 
     if !errors.is_empty() {
@@ -294,7 +307,7 @@ async fn calculate_kpis(RawForm(body): RawForm) -> Html<String> {
         let value_str = result
             .value
             .filter(|value| value.is_finite())
-            .map(|value| format!("{value:.2}"))
+            .map(|value| format_kpi_value(value, kpi_details.is_ratio))
             .unwrap_or_default();
 
         display_results.push(KpiResultDisplay {
@@ -308,6 +321,7 @@ async fn calculate_kpis(RawForm(body): RawForm) -> Html<String> {
             },
             is_ratio: kpi_details.is_ratio,
             description: kpi_details.description_short.clone(),
+            warning: result.details.clone().unwrap_or_default(),
         });
     }
 
@@ -321,6 +335,7 @@ async fn calculate_kpis(RawForm(body): RawForm) -> Html<String> {
         balance_check_valid: balance.valid,
         balance_assets: format!("{:.2}", balance.assets),
         balance_liabilities_equity: format!("{:.2}", balance.liabilities_equity),
+        input_notes: input_notes(&validated_data),
         edit_url: format!("/input?{edit_query}"),
     };
 
@@ -364,24 +379,15 @@ fn build_input_template(
         })
     };
 
-    // Positions 1-51 are assets, 52-100 are liabilities + equity.
-    for i in 1..=100 {
-        let pos = i.to_string();
-        if let Some(item) = make_item(&pos) {
-            if i <= 51 {
-                assets.push(item);
-            } else {
-                liabilities_equity.push(item);
-            }
+    // The form order (and which side a position is on) lives in `positions`.
+    for pos in positions::ASSETS_FORM_ORDER {
+        if let Some(item) = make_item(pos) {
+            assets.push(item);
         }
-
-        // Receivables over 12 months sit next to their current counterpart.
-        if i == 45 {
-            for pos in positions::NON_CURRENT_RECEIVABLES {
-                if let Some(item) = make_item(pos) {
-                    assets.push(item);
-                }
-            }
+    }
+    for pos in positions::EQUITY_LIABILITIES_FORM_ORDER {
+        if let Some(item) = make_item(pos) {
+            liabilities_equity.push(item);
         }
     }
 
