@@ -13,7 +13,7 @@ sessione. Va controllata prima di usarla come regola.
 |---|---|---|
 | S1 | D.Lgs. 17 giugno 2022, n. 83, GU Serie Generale n. 152 del 1-7-2022, <https://www.gazzettaufficiale.it/eli/id/2022/07/01/22G00090/sg> | **Aperta**: sulla pagina GU letti titolo, estremi ed «Entrata in vigore del provvedimento: 15/07/2022». Articolato letto su una copia della stampa «atto completo» di gazzettaufficiale.it, <https://www.cittametropolitana.bo.it/imprese/Engine/RAServeFile.php/f/allegati/D.lgs._17.06.22_n._83.pdf>: art. 2 (nuovo art. 3, co. 4, CCII), art. 6 (sostituzione del Titolo II, art. 25-novies). |
 | S2 | CNDCEC, «Crisi d'impresa – Gli indici dell'allerta», 20 ottobre 2019 (ex art. 13, co. 2, CCII), copia su <http://www.fisco7.it/wp-content/uploads/cndcec_DOC_ott_2019.pdf> (50 pagine; riporta al suo interno «bozza del 19 ottobre 2019») | **Aperta**: letti § 3.1 (gerarchia degli indici) e § 3.2 (modalita' di calcolo). La tabella delle soglie settoriali (pag. 18, immagine) e' stata letta visivamente dalla pagina renderizzata: tutti i valori riportati al KPI 10 sono confermati. |
-| S3 | Codice civile, R.D. 16 marzo 1942, n. 262, artt. 2423-ter, 2424, 2424-bis, 2425, 2435-bis, 2435-ter, 2357-ter, Normattiva <https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art2424> | **Aperta solo la pagina dell'atto** (ultimo aggiornamento 15/12/2026); il testo degli articoli non e' stato estratto. Contenuto degli articoli: `da verificare`. |
+| S3 | Codice civile, R.D. 16 marzo 1942, n. 262, Normattiva (testo vigente, atto aggiornato al 15/12/2026), <https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262:2~art2424> (stesso schema di URL con `~art2424bis`, `~art2435bis`, `~art2435ter`) | **Aperta e letta**: art. 2424 (schema completo), art. 2424-bis co. 1–3, art. 2435-bis, art. 2435-ter. **Non letti**: artt. 2423-ter, 2425, 2357-ter, 2447, 2482-ter (`da verificare`). |
 | S4 | OIC 12, 15, 19, 20, 21, 24, 28, 31 (e OIC 25, 18), <https://www.fondazioneoic.eu> | **Non aperta**. Tutti i richiami agli OIC: `da verificare`. |
 | S5 | CNDCEC, documenti sulla relazione sulla gestione ex art. 2428 c.c. (indicatori finanziari, posizione finanziaria netta) | **Non aperta**: `da verificare`. |
 | S6 | Manualistica di analisi di bilancio (riclassificazione finanziaria, quozienti di struttura e di liquidita') | **Non aperta**: nessun titolo citato perche' non verificabile in sessione; le soglie di prassi sono tutte `da verificare`. |
@@ -22,7 +22,7 @@ sessione. Va controllata prima di usarla come regola.
 
 ## Schema art. 2424 c.c. e codici usati
 
-Contenuto dello schema a memoria (S3, `da verificare` sul testo), codici usati in `cases.json`.
+Schema verificato sul testo vigente dell'art. 2424 c.c. (S3, letto). Codici usati in `cases.json`. Le voci A.VII e A.X, D attivo ed E passivo nella forma attuale derivano dal D.Lgs. 139/2015, applicabile ai bilanci degli esercizi iniziati dal 1° gennaio 2016 (nota di aggiornamento 246 all'art. 2424, letta).
 
 | Codice | Voce | Nota |
 |---|---|---|
@@ -79,8 +79,8 @@ Trattamenti comuni a tutti i KPI (richiamati sotto come «trattamenti comuni»):
   attivo fisso oppure, prudenzialmente, in deduzione dal patrimonio netto (S2 la deduce dal PN per l'indice
   di adeguatezza patrimoniale). Con un solo importo `Att.A` senza «di cui»: scelta qui adottata = tutto in
   `LD`. **Nei casi golden `Att.A` e' sempre 0**, quindi i valori attesi non dipendono da questa scelta.
-- **Azioni proprie**: dal 2016 (D.Lgs. 139/2015, `da verificare`) non sono piu' un'attivita': riducono il PN
-  con la riserva negativa A.X. Nessuna rettifica ulteriore: sottrarle di nuovo sarebbe un doppio conteggio.
+- **Azioni proprie**: lo schema vigente non ha piu' una voce dell'attivo per le azioni proprie; il PN contiene
+  la voce A.X «Riserva negativa per azioni proprie in portafoglio» (S3, letto; esercizi dal 1° gennaio 2016). Nessuna rettifica ulteriore: sottrarle di nuovo sarebbe un doppio conteggio.
 - **Patrimonio netto secondo CNDCEC** (S2 § 3.2.1, letto): voce A del passivo, meno i crediti verso soci
   per versamenti ancora dovuti (voce A dell'attivo), meno i dividendi deliberati non ancora contabilizzati, e
   senza tenere conto della riserva per operazioni di copertura dei flussi finanziari attesi (A.VII),
@@ -89,12 +89,28 @@ Trattamenti comuni a tutti i KPI (richiamati sotto come «trattamenti comuni»):
 - **Patrimonio netto ≤ 0**: i quozienti con PN al denominatore (KPI 4, 12, 13, 19) non hanno significato;
   mostrare «n.s.» e un avviso, non il numero negativo. Art. 2447/2482-ter c.c. sono il vero tema.
 - **Denominatore zero**: mostrare «n.d.», mai 0, mai infinito.
-- **Bilancio abbreviato (art. 2435-bis)**: solo lettere maiuscole e numeri romani; crediti C.II e debiti D
-  con separata indicazione dell'oltre 12 mesi; A e D dell'attivo possono confluire in C.II, E del passivo
-  in D (`da verificare` sul testo). Si perdono: D.12, D.13, il dettaglio D.1–D.5, B.III.entro. Se E e'
-  confluito in D senza scadenza, `PC` e' stimato. **Micro (art. 2435-ter)**: stesso schema dell'abbreviato,
-  senza nota integrativa: nessun modo di recuperare i dettagli mancanti. Soglie dimensionali aggiornate dal
-  D.Lgs. 125/2024: `da verificare`.
+- **Bilancio abbreviato (art. 2435-bis, S3 letto)**: lo stato patrimoniale «comprende solo le voci
+  contrassegnate nell'articolo 2424 con lettere maiuscole e con numeri romani; le voci A e D dell'attivo
+  possono essere comprese nella voce CII; la voce E del passivo puo' essere compresa nella voce D; nelle voci
+  CII dell'attivo e D del passivo devono essere separatamente indicati i crediti e i debiti esigibili oltre
+  l'esercizio successivo». Limiti nel testo vigente: attivo 5.500.000 euro, ricavi 11.000.000 euro, 50
+  dipendenti (due su tre; note di aggiornamento 335 e 340 = D.Lgs. 125/2024 e successive modifiche; decorrenza
+  dei nuovi limiti `da verificare`). Conseguenze per i KPI:
+  - si perdono D.12 e D.13 (KPI 10), il dettaglio D.1–D.5 (varianti finanziarie dei KPI 4, 13, 18, 19) e la
+    quota entro 12 mesi dei crediti in B.III;
+  - se A e D dell'attivo sono confluiti in C.II, i ratei e risconti attivi finiscono nei crediti: i KPI 1, 2, 6,
+    17 restano calcolabili, ma la variante «senza risconti» del KPI 2 no;
+  - se E del passivo e' confluito in D, non si sa se nella quota entro o oltre 12 mesi: `PC` diventa una stima;
+  - le societa' in forma abbreviata possono iscrivere i titoli al costo, i crediti al presumibile realizzo e i
+    debiti al valore nominale (stesso articolo): i valori non sono del tutto confrontabili con un bilancio
+    ordinario al costo ammortizzato.
+- **Micro-imprese (art. 2435-ter, S3 letto)**: limiti 220.000 euro di attivo, 440.000 euro di ricavi, 5
+  dipendenti; schemi e criteri come l'abbreviato; esonero dalla nota integrativa se in calce allo stato
+  patrimoniale risultano le informazioni dell'art. 2427, nn. 9 e 16; non si applica l'art. 2426, n. 11-bis
+  (derivati), quindi A.VII non compare. I dettagli mancanti nello schema non sono recuperabili altrove.
+- **Fondi rischi (art. 2424-bis, co. 3, S3 letto)**: coprono «perdite o debiti di natura determinata, di
+  esistenza certa o probabile», indeterminati nell'ammontare o nella data: per questo non sono trattati come
+  «debiti» nei KPI 18 e 19 e sono messi fra le passivita' consolidate.
 
 ## 1. Indice di Liquidita' Corrente (Current Ratio)
 
