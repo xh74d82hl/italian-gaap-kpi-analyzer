@@ -6,7 +6,7 @@
 //! the only sign. Then, in this order:
 //!
 //! 1. **Digits only** (`1234`, `000`) → whole number.
-//! 2. **One comma followed by one or more digits**; the integer part is plain
+//! 2. **One comma followed by one or two digits**; the integer part is plain
 //!    digits or a canonical dot grouping (`1234,56`, `1.234,56`, `0,5`) →
 //!    Italian decimal.
 //! 3. **No comma, two or more dots in canonical grouping** (`1.234.567`) →
@@ -16,10 +16,14 @@
 //!    150000) and the reading is REPORTED (`read_dot_as_thousands`). This is
 //!    the ambiguous form: the Italian reading wins because balance-sheet
 //!    amounts are in euro and the interface is Italian.
-//! 5. **No comma, one dot, not a canonical grouping** (`1234.56`, `0.5`,
-//!    `12.5`, `1234.567`) → decimal point, as in earlier versions.
+//! 5. **No comma, one dot followed by one or two digits** (`1234.56`, `0.5`,
+//!    `12.5`) → decimal point, as in earlier versions.
 //! 6. **Everything else is an error** with a specific message
-//!    ([`AmountError::message_it`]): more than one comma; dots that are
+//!    ([`AmountError::message_it`]): three or more decimals (`1234.567`,
+//!    `1234,567`, `1.234,567`, `0.500`, `01.234`, `1.2345`), because euro
+//!    have two and a third one usually means a lost or misread separator;
+//!    among these, the form of an English thousands grouping (`1,234`,
+//!    `150,000`) has its own message; more than one comma; dots that are
 //!    neither a canonical grouping nor a single decimal point (`1.2.3`,
 //!    `1.23.456`); a comma before a dot (`1,234.56`, English notation);
 //!    exponent notation, `inf`, `nan`, `+`, currency symbols, spaces or
@@ -30,8 +34,9 @@
 //!
 //! A *canonical grouping* is one to three digits, the first of which is not
 //! `0`, followed by one or more groups of a dot and exactly three digits
-//! (`\d{1,3}(\.\d{3})+` with a non-zero first digit). The non-zero rule is
-//! what keeps `0.500` a decimal (0.5): nobody writes five hundred as `0.500`.
+//! (`\d{1,3}(\.\d{3})+` with a non-zero first digit). The non-zero rule
+//! keeps `0.500` from being read as five hundred: it is refused (three
+//! decimals).
 //!
 //! Nothing is guessed silently: every accepted text has exactly one reading,
 //! and the one reading that differs from the pre-2026-12-24 behaviour (rule
@@ -44,6 +49,8 @@
 pub const AMOUNT_CAP: f64 = 1e15;
 /// Integer digits allowed by [`AMOUNT_CAP`].
 const MAX_INTEGER_DIGITS: usize = 15;
+/// Euro have two decimals, and the pages show two: nothing typed is hidden.
+const MAX_DECIMALS: usize = 2;
 
 /// An amount read from the form.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -60,6 +67,14 @@ pub enum AmountError {
     Empty,
     MultipleCommas,
     BadGrouping,
+    /// Three or more digits after the decimal comma or point.
+    TooManyDecimals,
+    /// `1,234`: a decimal to an Italian reader, a thousand to an English one.
+    AmbiguousComma {
+        negative: bool,
+        thousands: u16,
+        units: u16,
+    },
     EnglishNotation,
     Exponent,
     NotANumber,
@@ -84,6 +99,21 @@ impl AmountError {
             }
             AmountError::BadGrouping => {
                 "punti in posizione non corretta. Usare il punto ogni tre cifre (es. 1.234.567) oppure nessun punto (es. 1234567).".to_string()
+            }
+            AmountError::TooManyDecimals => {
+                "più di due decimali. Dopo la virgola vanno al massimo due cifre (es. 1234,56); il punto delle migliaia va ogni tre cifre (es. 1.234.567).".to_string()
+            }
+            AmountError::AmbiguousComma {
+                negative,
+                thousands,
+                units,
+            } => {
+                // The sign is repeated, so that copying the example keeps it.
+                let sign = if *negative { "-" } else { "" };
+                let cents = units / 10;
+                format!(
+                    "«{sign}{thousands},{units:03}» è ambiguo. Per le migliaia scrivere {sign}{thousands}{units:03} oppure {sign}{thousands}.{units:03}; per un decimale usare al massimo due cifre (es. {sign}{thousands},{cents:02})."
+                )
             }
             AmountError::EnglishNotation => {
                 "notazione anglosassone (virgola per le migliaia, punto per i decimali): scrivere 1234,56 oppure 1.234,56.".to_string()
@@ -180,6 +210,18 @@ fn finish(
     })
 }
 
+/// Rules 2 and 5: digits, a decimal mark, one or two digits.
+fn finish_decimal(
+    negative: bool,
+    integer_digits: &str,
+    fraction_digits: &str,
+) -> Result<ParsedAmount, AmountError> {
+    if fraction_digits.len() > MAX_DECIMALS {
+        return Err(AmountError::TooManyDecimals);
+    }
+    finish(negative, integer_digits, fraction_digits, false)
+}
+
 /// Reads an amount typed in the form. See the module documentation for the
 /// grammar. Never panics, whatever the input.
 pub fn parse_amount(raw: &str) -> Result<ParsedAmount, AmountError> {
@@ -241,7 +283,7 @@ pub fn parse_amount(raw: &str) -> Result<ParsedAmount, AmountError> {
                     if integer.is_empty() || fraction.is_empty() {
                         return Err(AmountError::MissingDigits);
                     }
-                    finish(negative, integer, fraction, false)
+                    finish_decimal(negative, integer, fraction)
                 }
             }
             // Rule 3.
@@ -266,9 +308,19 @@ pub fn parse_amount(raw: &str) -> Result<ParsedAmount, AmountError> {
                 if !is_canonical_grouping(integer) {
                     return Err(AmountError::BadGrouping);
                 }
-                finish(negative, &integer.replace('.', ""), fraction, false)
+                finish_decimal(negative, &integer.replace('.', ""), fraction)
             } else {
-                finish(negative, integer, fraction, false)
+                // The form of an English thousands grouping: never guessed.
+                if is_canonical_grouping(&format!("{integer}.{fraction}")) {
+                    if let (Ok(thousands), Ok(units)) = (integer.parse(), fraction.parse()) {
+                        return Err(AmountError::AmbiguousComma {
+                            negative,
+                            thousands,
+                            units,
+                        });
+                    }
+                }
+                finish_decimal(negative, integer, fraction)
             }
         }
         _ => Err(AmountError::MultipleCommas),
@@ -363,6 +415,14 @@ mod tests {
         Ok((value, true))
     }
 
+    fn ambiguous(negative: bool, thousands: u16, units: u16) -> AmountError {
+        E::AmbiguousComma {
+            negative,
+            thousands,
+            units,
+        }
+    }
+
     fn read(text: &str) -> Reading {
         parse_amount(text).map(|amount| (amount.value, amount.read_dot_as_thousands))
     }
@@ -385,7 +445,9 @@ mod tests {
             ("1234,56", ok(1234.56)),
             ("1.234,56", ok(1234.56)),
             ("0,5", ok(0.5)),
-            ("12,345", ok(12.345)),
+            ("12,34", ok(12.34)),
+            ("1,23", ok(1.23)),
+            ("0,50", ok(0.5)),
             ("-1.234,56", ok(-1234.56)),
             ("1.000.000,00", ok(1_000_000.0)),
             ("-0,00", ok(0.0)),
@@ -403,10 +465,9 @@ mod tests {
             ("1234.56", ok(1234.56)),
             ("0.5", ok(0.5)),
             ("12.5", ok(12.5)),
-            ("1234.567", ok(1234.567)),
             ("1000.5", ok(1000.5)),
-            ("0.500", ok(0.5)),
-            ("1.2345", ok(1.2345)),
+            ("0.50", ok(0.5)),
+            ("01.23", ok(1.23)),
             // Whitespace around the text.
             ("  1234,56  ", ok(1234.56)),
             ("\t1.234\t", thousands(1234.0)),
@@ -422,6 +483,22 @@ mod tests {
             ("1.2345,6", Err(E::BadGrouping)),
             ("0.123.456", Err(E::BadGrouping)),
             ("1,234.56", Err(E::EnglishNotation)),
+            // More than two decimals: never a value, whatever the mark.
+            ("0,500", Err(E::TooManyDecimals)),
+            ("0.500", Err(E::TooManyDecimals)),
+            ("1234.567", Err(E::TooManyDecimals)),
+            ("1234,567", Err(E::TooManyDecimals)),
+            ("1.234,567", Err(E::TooManyDecimals)),
+            ("01.234", Err(E::TooManyDecimals)),
+            ("01,234", Err(E::TooManyDecimals)),
+            ("1.2345", Err(E::TooManyDecimals)),
+            ("1,2345", Err(E::TooManyDecimals)),
+            ("12.3456", Err(E::TooManyDecimals)),
+            ("1,000000", Err(E::TooManyDecimals)),
+            // The form of an English thousands grouping.
+            ("1,234", Err(ambiguous(false, 1, 234))),
+            ("150,000", Err(ambiguous(false, 150, 0))),
+            ("-12,345", Err(ambiguous(true, 12, 345))),
             ("1e308", Err(E::Exponent)),
             ("1e5", Err(E::Exponent)),
             ("1,5E3", Err(E::Exponent)),
@@ -447,7 +524,7 @@ mod tests {
             (",5", Err(E::MissingDigits)),
             ("5,", Err(E::MissingDigits)),
             ("1000000000000000", Err(E::OutOfScale)),
-            ("999999999999999,9999999999", Err(E::OutOfScale)),
+            ("999999999999999,99", Err(E::OutOfScale)),
             (long_digits.as_str(), Err(E::OutOfScale)),
         ];
         assert!(table.len() >= 40);
@@ -467,7 +544,7 @@ mod tests {
 
     #[test]
     fn decimal_comma_gives_the_same_f64_as_the_old_parser() {
-        for text in ["1234,56", "0,1", "999999,99", "12,345", "1234.56", "10.5"] {
+        for text in ["1234,56", "0,1", "999999,99", "12,34", "1234.56", "10.5"] {
             let old: f64 = text.replace(',', ".").parse().unwrap();
             assert_eq!(parse_amount(text).unwrap().value, old, "{text}");
         }
@@ -479,6 +556,8 @@ mod tests {
             E::Empty,
             E::MultipleCommas,
             E::BadGrouping,
+            E::TooManyDecimals,
+            ambiguous(false, 1, 234),
             E::EnglishNotation,
             E::Exponent,
             E::NotANumber,
@@ -508,6 +587,15 @@ mod tests {
             .contains("notazione anglosassone"));
         assert!(E::EnglishNotation.message_it().contains("scrivere 1234,56"));
         assert!(E::OutOfScale.message_it().contains("importo fuori scala"));
+        assert_eq!(
+            ambiguous(false, 1, 234).message_it(),
+            "Valore non valido: «1,234» è ambiguo. Per le migliaia scrivere 1234 oppure 1.234; per un decimale usare al massimo due cifre (es. 1,23)."
+        );
+        // Zeros are kept and the sign is repeated in every example.
+        assert_eq!(
+            ambiguous(true, 150, 7).message_it(),
+            "Valore non valido: «-150,007» è ambiguo. Per le migliaia scrivere -150007 oppure -150.007; per un decimale usare al massimo due cifre (es. -150,00)."
+        );
         assert!(E::InvalidCharacter('x').message_it().contains("«x»"));
     }
 
@@ -689,6 +777,13 @@ mod tests {
                 text.parse().unwrap()
             };
             assert_eq!(amount.value, reference, "{context}");
+            // Never more decimals than the pages show.
+            let decimals = match text.split_once(',') {
+                Some((_, fraction)) => fraction.len(),
+                None if amount.read_dot_as_thousands || text.matches('.').count() != 1 => 0,
+                None => text.split('.').nth(1).unwrap().len(),
+            };
+            assert!(decimals <= 2, "{decimals} decimals: {context}");
             assert_eq!(
                 amount.read_dot_as_thousands,
                 !text.contains(',')
@@ -696,6 +791,35 @@ mod tests {
                     && is_canonical_grouping(&text),
                 "{context}"
             );
+        }
+    }
+
+    /// Three or more digits after a comma are never a value; after a dot they
+    /// are one only in the reported thousands form.
+    #[test]
+    fn property_three_or_more_decimals_are_never_accepted_silently() {
+        for case in 0..5000u64 {
+            let mut rng = Rng::for_case(0xE000_0000 + case);
+            let mut digits = |length: u64| -> String {
+                (0..length)
+                    .map(|_| b"0123456789"[rng.below(10) as usize] as char)
+                    .collect()
+            };
+            let integer = digits(1 + case % 6);
+            let fraction = digits(3 + case % 4);
+            let comma = format!("{integer},{fraction}");
+            assert!(
+                matches!(
+                    parse_amount(&comma),
+                    Err(E::TooManyDecimals | E::AmbiguousComma { .. })
+                ),
+                "{comma}"
+            );
+            let dot = format!("{integer}.{fraction}");
+            match parse_amount(&dot) {
+                Ok(amount) => assert!(amount.read_dot_as_thousands, "{dot}"),
+                Err(error) => assert_eq!(error, E::TooManyDecimals, "{dot}"),
+            }
         }
     }
 }

@@ -1154,10 +1154,10 @@ async fn italian_decimal_with_thousands_dot_is_accepted_without_a_notice() {
     assert!(!body.contains("avviso-migliaia"));
     assert!(!body.contains("separatore delle migliaia"));
 
-    // Several notes: one line per amount; 0.500 is a decimal and is not listed.
+    // Several notes: one line per amount; a decimal point is not listed.
     let fields = pairs(&[
         ("pos_49", "12.345"),
-        ("pos_50", "0.500"),
+        ("pos_50", "0.50"),
         ("pos_31", "150.000"),
         ("pos_79", "1.000.000"),
     ]);
@@ -1167,7 +1167,7 @@ async fn italian_decimal_with_thousands_dot_is_accepted_without_a_notice() {
     assert!(body.contains("in 2 importi il punto"));
     assert!(body.contains("hai scritto «12.345», letto come 12.345,00 euro."));
     assert!(body.contains("hai scritto «150.000», letto come 150.000,00 euro."));
-    assert!(!body.contains("hai scritto «0.500»"));
+    assert!(!body.contains("hai scritto «0.50»"));
     assert!(!body.contains("hai scritto «1.000.000»"));
     assert!(body.contains("Totale attivo: 162.345,50"));
 }
@@ -1184,6 +1184,13 @@ async fn english_notation_and_out_of_scale_amounts_are_refused_with_the_reason()
     for (typed, reason) in [
         ("1e308", "notazione esponenziale"),
         ("1,234.56", "notazione anglosassone"),
+        ("0.500", "più di due decimali"),
+        ("1234.567", "più di due decimali"),
+        ("1.234,567", "più di due decimali"),
+        (
+            "1,234",
+            "«1,234» è ambiguo. Per le migliaia scrivere 1234 oppure 1.234; per un decimale usare al massimo due cifre (es. 1,23).",
+        ),
         ("99999999999999999999", "importo fuori scala"),
     ] {
         let (status, _, body) = post_form("/calculate", dot_request(typed)).await;
@@ -1193,10 +1200,34 @@ async fn english_notation_and_out_of_scale_amounts_are_refused_with_the_reason()
     }
 }
 
+// Late review, L1: a whole balance sheet in English notation used to "balance"
+// one thousand times too small, without a word.
+#[tokio::test]
+async fn a_balance_sheet_typed_in_english_notation_is_refused_field_by_field() {
+    let fields = pairs(&[
+        ("pos_49", "150,000"),
+        ("pos_11", "50,000"),
+        ("pos_79", "120,000"),
+        ("pos_52", "80,000"),
+    ]);
+    let kpis = ["working_capital", "tangible_net_worth", "current_ratio"];
+    let (status, _, body) = post_form("/calculate", calculate_body(&kpis, &fields)).await;
+
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(!body.contains("Il bilancio quadra."));
+    assert_eq!(count(&body, "aria-invalid=\"true\""), 4);
+    assert!(body.contains("«150,000» è ambiguo. Per le migliaia scrivere 150000 oppure 150.000"));
+    for (_, typed) in &fields {
+        assert!(body.contains(&format!("value=\"{typed}\"")), "{typed}");
+    }
+}
+
 #[tokio::test]
 async fn input_hint_explains_the_italian_notation() {
     let (_, _, body) = get("/input?kpis=cash_ratio").await;
-    assert!(body.contains("i punti delle migliaia sono accettati (es. 1234,56 oppure 1.234,56)"));
+    assert!(body.contains(
+        "i decimali, al massimo due, si scrivono con la virgola; i punti delle migliaia sono accettati (es. 1234,56 oppure 1.234,56)"
+    ));
     assert!(!body.contains("senza separatore delle migliaia"));
 }
 
