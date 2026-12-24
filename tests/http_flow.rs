@@ -1153,6 +1153,56 @@ async fn formulas_come_with_the_definition_of_the_aggregates_they_name() {
     assert_eq!(count(&page, "id=\"voci-formule\""), 1);
 }
 
+// E3: nothing typed is not a balance sheet that balances.
+#[tokio::test]
+async fn an_empty_form_does_not_say_that_the_balance_sheet_balances() {
+    for fields in [
+        vec![],
+        vec![("pos_49", ""), ("pos_79", " ")],
+        vec![("pos_49", "0")],
+    ] {
+        let body = calculate_body(&["cash_ratio"], &pairs(&fields));
+        let (status, _, page) = post_form("/calculate", body).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(
+            page.contains("Nessun importo diverso da zero."),
+            "{fields:?}"
+        );
+        assert!(!page.contains("Il bilancio quadra."), "{fields:?}");
+        assert!(!page.contains("alert-success"), "{fields:?}");
+        assert!(page.contains("Le passività correnti sono pari a zero"));
+    }
+    // One side only is a difference, not an empty form.
+    let body = calculate_body(&["cash_ratio"], &pairs(&[("pos_49", "5")]));
+    let (_, _, page) = post_form("/calculate", body).await;
+    assert!(page.contains("il bilancio non quadra (differenza: 5,00)"));
+}
+
+// E7: a button that needs JavaScript is hidden until the script shows it.
+// E4: the actions are at the top of the results too, tied to the same form.
+#[tokio::test]
+async fn buttons_work_without_javascript_or_are_hidden() {
+    let results = results_for("a_ordinario_sano", &["cash_ratio"]).await;
+    let (_, _, select) = get("/").await;
+    let mut scripted = 0;
+    for page in [&results, &select] {
+        for button in page.split("<button type=\"button\"").skip(1) {
+            let tag = button.split('>').next().unwrap();
+            assert!(tag.ends_with(" hidden"), "{tag}");
+            scripted += 1;
+        }
+    }
+    assert_eq!(scripted, 4);
+    assert!(results.contains("comando di stampa del browser"));
+    let (_, _, script) = get("/static/js/app.js").await;
+    assert_eq!(count(&script, ".hidden = false"), 3);
+
+    let top = results.split("id=\"titolo-riepilogo\"").next().unwrap();
+    assert!(top.contains("<button type=\"submit\" form=\"edit-data-form\""));
+    assert!(top.contains("form=\"edit-data-form\" formaction=\"/select\""));
+    assert_eq!(count(&results, "id=\"edit-data-form\""), 1);
+}
+
 // ------------------------------------------- italian notation (W2, W5)
 
 fn dot_request(typed: &str) -> String {

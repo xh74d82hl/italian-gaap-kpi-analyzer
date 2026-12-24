@@ -1060,6 +1060,13 @@ fieldset.kpi-category > .card-body {
         columns: auto;
         font-size: 8.5pt;
     }
+    /* The scrolling box of the screen would cut the right border on paper. */
+    .table-responsive {
+        overflow: visible;
+    }
+    .kpi-summary {
+        width: calc(100% - 1mm);
+    }
     .formula-terms {
         border-left-color: #000000;
     }
