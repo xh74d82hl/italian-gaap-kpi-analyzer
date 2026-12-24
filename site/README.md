@@ -22,6 +22,7 @@ What it does:
 2. Drives headless Chromium through select KPIs → input → results, filling the
    form with the synthetic balance sheet in `tools/demo-balance.json` (an
    invented company; assets and liabilities + equity both total 13,470,000).
+   Amounts are typed in Italian notation with two decimals (`180.000,00`).
 3. Writes `assets/app-1-selezione.png`, `app-2-inserimento.png` and
    `app-3-risultati.png` (a 480×600 window saved at double density, so
    960×1200 pixels) and `app-0-sintesi.png`, used in the hero: the results page
@@ -40,7 +41,7 @@ checkboxes, a position of the demo balance sheet is missing from the form, the
 number of result cards differs from the number of selected indicators, or the
 demo balance sheet is not reported as balanced.
 
-The build step touches `src/main.rs` first. When several checkouts share one
+The build step touches `src/main.rs` and `src/lib.rs` first. When several checkouts share one
 `CARGO_TARGET_DIR`, cargo can otherwise report "Finished" and leave in place a
 binary built from another checkout, and the screenshots would show that one.
 With `KPI_BIN` or `KPI_URL` nothing is built: the screenshots show whatever
@@ -56,9 +57,9 @@ KPI_URL=http://127.0.0.1:5001 site/tools/screenshots.sh
 KPI_BIN=path/to/italian-gaap-kpi-analyzer site/tools/screenshots.sh
 ```
 
-Requirements: cargo, Node 22 or later, Chromium (`CHROMIUM=/path/to/binary` if
-it is not `chromium-browser`) and network access, because the app pages load
-Bootstrap from a CDN.
+Requirements: cargo, Node 22 or later and Chromium (`CHROMIUM=/path/to/binary`
+if it is not `chromium-browser`). No network access is needed once cargo has the
+dependencies: the app serves its own styles and icons.
 
 After running it, check the alt texts and captions in `index.html` against the
 new screenshots: they describe the screens in words and are not generated.
