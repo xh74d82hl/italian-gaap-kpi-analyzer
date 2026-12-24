@@ -39,6 +39,9 @@ struct SelectKpiTemplate {
     version: &'static str,
     categories: Vec<KpiCategory>,
     error: String,
+    /// Amounts typed so far, carried as hidden fields when the user comes back
+    /// from the input or the results page. Empty on an ordinary visit.
+    typed_values: Vec<(String, String)>,
 }
 
 struct KpiCategory {
@@ -50,6 +53,7 @@ struct KpiItem {
     key: String,
     name: String,
     description: String,
+    checked: bool,
 }
 
 #[derive(Template)]
@@ -94,14 +98,14 @@ struct ResultsTemplate {
     balance_difference: String,
     /// Amounts where a single dot was read as a thousands separator (W2).
     thousands_notes: Vec<ThousandsNote>,
-    /// For the "Modifica dati" form: the KPIs and the amounts as typed.
+    /// For "Modifica dati" and "Cambia selezione KPI": the KPIs and the
+    /// amounts as typed.
     selected_kpis: Vec<String>,
     typed_values: Vec<(String, String)>,
     balance_assets: String,
     balance_liabilities_equity: String,
     /// Notes on how the input was read (sign normalised, negative amounts).
     input_notes: Vec<String>,
-    edit_url: String,
     /// Date of the calculation (dd/mm/yyyy), for the printed report.
     date: String,
     /// Sources cited by the KPIs shown, listed once at the end of the page.
@@ -166,6 +170,7 @@ pub fn build_router() -> Router {
         .route("/input", get(input_page).post(process_kpi_selection))
         .route("/calculate", get(results_redirect).post(calculate_kpis))
         .route("/edit", get(results_redirect).post(edit_data))
+        .route("/select", get(results_redirect).post(change_selection))
         .route("/static/css/custom.css", get(custom_css))
         .route("/static/js/app.js", get(app_js))
         .route(
@@ -216,6 +221,24 @@ pub fn build_router() -> Router {
 }
 
 async fn index(Query(query): Query<BTreeMap<String, String>>) -> Html<String> {
+    let error = query
+        .get("error")
+        .map(|code| selection_error_text(code))
+        .unwrap_or_default();
+    Html(
+        build_selection_template(&[], &BTreeMap::new(), error)
+            .render()
+            .unwrap(),
+    )
+}
+
+/// The selection page: the KPIs in `ticked` are already chosen and the amounts
+/// in `form` travel with the page as hidden fields.
+fn build_selection_template(
+    ticked: &[String],
+    form: &BTreeMap<String, String>,
+    error: &str,
+) -> SelectKpiTemplate {
     let available_kpis = get_available_kpis();
     let mut categories: BTreeMap<String, Vec<KpiItem>> = BTreeMap::new();
 
@@ -224,6 +247,7 @@ async fn index(Query(query): Query<BTreeMap<String, String>>) -> Html<String> {
             .entry(details.category_display.clone())
             .or_default()
             .push(KpiItem {
+                checked: ticked.contains(&key),
                 key,
                 name: details.name_display,
                 description: details.description_short,
@@ -252,16 +276,20 @@ async fn index(Query(query): Query<BTreeMap<String, String>>) -> Html<String> {
             .unwrap_or(usize::MAX)
     });
 
-    let template = SelectKpiTemplate {
+    SelectKpiTemplate {
         version: VERSION,
         categories: ordered,
-        error: query
-            .get("error")
-            .map(|code| selection_error_text(code).to_string())
-            .unwrap_or_default(),
-    };
+        error: error.to_string(),
+        typed_values: typed_values(form),
+    }
+}
 
-    Html(template.render().unwrap())
+/// The amounts actually typed, as typed, for the hidden fields of a page.
+fn typed_values(form: &BTreeMap<String, String>) -> Vec<(String, String)> {
+    form.iter()
+        .filter(|(_, value)| !value.trim().is_empty())
+        .map(|(field, value)| (field.clone(), value.clone()))
+        .collect()
 }
 
 async fn input_page(
@@ -280,21 +308,35 @@ async fn input_page(
     ))
 }
 
+/// The choice made on the selection page. On an ordinary visit it redirects to
+/// the input page with the KPI keys in the query string. When amounts travel
+/// with the form ("Cambia selezione KPI") the page is rendered directly:
+/// amounts are confidential and never go into a URL.
 async fn process_kpi_selection(form: Result<RawForm, RawFormRejection>) -> Response {
-    let body = match form_body(form) {
-        Ok(body) => body,
+    let (submission, repeated) = match form_body(form) {
+        Ok(body) => parse_submission(&body),
         Err(response) => return response,
     };
-    let available_kpis = get_available_kpis();
+    let Submission {
+        selected_kpis,
+        form,
+    } = submission;
 
-    let mut selected_kpis: Vec<String> = url::form_urlencoded::parse(&body)
-        .filter(|(key, _)| key == "kpi_keys")
-        .map(|(_, value)| value.into_owned())
-        .filter(|key| available_kpis.contains_key(key))
-        .collect();
-
-    let mut seen = HashSet::new();
-    selected_kpis.retain(|key| seen.insert(key.clone()));
+    if !form.is_empty() {
+        if let Err(response) = check_positions(&form, &repeated) {
+            return response;
+        }
+        if selected_kpis.is_empty() {
+            let page = build_selection_template(&[], &form, selection_error_text(ERROR_NO_KPI));
+            return (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Html(page.render().unwrap()),
+            )
+                .into_response();
+        }
+        let page = build_input_template(&selected_kpis, &form, &BTreeMap::new());
+        return Html(page.render().unwrap()).into_response();
+    }
 
     if selected_kpis.is_empty() {
         return redirect_with_error("/", ERROR_NO_KPI).into_response();
@@ -398,19 +440,16 @@ struct Submission {
     form: BTreeMap<String, String>,
 }
 
-/// Reads the repeated `kpi_keys[]` fields and the `pos_*` values. Rejected
-/// with the error page: no valid KPI, a `pos_*` field sent twice, a field that
-/// is not a position of the form.
-#[allow(clippy::result_large_err)]
-fn read_submission(form: Result<RawForm, RawFormRejection>) -> Result<Submission, Response> {
-    let body = form_body(form)?;
+/// Reads the repeated `kpi_keys[]` fields (unknown keys are dropped) and the
+/// `pos_*` values. Also returns the `pos_*` fields sent more than once.
+fn parse_submission(body: &[u8]) -> (Submission, Vec<String>) {
     let available_kpis = get_available_kpis();
 
     let mut form: BTreeMap<String, String> = BTreeMap::new();
     let mut selected_kpis: Vec<String> = Vec::new();
     let mut repeated: Vec<String> = Vec::new();
 
-    for (key, value) in url::form_urlencoded::parse(&body) {
+    for (key, value) in url::form_urlencoded::parse(body) {
         let value = value.into_owned();
         if key == "kpi_keys[]" || key == "kpi_keys" {
             if available_kpis.contains_key(&value) {
@@ -427,12 +466,32 @@ fn read_submission(form: Result<RawForm, RawFormRejection>) -> Result<Submission
     let mut seen = HashSet::new();
     selected_kpis.retain(|key| seen.insert(key.clone()));
 
-    if selected_kpis.is_empty() {
+    let submission = Submission {
+        selected_kpis,
+        form,
+    };
+    (submission, repeated)
+}
+
+/// A submission that must carry at least one valid KPI and only known
+/// positions, each sent once; anything else gets the error page.
+#[allow(clippy::result_large_err)]
+fn read_submission(form: Result<RawForm, RawFormRejection>) -> Result<Submission, Response> {
+    let (submission, repeated) = parse_submission(&form_body(form)?);
+
+    if submission.selected_kpis.is_empty() {
         return Err(render_error(
             "Nessun KPI selezionato. Torna alla selezione dei KPI.",
         ));
     }
+    check_positions(&submission.form, &repeated)?;
 
+    Ok(submission)
+}
+
+/// Refuses `pos_*` fields sent twice or that are not positions of the form.
+#[allow(clippy::result_large_err)]
+fn check_positions(form: &BTreeMap<String, String>, repeated: &[String]) -> Result<(), Response> {
     // A position sent twice is ambiguous: refuse instead of keeping the last.
     if !repeated.is_empty() {
         return Err(render_error(&format!(
@@ -442,7 +501,7 @@ fn read_submission(form: Result<RawForm, RawFormRejection>) -> Result<Submission
     }
 
     // Fields that are not positions of the form are rejected (finding F5/F17).
-    let unknown_fields = unknown_position_fields(&form, &get_position_names());
+    let unknown_fields = unknown_position_fields(form, &get_position_names());
     if !unknown_fields.is_empty() {
         return Err(render_error(&format!(
             "Campi non riconosciuti: {}. Torna al modulo e reinserisci i dati.",
@@ -450,10 +509,7 @@ fn read_submission(form: Result<RawForm, RawFormRejection>) -> Result<Submission
         )));
     }
 
-    Ok(Submission {
-        selected_kpis,
-        form,
-    })
+    Ok(())
 }
 
 /// "Modifica dati" on the results page: shows the input form again with the
@@ -470,6 +526,26 @@ async fn edit_data(form: Result<RawForm, RawFormRejection>) -> Response {
 
     Html(
         build_input_template(&selected_kpis, &form, &BTreeMap::new())
+            .render()
+            .unwrap(),
+    )
+    .into_response()
+}
+
+/// "Cambia selezione KPI" on the results page and "Indietro" on the input
+/// page: the selection page with the current KPIs ticked, carrying the amounts
+/// as typed. Amounts are not validated here, so a mistyped one survives too.
+async fn change_selection(form: Result<RawForm, RawFormRejection>) -> Response {
+    let Submission {
+        selected_kpis,
+        form,
+    } = match read_submission(form) {
+        Ok(submission) => submission,
+        Err(response) => return response,
+    };
+
+    Html(
+        build_selection_template(&selected_kpis, &form, "")
             .render()
             .unwrap(),
     )
@@ -614,10 +690,6 @@ async fn calculate_kpis(form: Result<RawForm, RawFormRejection>) -> Response {
         });
     }
 
-    let edit_query = url::form_urlencoded::Serializer::new(String::new())
-        .append_pair("kpis", &selected_kpis.join(","))
-        .finish();
-
     // Only the sources cited by the KPIs on this page, in id order.
     let cited: HashSet<&str> = display_results
         .iter()
@@ -673,14 +745,9 @@ async fn calculate_kpis(form: Result<RawForm, RawFormRejection>) -> Response {
         balance_difference: balance_amount(balance_difference.abs()),
         balance_assets: balance_amount(balance.assets),
         balance_liabilities_equity: balance_amount(balance.liabilities_equity),
-        typed_values: form
-            .iter()
-            .filter(|(_, value)| !value.trim().is_empty())
-            .map(|(field, value)| (field.clone(), value.clone()))
-            .collect(),
+        typed_values: typed_values(&form),
         selected_kpis: selected_kpis.clone(),
         input_notes: input_notes(&validated_data),
-        edit_url: format!("/input?{edit_query}"),
         date: chrono::Local::now().format("%d/%m/%Y").to_string(),
         source_list,
         has_sector_notes,

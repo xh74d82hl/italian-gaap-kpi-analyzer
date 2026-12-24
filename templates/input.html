@@ -80,10 +80,11 @@
     </div>
 
     <div class="mt-4 mb-4 d-flex flex-wrap justify-content-end gap-2">
-      <a href="/" class="btn btn-secondary app-btn">Indietro</a>
+      <!-- Keep "Calcola KPI" first: Enter in a field presses the first submit button. -->
       <button type="submit" class="btn btn-primary app-btn">
         <i class="bi bi-calculator-fill" aria-hidden="true"></i> Calcola KPI
       </button>
+      <button type="submit" formaction="/select" class="btn btn-secondary app-btn">Indietro</button>
     </div>
   </form>
 {% endblock %}

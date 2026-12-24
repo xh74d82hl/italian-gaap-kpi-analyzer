@@ -165,7 +165,7 @@
   {% endif %}
 
   <div class="mt-4 mb-4 d-flex flex-wrap gap-2 d-print-none">
-    <form action="/edit" method="post" id="edit-data-form">
+    <form action="/edit" method="post" id="edit-data-form" class="d-flex flex-wrap gap-2">
       {% for kpi in selected_kpis %}
         <input type="hidden" name="kpi_keys[]" value="{{ kpi }}">
       {% endfor %}
@@ -173,8 +173,8 @@
         <input type="hidden" name="{{ field.0 }}" value="{{ field.1 }}">
       {% endfor %}
       <button type="submit" class="btn btn-secondary app-btn">Modifica dati</button>
+      <button type="submit" formaction="/select" class="btn btn-secondary app-btn">Cambia selezione KPI</button>
     </form>
-    <a href="{{ edit_url }}" class="btn btn-secondary app-btn">Cambia selezione KPI</a>
     <button type="button" data-action="print" class="btn btn-primary app-btn">Stampa PDF</button>
     <a href="/" class="btn btn-outline-secondary app-btn">Nuova analisi</a>
   </div>

@@ -39,7 +39,7 @@ It is a calculator, not an opinion on the company: it gives no scores and applie
 - **Reversible choices.** Some classifications (provisions and employee severance treated as due entirely after 12 months, the treatment of receivables from shareholders, the numerator of the "payables and accruals" ratios) are reasoned but debatable: they are listed in the "Decisioni" table of [docs/kpi/definitions.md](./docs/kpi/definitions.md), each with the way to reverse it.
 - **The version 0.4.0 binaries contain the old formulas.** The names and results of several ratios changed after that version (see [CHANGELOG.md](./CHANGELOG.md)). To get the formulas described here, build from source.
 - **The input page shows every item** of the format, not only the ones the selected ratios need.
-- **Amounts are not formatted the Italian way.** A decimal comma is accepted on input, but amounts are shown without a thousands separator.
+- **Careful when pasting amounts with a dot: `1.234` means 1234 here.** A single dot followed by exactly three digits is read as a thousands separator; version 0.4.0 read it as a decimal (just over one). Every amount read this way is listed in a notice on the results page. The full rules are in [How to use it](#how-to-use-it).
 - **Fixed address.** The server always listens on `127.0.0.1:5001`; changing it means rebuilding.
 - **The interface is in Italian only.**
 - **Nothing is saved.** Data is not kept between sessions and there is no file import or export. The "Stampa PDF" button opens the browser's print dialog.
@@ -121,14 +121,20 @@ The [Releases page](https://github.com/xh74d82hl/italian-gaap-kpi-analyzer/relea
 ## How to use it
 
 1. Open `http://127.0.0.1:5001` and pick the ratios.
-2. Enter the balance-sheet items. A field left empty counts as zero in the sums; the exception is the tax and social-security payables ratio, which is "n.d." when none of its fields is filled in. Both the decimal comma and the decimal point are accepted.
+2. Enter the balance-sheet items. A field left empty counts as zero in the sums; the exception is the tax and social-security payables ratio, which is "n.d." when none of its fields is filled in.
+   Amounts are typed in Italian notation:
+   - `1234,56`, `1.234,56` and `1.234.567` are read as an Italian reader expects;
+   - `1.234` (a single dot followed by exactly three digits) means 1234 and is reported on the results page;
+   - `1234.56` and `0.500` are still decimals: the dot cannot be a thousands separator there;
+   - rejected: English notation (`1,234.56`), more than one comma, misplaced dots (`1.23.456`), exponent notation (`1e5`), a `+` sign, currency symbols, spaces and apostrophes inside the number, and amounts of 10<sup>15</sup> euro or more.
 3. If a value is not valid, the page comes back with an error summary at the top, a message next to each field and the values you already typed.
 4. Read the results: value, formula, warnings and balance check.
-5. To keep the result use "Stampa PDF": it opens the browser's print dialog, with a dedicated print stylesheet.
+5. To correct an amount use "Modifica dati", to compute other ratios "Cambia selezione KPI": either way the amounts stay as you typed them. "Nuova analisi" starts from scratch.
+6. To keep the result use "Stampa PDF": it opens the browser's print dialog, with a dedicated print stylesheet.
 
 ## Privacy
 
-The server listens only on `127.0.0.1`, that is, on your own computer. The pages load nothing from third parties: Bootstrap and the icons are inside the executable. The data you enter is neither written to disk nor sent anywhere else.
+The server listens only on `127.0.0.1`, that is, on your own computer. The pages load nothing from third parties: Bootstrap and the icons are inside the executable. The data you enter is neither written to disk nor sent anywhere else. Amounts never appear in a page address, so they do not end up in the browser history, and the browser is told not to cache the pages.
 
 ## Tests
 
@@ -138,12 +144,12 @@ cargo test
 
 The suite includes:
 
-- unit tests on the formulas, the balance check, the validators and the items each ratio requires;
+- unit tests on the formulas, the balance check, how amounts are read, the validators and the items each ratio requires;
 - "golden" tests: the five balance sheets of [docs/kpi/golden-cases.md](./docs/kpi/golden-cases.md), worked out without reading the code, compared with the program's results (`tests/golden/cases.json`);
 - property tests: accounting identities and invariants checked on generated balance sheets (`src/app_logic/property_tests.rs`);
 - HTTP flow tests run in memory, without opening a port (`tests/http_flow.rs`): pages, status codes, error messages, typed values kept, no third-party requests.
 
-Two tests are ignored on purpose and document open questions: the quick-ratio numerator and the input page showing every item.
+One test is ignored on purpose and documents an open question: the quick-ratio numerator.
 
 The checks CI runs on every pull request are:
 
@@ -172,7 +178,6 @@ Not done yet:
 - Altman Z-score variants;
 - XBRL, CSV and JSON import and export;
 - a mode for abbreviated statements;
-- Italian formatting of amounts;
 - other accounting standards (IFRS, for example).
 
 ## Contributing

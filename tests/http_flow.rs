@@ -1199,3 +1199,267 @@ async fn input_hint_explains_the_italian_notation() {
     assert!(body.contains("i punti delle migliaia sono accettati (es. 1234,56 oppure 1.234,56)"));
     assert!(!body.contains("senza separatore delle migliaia"));
 }
+
+// ------------------------------------------------- "Cambia selezione KPI"
+
+/// Hidden `pos_*` fields of a page, HTML entities left as they are.
+fn hidden_amounts(page: &str) -> Vec<(String, String)> {
+    page.split("<input type=\"hidden\" name=\"")
+        .skip(1)
+        .map(|chunk| {
+            let name = chunk.split('"').next().unwrap();
+            let value = chunk.split("value=\"").nth(1).unwrap();
+            (
+                name.to_string(),
+                value.split('"').next().unwrap().to_string(),
+            )
+        })
+        .filter(|(name, _)| name.starts_with("pos_"))
+        .collect()
+}
+
+fn ticked_kpis(page: &str) -> Vec<String> {
+    page.split("<input class=\"form-check-input\"")
+        .skip(1)
+        .map(|chunk| chunk.split('>').next().unwrap())
+        .filter(|tag| tag.ends_with(" checked"))
+        .map(|tag| tag.split("value=\"").nth(1).unwrap())
+        .map(|rest| rest.split('"').next().unwrap().to_string())
+        .collect()
+}
+
+/// The selection form as the browser would send it: `kpis` ticked, plus the
+/// hidden amounts the page carries.
+fn selection_body(page: &str, kpis: &[&str]) -> String {
+    let mut fields: Vec<(String, String)> = kpis
+        .iter()
+        .map(|key| ("kpi_keys".to_string(), (*key).to_string()))
+        .collect();
+    fields.extend(hidden_amounts(page));
+    encode(&fields)
+}
+
+#[tokio::test]
+async fn cambia_selezione_carries_the_amounts_to_a_new_selection_and_back_to_results() {
+    let typed = [
+        ("pos_31", "499.5"),
+        ("pos_49", "1.234,56"),
+        ("pos_79", " 800 "),
+    ];
+    let mut fields = pairs(&typed);
+    fields.push(("pos_50".to_string(), String::new()));
+    let (status, headers, results) = post_form(
+        "/calculate",
+        calculate_body(&["current_ratio", "cash_ratio"], &fields),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(location(&headers), "");
+    assert!(results.contains("formaction=\"/select\""));
+    assert!(results.contains(">Cambia selezione KPI</button>"));
+    // No link of the results page leads to an empty input form any more.
+    assert!(!results.contains("/input?"));
+
+    // Selection page: current KPIs ticked, amounts hidden, as typed.
+    let (status, headers, select) = post_form("/select", edit_form_body(&results)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(location(&headers), "");
+    assert!(select.contains("Seleziona i KPI da calcolare"));
+    assert_eq!(ticked_kpis(&select), vec!["cash_ratio", "current_ratio"]);
+    assert_eq!(hidden_amounts(&select), pairs(&typed));
+    assert!(select.contains("gli importi già inseriti sono conservati"));
+    assert!(!select.contains("id=\"errore-selezione\""));
+
+    // New selection: the input page is filled in, without a redirect.
+    let body = selection_body(&select, &["debt_ratio"]);
+    let (status, headers, input) = post_form("/input", body).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(location(&headers), "");
+    assert!(input.contains("Inserisci i dati di bilancio"));
+    for (name, value) in typed {
+        let field = format!("name=\"{name}\" value=\"{value}\"");
+        assert!(input.contains(&field), "{field}");
+    }
+    assert!(input.contains("name=\"kpi_keys[]\" value=\"debt_ratio\""));
+    assert_eq!(count(&input, "name=\"kpi_keys[]\""), 1);
+    assert_eq!(count(&input, "aria-invalid"), 0);
+
+    // And on to the results: 800 / (499.5 + 1234.56) = 0.4613...
+    let (status, _, again) = post_form(
+        "/calculate",
+        calculate_body(&["debt_ratio"], &pairs(&typed)),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(again.contains(&format!(">{}<", italian(800.0 / 1734.06, 4))));
+}
+
+#[tokio::test]
+async fn changing_the_selection_without_any_kpi_keeps_the_amounts() {
+    let typed = pairs(&[("pos_49", "1.234,56"), ("pos_79", "800")]);
+    for kpis in [vec![], vec![("kpi_keys", "does_not_exist")]] {
+        let mut fields = pairs(&kpis);
+        fields.extend(typed.clone());
+        let (status, headers, page) = post_form("/input", encode(&fields)).await;
+
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(location(&headers), "");
+        assert!(page.contains("id=\"errore-selezione\""));
+        assert!(page.contains("Seleziona almeno un KPI."));
+        assert_eq!(hidden_amounts(&page), typed);
+        assert!(ticked_kpis(&page).is_empty());
+
+        // The amounts are still there after choosing a KPI on that page.
+        let body = selection_body(&page, &["cash_ratio"]);
+        let (status, _, input) = post_form("/input", body).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(input.contains("name=\"pos_49\" value=\"1.234,56\""));
+        assert!(input.contains("name=\"pos_79\" value=\"800\""));
+    }
+}
+
+#[tokio::test]
+async fn no_amount_ever_reaches_a_location_header() {
+    let amount = "98765,43";
+    let requests = [
+        ("/input", "kpi_keys=cash_ratio&pos_49=98765%2C43"),
+        ("/input", "pos_49=98765%2C43"),
+        ("/input", "kpi_keys=cash_ratio&pos_49=98765%2C43&pos_999=1"),
+        ("/select", "kpi_keys%5B%5D=cash_ratio&pos_49=98765%2C43"),
+        ("/select", "pos_49=98765%2C43"),
+        ("/edit", "kpi_keys%5B%5D=cash_ratio&pos_49=98765%2C43"),
+        ("/calculate", "kpi_keys%5B%5D=cash_ratio&pos_49=98765%2C43"),
+        (
+            "/calculate",
+            "kpi_keys%5B%5D=cash_ratio&pos_49=98765%2C43&pos_79=x",
+        ),
+    ];
+    for (uri, body) in requests {
+        let (status, headers, page) = post_form(uri, body).await;
+        assert!(!status.is_redirection(), "{uri} {body}: {status}");
+        assert_eq!(location(&headers), "", "{uri} {body}");
+        // Nor a link of the page.
+        for link in ["href=\"", "action=\""] {
+            for target in page.split(link).skip(1) {
+                let target = target.split('"').next().unwrap();
+                assert!(!target.contains("98765"), "{uri} {body}: {target}");
+            }
+        }
+        if status == StatusCode::OK && uri != "/calculate" {
+            assert!(
+                page.contains(&format!("value=\"{amount}\"")),
+                "{uri} {body}"
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn select_route_and_carried_amounts_are_checked_like_the_other_routes() {
+    for (uri, body, text) in [
+        ("/select", "pos_49=100", "Nessun KPI selezionato"),
+        (
+            "/select",
+            "kpi_keys%5B%5D=does_not_exist&pos_49=100",
+            "Nessun KPI selezionato",
+        ),
+        ("/select", "kpi_keys%5B%5D=cash_ratio&pos_999=5", "pos_999"),
+        (
+            "/select",
+            "kpi_keys%5B%5D=cash_ratio&pos_49=1&pos_49=2",
+            "Campi ripetuti: pos_49",
+        ),
+        ("/input", "kpi_keys=cash_ratio&pos_999=5", "pos_999"),
+        (
+            "/input",
+            "kpi_keys=cash_ratio&pos_49=1&pos_49=2",
+            "Campi ripetuti: pos_49",
+        ),
+    ] {
+        let (status, _, page) = post_form(uri, body).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{uri} {body}");
+        assert!(page.contains(text), "{uri} {body}");
+        assert!(!page.contains("form-check-input"), "{uri} {body}");
+    }
+
+    let (status, headers, _) = get("/select").await;
+    assert_eq!(status, StatusCode::SEE_OTHER);
+    assert_eq!(location(&headers), "/");
+
+    // Carried amounts are escaped like every other typed value.
+    let fields = pairs(&[
+        ("kpi_keys[]", "cash_ratio"),
+        ("pos_49", "\"><script>x</script>"),
+    ]);
+    let (status, _, page) = post_form("/select", encode(&fields)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(!page.contains("<script>x"));
+    assert!(page.contains("&lt;script&gt;x"));
+}
+
+#[tokio::test]
+async fn an_ordinary_first_visit_has_no_ticks_and_no_carried_amounts() {
+    let (status, _, page) = get("/").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(count(&page, "class=\"form-check-input\""), 19);
+    assert!(ticked_kpis(&page).is_empty());
+    assert_eq!(count(&page, "type=\"hidden\""), 0);
+    assert!(!page.contains("importi-conservati"));
+}
+
+#[tokio::test]
+async fn indietro_on_the_input_page_keeps_ticks_and_amounts_even_invalid_ones() {
+    let typed = pairs(&[
+        ("pos_31", "12o.000"),
+        ("pos_49", "1.234"),
+        ("pos_79", "800"),
+    ]);
+    let kpis = ["current_ratio", "cash_ratio"];
+
+    // Same buttons on the empty form and on the form that comes back with errors.
+    let (_, _, empty) = get("/input?kpis=current_ratio,cash_ratio").await;
+    let (status, _, with_errors) = post_form("/calculate", calculate_body(&kpis, &typed)).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    for page in [&empty, &with_errors] {
+        let form = page.split("id=\"input-data-form\"").nth(1).unwrap();
+        let form = form.split("</form>").next().unwrap();
+        let buttons: Vec<&str> = form
+            .split("<button type=\"submit\"")
+            .skip(1)
+            .map(|chunk| chunk.split("</button>").next().unwrap())
+            .collect();
+        // Enter in a field presses the first submit button: the calculation.
+        assert_eq!(buttons.len(), 2);
+        assert!(buttons[0].contains("Calcola KPI"));
+        assert!(!buttons[0].contains("formaction"));
+        assert!(buttons[1].contains("formaction=\"/select\""));
+        assert!(buttons[1].ends_with(">Indietro"));
+        assert!(!form.contains("href=\"/\""));
+    }
+
+    // The browser sends every field of the form, the empty ones too.
+    let mut fields = typed.clone();
+    fields.push(("pos_50".to_string(), String::new()));
+    let (status, headers, select) = post_form("/select", calculate_body(&kpis, &fields)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(location(&headers), "");
+    assert_eq!(ticked_kpis(&select), vec!["cash_ratio", "current_ratio"]);
+    assert_eq!(hidden_amounts(&select), typed);
+
+    // Back on the input page the mistyped amount is there, to be corrected.
+    let (status, _, input) = post_form("/input", selection_body(&select, &["cash_ratio"])).await;
+    assert_eq!(status, StatusCode::OK);
+    for (name, value) in &typed {
+        let field = format!("name=\"{name}\" value=\"{value}\"");
+        assert!(input.contains(&field), "{field}");
+    }
+
+    // Nothing typed yet: the ticks stay and the ordinary redirect applies.
+    let (status, _, select) = post_form("/select", calculate_body(&["cash_ratio"], &[])).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(ticked_kpis(&select), vec!["cash_ratio"]);
+    assert!(!select.contains("importi-conservati"));
+    let (status, headers, _) = post_form("/input", selection_body(&select, &["cash_ratio"])).await;
+    assert_eq!(status, StatusCode::SEE_OTHER);
+    assert_eq!(location(&headers), "/input?kpis=cash_ratio");
+}

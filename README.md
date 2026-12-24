@@ -39,7 +39,7 @@ Si scelgono gli indici, si digitano le voci dello stato patrimoniale e si ottien
 - **Scelte reversibili.** Alcune classificazioni (fondi e TFR considerati interamente oltre 12 mesi, trattamento dei crediti verso soci, numeratore degli indici «debiti e ratei») sono decisioni motivate ma discutibili: sono elencate nella tabella «Decisioni» di [docs/kpi/definitions.md](./docs/kpi/definitions.md), con il modo per tornare indietro.
 - **I binari della versione 0.4.0 contengono le formule vecchie.** Nomi e risultati di diversi indici sono cambiati dopo quella versione (vedi [CHANGELOG.md](./CHANGELOG.md)). Per avere le formule descritte qui occorre compilare dal sorgente.
 - **La pagina di inserimento mostra tutte le voci** dello schema, non solo quelle richieste dagli indici scelti.
-- **Importi senza formattazione italiana.** La virgola decimale è accettata in ingresso, ma gli importi non sono mostrati con il separatore delle migliaia.
+- **Attenzione se incolli importi con il punto: `1.234` qui vale 1234.** Un solo punto seguito da esattamente tre cifre è letto come separatore delle migliaia; la versione 0.4.0 lo leggeva come decimale (poco più di uno). Ogni importo letto così è elencato in un avviso nella pagina dei risultati. Le regole complete sono in [Come si usa](#come-si-usa).
 - **Indirizzo fisso.** Il server ascolta sempre su `127.0.0.1:5001`; per cambiarlo occorre ricompilare.
 - **Interfaccia solo in italiano.**
 - **Nessun salvataggio.** I dati non sono conservati tra una sessione e l'altra e non c'è importazione o esportazione di file. Il pulsante «Stampa PDF» apre la stampa del browser.
@@ -121,14 +121,20 @@ Nella [pagina dei rilasci](https://github.com/xh74d82hl/italian-gaap-kpi-analyze
 ## Come si usa
 
 1. Apri `http://127.0.0.1:5001` e scegli gli indici.
-2. Inserisci le voci dello stato patrimoniale. Un campo lasciato vuoto vale zero nelle somme; fa eccezione l'indice dei debiti tributari e previdenziali, che risulta «n.d.» se nessuno dei suoi campi è compilato. Sono accettati sia la virgola sia il punto decimale.
+2. Inserisci le voci dello stato patrimoniale. Un campo lasciato vuoto vale zero nelle somme; fa eccezione l'indice dei debiti tributari e previdenziali, che risulta «n.d.» se nessuno dei suoi campi è compilato.
+   Gli importi si scrivono in notazione italiana:
+   - `1234,56`, `1.234,56` e `1.234.567` sono letti come ci si aspetta;
+   - `1.234` (un solo punto seguito da esattamente tre cifre) vale 1234 ed è segnalato nella pagina dei risultati;
+   - `1234.56` e `0.500` restano decimali: lì il punto non può separare le migliaia;
+   - sono rifiutati la notazione anglosassone (`1,234.56`), più di una virgola, i punti fuori posto (`1.23.456`), la notazione esponenziale (`1e5`), il segno `+`, i simboli di valuta, gli spazi e gli apostrofi dentro il numero, e gli importi da 10<sup>15</sup> euro in su.
 3. Se un valore non è valido, la pagina torna con un riepilogo degli errori in alto, un messaggio accanto a ogni campo e i valori già digitati.
 4. Leggi i risultati: valore, formula, avvisi e controllo di quadratura.
-5. Per conservare il risultato usa «Stampa PDF»: apre la stampa del browser, con un foglio di stile dedicato.
+5. Per correggere un importo usa «Modifica dati», per calcolare altri indici «Cambia selezione KPI»: in entrambi i casi gli importi restano come li hai scritti. «Nuova analisi» riparte da zero.
+6. Per conservare il risultato usa «Stampa PDF»: apre la stampa del browser, con un foglio di stile dedicato.
 
 ## Riservatezza
 
-Il server ascolta solo su `127.0.0.1`, cioè sul tuo computer. Le pagine non caricano nulla da terze parti: Bootstrap e le icone sono dentro l'eseguibile. I dati inseriti non vengono scritti su disco né inviati altrove.
+Il server ascolta solo su `127.0.0.1`, cioè sul tuo computer. Le pagine non caricano nulla da terze parti: Bootstrap e le icone sono dentro l'eseguibile. I dati inseriti non vengono scritti su disco né inviati altrove. Gli importi non compaiono mai negli indirizzi delle pagine, quindi non finiscono nella cronologia, e il browser riceve l'istruzione di non conservare le pagine in cache.
 
 ## Test
 
@@ -138,12 +144,12 @@ cargo test
 
 La suite comprende:
 
-- test unitari sulle formule, sulla quadratura, sui validatori e sulle voci richieste da ciascun indice;
+- test unitari sulle formule, sulla quadratura, sulla lettura degli importi, sui validatori e sulle voci richieste da ciascun indice;
 - test «golden»: i cinque bilanci di [docs/kpi/golden-cases.md](./docs/kpi/golden-cases.md), calcolati senza leggere il codice, confrontati con i risultati del programma (`tests/golden/cases.json`);
 - test di proprietà: identità e invarianti contabili verificati su bilanci generati (`src/app_logic/property_tests.rs`);
 - test del flusso HTTP eseguiti in memoria, senza aprire porte (`tests/http_flow.rs`): pagine, codici di stato, messaggi di errore, conservazione dei valori digitati, assenza di richieste a terze parti.
 
-Due test sono ignorati di proposito e documentano questioni aperte: il numeratore del quick ratio e la pagina di inserimento che mostra tutte le voci.
+Un test è ignorato di proposito e documenta una questione aperta: il numeratore del quick ratio.
 
 I controlli eseguiti dalla CI a ogni pull request sono:
 
@@ -172,7 +178,6 @@ Non ancora realizzato:
 - varianti dello Z-score di Altman;
 - importazione ed esportazione XBRL, CSV e JSON;
 - modalità per il bilancio abbreviato;
-- formattazione italiana degli importi;
 - altri principi contabili (per esempio IFRS).
 
 ## Contribuire

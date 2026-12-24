@@ -52,12 +52,12 @@ CI (`.github/workflows/ci.yml`) runs these four commands on every pull request a
 
 `cargo test` runs four kinds of tests:
 
-*   unit tests next to the code in `src/app_logic/` (formulas, balance check, validators, required positions);
+*   unit tests next to the code in `src/` (formulas, balance check, how amounts are read, validators, required positions, reading notes);
 *   golden tests (`src/app_logic/golden_tests.rs`), which compare the program with the reference values in `tests/golden/cases.json`;
 *   property tests (`src/app_logic/property_tests.rs`), which check accounting identities and invariants on generated balance sheets;
 *   HTTP flow tests (`tests/http_flow.rs`), which drive the router in memory without opening a port.
 
-Two tests are ignored on purpose and each one names the open question it documents. `cargo test -- --ignored` runs them; the quick-ratio one is expected to fail.
+One test is ignored on purpose: it documents an open question, the quick-ratio numerator. `cargo test -- --ignored` runs it, and it is expected to fail.
 
 ## Automated releases
 
