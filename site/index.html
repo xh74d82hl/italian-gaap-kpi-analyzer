@@ -90,7 +90,7 @@ figure { margin: 0; }
 .shot { max-width: 30rem; margin-inline: auto; width: 100%; }
 .shot a { display: block; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 10px 30px rgba(10, 30, 70, 0.12); }
 .shot img { width: 100%; }
-.steps .shot img { -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+.shot img { -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
 @media (prefers-color-scheme: dark) { .shot img { filter: brightness(0.9); } }
 .honest { font-size: 0.98rem; border-left: 4px solid var(--accent); padding-left: 0.9rem; margin-top: 1.2rem; max-width: 34rem; }
 .caution { color: var(--text); }
@@ -172,7 +172,7 @@ footer p { margin-bottom: 0.4rem; }
       </div>
       <figure class="shot">
         <a href="assets/app-0-sintesi.png"><img src="assets/app-0-sintesi.png" width="480" height="1846"
-             alt="Particolare della schermata dei risultati: il riquadro con l'esito della quadratura del bilancio di esempio e le prime due schede, ciascuna con il nome dell'indice, il valore calcolato e una riga di spiegazione."></a>
+             alt="Particolare della schermata dei risultati: il riquadro con l'esito della quadratura del bilancio di esempio e, sotto, i primi indici con il valore calcolato."></a>
         <figcaption>Particolare di una schermata reale, con i dati di un'azienda inventata. Tocca l'immagine per aprirla a grandezza piena.</figcaption>
       </figure>
     </div>
@@ -208,12 +208,12 @@ footer p { margin-bottom: 0.4rem; }
         <li>
           <div class="text">
             <h3>Leggi i risultati</h3>
-            <p>Prima di tutto un controllo di quadratura: attività contro passività più patrimonio netto. Poi una scheda per ogni indicatore, con il valore e una riga che spiega che cosa misura. Dal browser puoi stampare tutto in PDF.</p>
+            <p>Prima di tutto un controllo di quadratura: attività contro passività più patrimonio netto. Poi, per ogni indicatore, il valore calcolato e che cosa misura. Dal browser puoi stampare tutto in PDF.</p>
           </div>
           <figure class="shot">
             <a href="assets/app-3-risultati.png"><img src="assets/app-3-risultati.png" width="480" height="600"
-                 alt="Schermata dei risultati: l'esito della quadratura del bilancio in alto e, sotto, le schede degli indici con i valori calcolati."></a>
-            <figcaption>Risultati: quadratura in alto, una scheda per indicatore. La schermata continua sotto.</figcaption>
+                 alt="Schermata dei risultati: l'esito della quadratura del bilancio in alto e, sotto, gli indici con i valori calcolati."></a>
+            <figcaption>Risultati: quadratura in alto, poi gli indicatori. La schermata continua sotto.</figcaption>
           </figure>
         </li>
       </ol>
@@ -318,7 +318,7 @@ footer p { margin-bottom: 0.4rem; }
       <ul class="limits">
         <li><strong>Non legge il conto economico.</strong> Gli indicatori di oggi usano solo lo stato patrimoniale: niente redditività, niente margini.</li>
         <li><strong>Non importa file.</strong> Le voci si inseriscono a mano nel modulo; non c'è caricamento da XBRL, PDF o fogli di calcolo.</li>
-        <li><strong>Non sostituisce il tuo giudizio.</strong> Le formule sono in corso di revisione: prima di mettere un indice in una relazione, ricontrollalo. Chi ha scritto questa pagina lo farebbe due volte.</li>
+        <li><strong>Non sostituisce il tuo giudizio.</strong> Le formule sono oggetto di revisione: prima di mettere un indice in una relazione, ricontrollalo. Chi ha scritto questa pagina lo farebbe due volte.</li>
         <li><strong>Non è del tutto scollegato.</strong> Il calcolo avviene nel programma locale, ma le pagine dell'applicazione prendono lo stile Bootstrap da una CDN: senza rete le pagine perdono lo stile.</li>
         <li><strong>Non cambia porta.</strong> Usa sempre la 5001; se è occupata, te lo dice e si ferma.</li>
       </ul>

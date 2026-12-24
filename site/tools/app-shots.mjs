@@ -26,6 +26,9 @@ if (sum(demo.assets) !== sum(demo.liabilities_equity)) {
 const SHOT_WIDTH = 480;
 const SHOT_HEIGHT = 600;
 const SHOT_SCALE = 2;
+// The hero image starts at the balance check and is never taller than this,
+// whatever the results page looks like.
+const HERO_MAX_HEIGHT = 340;
 
 const page = await launch();
 try {
@@ -68,7 +71,7 @@ try {
   const balance = await page.eval(`document.querySelector('.alert')?.textContent.trim() || ''`);
   const results = await page.eval(`document.querySelectorAll('.kpi-result-card').length`);
   await page.shot(join(outDir, 'app-3-risultati.png'));
-  // Hero image: the balance check and the first two result cards only.
+  // Hero image: the balance check and what follows it, up to HERO_MAX_HEIGHT.
   const area = await page.eval(`(() => {
     const top = document.querySelector('.alert')?.getBoundingClientRect().top;
     const cards = document.querySelectorAll('.kpi-result-card');
@@ -77,7 +80,7 @@ try {
   })()`);
   if (!area) throw new Error('balance check or result cards not found: has the results page changed?');
   const heroTop = Math.max(0, Math.floor(area.top) - 16);
-  const heroHeight = Math.ceil(area.bottom) + 16 - heroTop;
+  const heroHeight = Math.min(Math.ceil(area.bottom) + 16 - heroTop, HERO_MAX_HEIGHT);
   await page.shot(join(outDir, 'app-0-sintesi.png'), {
     clip: { x: 0, y: heroTop, width: SHOT_WIDTH, height: heroHeight },
   });

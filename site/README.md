@@ -24,8 +24,8 @@ What it does:
    invented company; assets and liabilities + equity both total 13,470,000).
 3. Writes `assets/app-1-selezione.png`, `app-2-inserimento.png` and
    `app-3-risultati.png` (a 480×600 window saved at double density, so
-   960×1200 pixels) and `app-0-sintesi.png`, the balance check and the first
-   two result cards, used in the hero. The window is narrow on purpose: the
+   960×1200 pixels) and `app-0-sintesi.png`, used in the hero: the results page
+   from the balance check down, at most 340 px tall. The window is narrow on purpose: the
    page shows the images at most 480 px wide, so the interface text stays
    readable on a phone. The settings are the `SHOT_*` constants at the top of
    `tools/app-shots.mjs`.
