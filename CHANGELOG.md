@@ -48,7 +48,7 @@ Formula audit and new web layer. Nothing in this section has been released: the 
 - Form fields that are not balance-sheet positions are rejected (status 400) instead of ignored; the same position sent twice is rejected too (400); an invalid value returns the form with status 422; a request body that is too large (413) or not a form (415) and an unknown path (404) show the Italian error page
 - The message on the selection page is chosen by a code in the address (`/?error=no_kpi`); free text in the address is never shown
 - Bootstrap and Bootstrap Icons are vendored under `static/vendor/` and compiled into the executable instead of being loaded from a CDN
-- Thresholds and interpretation texts without a source are no longer shown; a test fails if a template uses them
+- The ranges and interpretation texts without a source that were in the code (never shown on a page) are not used; a test fails if a template uses them
 - Release workflow runs for any `v*.*.*` tag instead of only `v0.4.*`; the release title is the tag name; a tag with a hyphen (for example `v0.5.0-rc.1`) is published as a pre-release; the release notes name the Windows executable that is really in the archive
 - READMEs and docs rewritten for the current code; links point to `https://github.com/xh74d82hl/italian-gaap-kpi-analyzer` (the repository was previously named `kpi_cee`)
 
@@ -56,7 +56,7 @@ Formula audit and new web layer. Nothing in this section has been released: the 
 
 - Balance check computed and displayed `0 / 0` instead of the real totals. The totals are compared to the cent, and a form without amounts says so instead of reporting a balance
 - Total assets left out accrued income/prepayments and receivables due beyond 12 months
-- Results of `inf` or `0` when a denominator was zero
+- KPIs with equity as denominator showed a number, as if it were meaningful, when equity was negative
 - Amounts with thousands dots and a decimal comma (`1.234,56`) were refused
 - "Modifica dati" on the results page opened an empty form; it now returns the amounts as typed
 - An empty or invalid KPI selection and `GET /calculate` returned bare HTML or placeholders; they now redirect or show an error page
