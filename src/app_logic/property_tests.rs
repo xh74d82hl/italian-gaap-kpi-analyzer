@@ -475,7 +475,7 @@ fn balanced_inputs_are_balanced_on_the_kpi_totals() {
         } else {
             prop!(
                 sheet,
-                sheet.check.valid == ((assets - sources).abs() < 0.01),
+                sheet.check.valid == (((assets - sources) * 100.0).round() == 0.0),
                 "validity disagrees with the totals"
             );
         }

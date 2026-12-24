@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
-Formula audit and new web layer. Nothing in this section has been released: the published binaries are still version 0.4.0.
+Formula audit and new web layer. Nothing in this section has been released: the published binaries are still version 0.4.0. Builds from this source show version `0.5.0-dev`, so that their results are not mistaken for those of 0.4.0.
 
 ### Added
 
