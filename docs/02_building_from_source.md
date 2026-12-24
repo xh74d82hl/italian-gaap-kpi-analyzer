@@ -1,31 +1,27 @@
 # Building from Source
 
-The project is a Rust application (Axum 0.7 + Askama). Building it produces a single self-contained executable; there is no packaging step and no PyInstaller involved.
+The project is a Rust application (Axum 0.7 + Askama) with a library target (`src/lib.rs`) and a small binary (`src/main.rs`). Building it gives one self-contained executable.
 
 ## Prerequisites
 
-1.  **Stable Rust toolchain** installed via [rustup](https://rustup.rs) and available on your `PATH` (`rustc`, `cargo`).
-2.  **Project cloned** and the repository root as your working directory.
+1.  A **stable Rust toolchain** installed with [rustup](https://rustup.rs) (`rustc` and `cargo` on your `PATH`).
+2.  The repository cloned, with its root as your working directory.
 3.  Network access for the first build, so that Cargo can fetch the crates listed in `Cargo.toml`.
 
-## Build Command
-
-From the project root:
+## Build
 
 ```bash
 cargo build --release
 ```
 
-## Output
-
-After a successful build:
+The result is:
 
 *   **Linux/macOS:** `target/release/italian-gaap-kpi-analyzer`
 *   **Windows:** `target\release\italian-gaap-kpi-analyzer.exe`
 
-The binary is self-contained. Askama templates are compiled into it at build time and `static/css/custom.css` is embedded with `include_str!`, so the executable can be copied anywhere and launched from any working directory — no `templates/` or `static/` folder needs to ship alongside it.
+Askama compiles the templates into the executable, and the stylesheet, Bootstrap and the icon font under `static/` are embedded with `include_str!` and `include_bytes!`. No `templates/` or `static/` folder has to ship next to the executable.
 
-Run it with:
+Start it with:
 
 ```bash
 ./target/release/italian-gaap-kpi-analyzer
@@ -33,33 +29,45 @@ Run it with:
 
 Then open `http://127.0.0.1:5001`.
 
-## Development Build
+## Development build
 
-For everyday development, `cargo run` builds a debug binary and starts the server in one step:
+`cargo run` builds a debug executable and starts the server in one step:
 
 ```bash
 cargo run
 ```
 
-## Checks Before Shipping a Build
+Templates and static files are compiled in, so a change to them shows up only after a rebuild.
+
+## Checks
 
 ```bash
 cargo fmt --all -- --check
 cargo clippy --all-targets -- -D warnings
 cargo test --all
+cargo build --release
 ```
 
-The same commands, plus `cargo build --release`, run in CI (`.github/workflows/ci.yml`) on every pull request and on pushes to `main` and `xh74d82hl/dev`.
+CI (`.github/workflows/ci.yml`) runs these four commands on every pull request and on pushes to `main` and `xh74d82hl/dev`.
 
-The `cargo test` suite covers the KPI calculator, the balance-sheet check, the validators, and KPI requirements. The old Python suite has been removed from the repository.
+`cargo test` runs four kinds of tests:
 
-## Automated Releases
+*   unit tests next to the code in `src/app_logic/` (formulas, balance check, validators, required positions);
+*   golden tests (`src/app_logic/golden_tests.rs`), which compare the program with the reference values in `tests/golden/cases.json`;
+*   property tests (`src/app_logic/property_tests.rs`), which check accounting identities and invariants on generated balance sheets;
+*   HTTP flow tests (`tests/http_flow.rs`), which drive the router in memory without opening a port.
 
-The GitHub Actions workflow in `.github/workflows/release.yml` runs `cargo build --release` on `ubuntu-latest` and `windows-latest` for tags matching `v*.*.*`, packages the resulting binaries as `kpi_cee-linux.tar.gz` (containing `kpi_cee/kpi_cee`) and `kpi_cee-windows.zip` (containing `italian-gaap-kpi-analyzer.exe`), and publishes a GitHub Release. A tag with a hyphen (for example `v0.5.0-rc.1`) is published as a pre-release, and the release job does not run in forks. No macOS build is produced.
+Two tests are ignored on purpose and each one names the open question it documents. `cargo test -- --ignored` runs them; the quick-ratio one is expected to fail.
 
-## Troubleshooting Build Issues
+## Automated releases
 
-*   Make sure `rustc --version` reports a stable toolchain; update it with `rustup update stable`.
-*   Delete `target/` and rebuild if you hit stale or corrupted artifacts.
-*   Read the compiler and Clippy diagnostics: the project enforces `-D warnings` in CI, so warnings become errors.
-*   For Cargo-specific problems, consult the [Cargo Book](https://doc.rust-lang.org/cargo/).
+`.github/workflows/release.yml` runs for tags matching `v*.*.*`. It builds on `ubuntu-latest` and `windows-latest`, packages `kpi_cee-linux.tar.gz` (containing `kpi_cee/kpi_cee`) and `kpi_cee-windows.zip` (containing `italian-gaap-kpi-analyzer.exe`) and publishes a GitHub Release. A tag with a hyphen, such as `v0.5.0-rc.1`, is published as a pre-release. The release job does not run in forks. No macOS build is produced.
+
+The latest published release is 0.4.0, which predates the formula audit.
+
+## Troubleshooting
+
+*   Check that `rustc --version` reports a stable toolchain; update it with `rustup update stable`.
+*   Delete `target/` and rebuild if the build artefacts look stale or corrupted.
+*   CI turns Clippy warnings into errors (`-D warnings`), so fix warnings before opening a pull request.
+*   For Cargo problems, see the [Cargo Book](https://doc.rust-lang.org/cargo/).
