@@ -859,10 +859,29 @@ fieldset.kpi-category > legend {
     border-left-width: 4px;
     color: #212529;
 }
-/* Sources: #495057 on #ffffff = 8.18:1 */
+/* Sources: #495057 on #ffffff = 8.18:1; marker links #0a58ca on #ffffff = 6.44:1 */
 .kpi-sources {
     font-size: 0.8rem;
     color: #495057;
+}
+.kpi-sources a {
+    display: inline-block;
+    min-width: 44px; /* 44 px tap target */
+    min-height: 44px;
+    line-height: 44px;
+    text-align: center;
+    color: #0a58ca;
+    font-weight: 600;
+}
+/* Source list at the end of the results page: #212529 on #f8f9fa = 14.63:1 */
+.kpi-source-list li {
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+.kpi-source-list li:target {
+    outline: 3px solid #0a58ca;
+    outline-offset: 2px;
 }
 .kpi-summary th[scope="row"] {
     font-weight: 500;
@@ -924,7 +943,13 @@ fieldset.kpi-category > legend {
         border: 1px solid #000000 !important;
         height: auto !important;
     }
-    /* One card per line in a plain block flow: flex rows are cut across pages. */
+    /* One card per line in a plain block flow: flex rows are cut across
+       pages, and inline blocks leave one row per page. The detail starts on
+       a new page so its heading is not left alone at the bottom of the first. */
+    section[aria-labelledby="titolo-dettaglio"] {
+        break-before: page;
+        page-break-before: always;
+    }
     .row.g-3 {
         display: block;
         margin: 0;
@@ -986,6 +1011,23 @@ fieldset.kpi-category > legend {
     }
     .kpi-sources {
         font-size: 7.5pt;
+    }
+    .kpi-sources a {
+        display: inline;
+        min-width: 0;
+        min-height: 0;
+        line-height: inherit;
+        color: #000000;
+        text-decoration: none;
+    }
+    .kpi-source-list {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+    .kpi-source-list li {
+        font-size: 8.5pt;
+        margin-bottom: 1.5mm;
+        outline: none !important;
     }
     .kpi-result-card h3 {
         font-size: 11pt;

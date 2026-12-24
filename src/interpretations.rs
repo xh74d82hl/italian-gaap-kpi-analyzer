@@ -49,6 +49,26 @@ pub struct Source {
     pub consulted: String,
 }
 
+/// Prefix of the sector notes that are the author's reasoning, not data. The
+/// results page says so once and shows the note without it.
+pub const SECTOR_REASONING_PREFIX: &str = "Ragionamento, non dato:";
+
+impl KpiInterpretation {
+    /// Sector note as shown on the page: only the exact reasoning prefix is
+    /// stripped; any other note is left as it is. `None` when the KPI is not
+    /// sector-dependent or has no note.
+    pub fn sector_note_for_display(&self) -> Option<&str> {
+        if !self.sector_dependent {
+            return None;
+        }
+        let note = self.sector_note_it.as_deref()?.trim();
+        let shown = note
+            .strip_prefix(SECTOR_REASONING_PREFIX)
+            .map_or(note, str::trim_start);
+        (!shown.is_empty()).then_some(shown)
+    }
+}
+
 impl Interpretations {
     /// Parses the file and checks that every `source_ids` entry resolves.
     pub fn parse(raw: &str) -> Result<Self, String> {
@@ -64,9 +84,9 @@ impl Interpretations {
         Ok(parsed)
     }
 
-    /// References (plain text) of the sources of a KPI: its own first, then
-    /// the ones cited only by its historical reference. No duplicates.
-    pub fn source_references(&self, kpi_key: &str) -> Vec<String> {
+    /// Ids of the sources of a KPI: its own first, then the ones cited only
+    /// by its historical reference. No duplicates, all present in `sources`.
+    pub fn source_ids(&self, kpi_key: &str) -> Vec<String> {
         let Some(kpi) = self.kpis.get(kpi_key) else {
             return Vec::new();
         };
@@ -78,8 +98,8 @@ impl Interpretations {
             }
         }
         ids.into_iter()
-            .filter_map(|id| self.sources.get(id))
-            .map(|source| source.reference.clone())
+            .filter(|id| self.sources.contains_key(*id))
+            .cloned()
             .collect()
     }
 }
@@ -124,7 +144,7 @@ mod tests {
             assert!(!entry.text_it.trim().is_empty(), "{key}");
             assert!(entry.text_it.chars().count() <= 600, "{key}");
             assert!(!entry.source_ids.is_empty(), "{key}");
-            assert!(!parsed.source_references(key).is_empty(), "{key}");
+            assert!(!parsed.source_ids(key).is_empty(), "{key}");
             if entry.sector_dependent {
                 let note = entry.sector_note_it.as_deref().unwrap_or("");
                 assert!(!note.trim().is_empty(), "{key}: sector note missing");
@@ -158,6 +178,38 @@ mod tests {
                 assert!(!threshold.source_ids.is_empty(), "{key}");
             }
         }
+    }
+
+    #[test]
+    fn only_the_exact_reasoning_prefix_is_stripped_from_the_sector_notes() {
+        let parsed = Interpretations::parse(RAW).unwrap();
+        let mut stripped = 0;
+        for (key, kpi) in &parsed.kpis {
+            let raw = kpi.sector_note_it.as_deref().unwrap_or("").trim();
+            let shown = kpi.sector_note_for_display().unwrap_or("");
+            assert!(!shown.starts_with(SECTOR_REASONING_PREFIX), "{key}");
+            if raw.starts_with(SECTOR_REASONING_PREFIX) {
+                stripped += 1;
+                assert!(raw.ends_with(shown), "{key}");
+                assert!(!shown.starts_with(' ') && !shown.is_empty(), "{key}");
+            } else {
+                assert_eq!(shown, raw, "{key}: a note without the prefix is left as is");
+            }
+        }
+        // The two notes resting on the CNDCEC table keep their own wording.
+        assert_eq!(stripped, 17);
+        for key in ["tax_social_debt_on_assets_ratio", "debt_to_equity_excl_tfr"] {
+            let shown = parsed.kpis[key].sector_note_for_display().unwrap();
+            assert!(shown.starts_with("Dato della fonte:"), "{key}");
+        }
+    }
+
+    #[test]
+    fn source_ids_of_a_kpi_include_the_ones_of_its_historical_reference() {
+        let parsed = Interpretations::parse(RAW).unwrap();
+        let ids = parsed.source_ids("current_ratio");
+        assert_eq!(ids, vec!["S1", "S5", "S2", "S4"]);
+        assert!(parsed.source_ids("does_not_exist").is_empty());
     }
 
     #[test]

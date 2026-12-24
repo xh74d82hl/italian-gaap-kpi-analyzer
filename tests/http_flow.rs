@@ -534,10 +534,6 @@ async fn vendored_assets_are_served_by_the_app() {
             "text/css",
         ),
         (
-            "/static/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js",
-            "text/javascript",
-        ),
-        (
             "/static/vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css",
             "text/css",
         ),
@@ -721,4 +717,96 @@ async fn interpretation_texts_are_html_escaped() {
     assert!(body.contains("CNDCEC"));
     assert!(!body.contains("http"));
     assert!(!body.contains("normattiva.it"));
+}
+
+// ------------------------------------------- source list, sector notes, no js
+
+/// Ids found after `prefix` in the page, e.g. `href="#fonte-` -> ["S1", "S5"].
+fn ids_after(body: &str, prefix: &str) -> std::collections::BTreeSet<String> {
+    body.split(prefix)
+        .skip(1)
+        .map(|rest| rest.split('"').next().unwrap().to_string())
+        .collect()
+}
+
+#[tokio::test]
+async fn every_source_marker_resolves_and_no_listed_source_is_unreferenced() {
+    let keys = kpi_keys();
+    let all: Vec<&str> = keys.iter().map(|(_, key)| key.as_str()).collect();
+    let selections: Vec<Vec<&str>> = vec![
+        all.clone(),
+        vec!["tangible_net_worth"],
+        vec!["current_ratio"],
+        vec!["cash_ratio", "debt_to_equity"],
+    ];
+
+    for selected in selections {
+        let body = results_for("a_ordinario_sano", &selected).await;
+        let markers = ids_after(&body, "href=\"#fonte-");
+        let entries = ids_after(&body, "<li id=\"fonte-");
+
+        assert!(!markers.is_empty(), "{selected:?}");
+        assert_eq!(markers, entries, "{selected:?}");
+        assert_eq!(
+            count(&body, "<li id=\"fonte-"),
+            entries.len(),
+            "{selected:?}"
+        );
+        assert_eq!(count(&body, "Fonti dei testi interpretativi"), 1);
+        assert_eq!(count(&body, "(consultata il "), entries.len());
+        assert!(body.contains("docs/kpi/interpretation.md"));
+        assert!(!body.contains("http"));
+    }
+
+    // Art. 2428 c.c. alone for the tangible net worth; all five for the 19 KPIs.
+    let one = results_for("a_ordinario_sano", &["tangible_net_worth"]).await;
+    let entries: Vec<String> = ids_after(&one, "<li id=\"fonte-").into_iter().collect();
+    assert_eq!(entries, vec!["S2"]);
+    let full = results_for("a_ordinario_sano", &all).await;
+    assert_eq!(ids_after(&full, "<li id=\"fonte-").len(), 5);
+    // The long references are printed once, in the list, not on every card.
+    assert_eq!(count(&full, "Gli indici dell&#x27;allerta"), 1);
+}
+
+#[tokio::test]
+async fn source_list_is_only_on_the_results_page() {
+    let (_, _, select) = get("/").await;
+    let (_, _, input) = get("/input?kpis=current_ratio").await;
+    for page in [&select, &input] {
+        assert!(!page.contains("Fonti dei testi interpretativi"));
+        assert!(!page.contains("fonte-"));
+        assert!(!page.contains("docs/kpi/interpretation.md"));
+    }
+}
+
+#[tokio::test]
+async fn sector_notes_drop_the_reasoning_prefix_and_the_page_says_it_once() {
+    let keys = kpi_keys();
+    let all: Vec<&str> = keys.iter().map(|(_, key)| key.as_str()).collect();
+    let body = results_for("a_ordinario_sano", &all).await;
+    let sentence = "Le note sul settore sono ragionamento dell'autore, non dati: \
+                    i valori di riferimento vanno cercati nei bilanci di imprese comparabili.";
+
+    assert!(!body.contains("Ragionamento, non dato"));
+    assert_eq!(count(&body, sentence), 1);
+    assert!(body.find(sentence).unwrap() < body.find("<article").unwrap());
+    assert!(body.contains("<strong>Dipende dal settore:</strong> chi incassa subito"));
+    // The two notes that rest on the CNDCEC table keep their own opening.
+    assert_eq!(
+        count(
+            &body,
+            "<strong>Dipende dal settore:</strong> Dato della fonte:"
+        ),
+        2
+    );
+}
+
+#[tokio::test]
+async fn no_page_loads_the_bootstrap_javascript() {
+    for (page, body) in the_three_pages().await {
+        assert!(!body.contains("<script src"), "{page}");
+        assert!(!body.contains("bootstrap.bundle"), "{page}");
+    }
+    let (status, _, _) = get("/static/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js").await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
 }
