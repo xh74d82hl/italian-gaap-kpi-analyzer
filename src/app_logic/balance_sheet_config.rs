@@ -287,7 +287,14 @@ pub fn get_position_names() -> BTreeMap<String, String> {
     );
     names.insert("49".to_string(), "Depositi bancari e postali".to_string());
     names.insert("50".to_string(), "Assegni e denaro in cassa".to_string());
-    names.insert("51".to_string(), "Ratei e Risconti attivi".to_string());
+    names.insert(
+        "51".to_string(),
+        "Ratei e risconti attivi (quota entro l'esercizio successivo)".to_string(),
+    );
+    names.insert(
+        "51.NCA".to_string(),
+        "Ratei e risconti attivi (di cui oltre l'esercizio successivo, facoltativo)".to_string(),
+    );
     names.insert("52".to_string(), "Capitale sociale".to_string());
     names.insert("53".to_string(), "Fondo di dotazione".to_string());
     names.insert(
@@ -382,7 +389,14 @@ pub fn get_position_names() -> BTreeMap<String, String> {
         "Debiti verso istituti di previdenza e sicurezza sociale".to_string(),
     );
     names.insert("87".to_string(), "Altri debiti (entro 12 mesi)".to_string());
-    names.insert("88".to_string(), "Ratei e Risconti passivi".to_string());
+    names.insert(
+        "88".to_string(),
+        "Ratei e risconti passivi (quota entro l'esercizio successivo)".to_string(),
+    );
+    names.insert(
+        "88.NCA".to_string(),
+        "Ratei e risconti passivi (di cui oltre l'esercizio successivo, facoltativo)".to_string(),
+    );
     names.insert(
         "100".to_string(),
         "Trattamento di fine rapporto di lavoro subordinato".to_string(),

@@ -55,12 +55,14 @@ pub fn validate_balance_sheet(data: &BTreeMap<String, f64>) -> BalanceCheck {
     let assets: f64 = (1..=51)
         .map(|pos| get_value(data, &pos.to_string()))
         .sum::<f64>()
-        + get_sum(data, positions::NON_CURRENT_RECEIVABLES);
+        + get_sum(data, positions::NON_CURRENT_RECEIVABLES)
+        + get_value(data, "51.NCA");
     // Position 66 (A.X) is subtracted in absolute value, as in the KPIs.
     let treasury = get_value(data, positions::TREASURY_SHARES_RESERVE);
     let liabilities_equity: f64 = (52..=100)
         .map(|pos| get_value(data, &pos.to_string()))
         .sum::<f64>()
+        + get_value(data, "88.NCA")
         - treasury
         - treasury.abs();
 
@@ -676,6 +678,30 @@ mod tests {
         assert_eq!(
             calculate("fixed_asset_coverage_ratio", &data).value,
             Some(0.5)
+        );
+    }
+
+    #[test]
+    fn accrued_income_and_prepayments_are_current_except_the_part_beyond_twelve_months() {
+        let mut data = empty_data();
+        data.insert("31".into(), 100.0);
+        data.insert("51".into(), 50.0);
+        data.insert("51.NCA".into(), 30.0);
+        data.insert("79".into(), 60.0);
+        data.insert("88".into(), 15.0);
+        data.insert("88.NCA".into(), 25.0);
+
+        // (100 + 50) / (60 + 15): the parts beyond 12 months stay out.
+        assert_eq!(calculate("current_ratio", &data).value, Some(2.0));
+        assert_eq!(calculate("working_capital", &data).value, Some(75.0));
+        assert_eq!(
+            calculate("asset_rigidity_index", &data).value,
+            Some(30.0 / 180.0)
+        );
+        // 88.NCA is a stable source.
+        assert_eq!(
+            calculate("non_current_assets_coverage", &data).value,
+            Some(25.0 / 30.0)
         );
     }
 

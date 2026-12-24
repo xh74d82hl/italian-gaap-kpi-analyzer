@@ -367,24 +367,15 @@ fn build_input_template(
         })
     };
 
-    // Positions 1-51 are assets, 52-100 are liabilities + equity.
-    for i in 1..=100 {
-        let pos = i.to_string();
-        if let Some(item) = make_item(&pos) {
-            if i <= 51 {
-                assets.push(item);
-            } else {
-                liabilities_equity.push(item);
-            }
+    // The form order (and which side a position is on) lives in `positions`.
+    for pos in positions::ASSETS_FORM_ORDER {
+        if let Some(item) = make_item(pos) {
+            assets.push(item);
         }
-
-        // Receivables over 12 months sit next to their current counterpart.
-        if i == 45 {
-            for pos in positions::NON_CURRENT_RECEIVABLES {
-                if let Some(item) = make_item(pos) {
-                    assets.push(item);
-                }
-            }
+    }
+    for pos in positions::EQUITY_LIABILITIES_FORM_ORDER {
+        if let Some(item) = make_item(pos) {
+            liabilities_equity.push(item);
         }
     }
 

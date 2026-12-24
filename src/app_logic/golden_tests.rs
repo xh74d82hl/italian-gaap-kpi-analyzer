@@ -96,21 +96,13 @@ const KNOWN_OPEN: &[(&str, usize, &str)] = &[
     ("a_ordinario_sano", 17, "F1/F6: current assets"),
     ("a_ordinario_sano", 18, "F8: golden 18 describes another KPI (amount D - C.IV)"),
     ("a_ordinario_sano", 19, "F8: golden 19 describes another KPI (D / PN)"),
-    ("b_crisi_pn_negativo", 1, "F1/F6: ratei e risconti attivi and B.III credits within 12 months are not current assets"),
     ("b_crisi_pn_negativo", 2, "F9 definitional choice: the quick ratio keeps ratei e risconti attivi out (golden alternative 'senza ratei e risconti attivi' is asserted in quick_ratio_matches_documented_alternative)"),
-    ("b_crisi_pn_negativo", 6, "F1/F6: current assets"),
-    ("b_crisi_pn_negativo", 8, "F1/F6: current assets"),
-    ("b_crisi_pn_negativo", 17, "F1/F6: current assets"),
     ("b_crisi_pn_negativo", 18, "F8: golden 18 describes another KPI (amount D - C.IV)"),
     ("b_crisi_pn_negativo", 19, "F8: golden 19 describes another KPI (D / PN)"),
     ("c_denominatori_zero", 18, "F8: golden 18 describes another KPI (amount D - C.IV)"),
     ("c_denominatori_zero", 19, "F8: golden 19 describes another KPI (D / PN)"),
-    ("d_abbreviato", 1, "F1/F6: ratei e risconti attivi and B.III credits within 12 months are not current assets"),
     ("d_abbreviato", 2, "F9 definitional choice: the quick ratio keeps ratei e risconti attivi out (golden alternative 'senza ratei e risconti attivi' is asserted in quick_ratio_matches_documented_alternative)"),
-    ("d_abbreviato", 6, "F1/F6: current assets"),
-    ("d_abbreviato", 8, "F1/F6: current assets"),
     ("d_abbreviato", 10, "F14: D.12 and D.13 not available must give n.d."),
-    ("d_abbreviato", 17, "F1/F6: current assets"),
     ("d_abbreviato", 18, "F8: golden 18 describes another KPI (amount D - C.IV)"),
     ("d_abbreviato", 19, "F8: golden 19 describes another KPI (D / PN)"),
     ("e_pn_zero_attivo_corrente_zero", 18, "F8: golden 18 describes another KPI (amount D - C.IV)"),
@@ -407,6 +399,50 @@ fn equity_multiplier_is_one_plus_debt_to_equity_when_balanced() {
             other => panic!("{}: defined on one side only: {other:?}", case.id),
         }
         let _ = case.equity;
+    }
+}
+
+fn set(positions: &[&str]) -> BTreeSet<String> {
+    positions.iter().map(|p| (*p).to_string()).collect()
+}
+
+/// Every asset position is in exactly one of current / fixed assets; every
+/// liability position in exactly one of current / consolidated liabilities.
+#[test]
+fn each_position_is_counted_in_exactly_one_class() {
+    for (left, right, total) in [
+        (
+            positions::CURRENT_ASSETS,
+            positions::FIXED_ASSETS,
+            positions::TOTAL_ASSETS,
+        ),
+        (
+            positions::CURRENT_LIABILITIES,
+            positions::CONSOLIDATED_LIABILITIES,
+            positions::TOTAL_LIABILITIES,
+        ),
+    ] {
+        assert_eq!(left.len() + right.len(), total.len(), "overlap or gap");
+        let union: BTreeSet<String> = set(left).union(&set(right)).cloned().collect();
+        assert_eq!(union, set(total));
+        assert_eq!(set(total).len(), total.len(), "duplicate in total");
+    }
+}
+
+#[test]
+fn rigidity_plus_elasticity_is_one() {
+    let data = dense_input();
+    let rigidity = kpi(&data, "asset_rigidity_index").unwrap();
+    let elasticity = kpi(&data, "asset_elasticity_index").unwrap();
+    assert!(close(rigidity + elasticity, 1.0));
+    for case in cases() {
+        let data = build_input(&case);
+        if let (Some(rigidity), Some(elasticity)) = (
+            kpi(&data, "asset_rigidity_index"),
+            kpi(&data, "asset_elasticity_index"),
+        ) {
+            assert!(close(rigidity + elasticity, 1.0), "{}", case.id);
+        }
     }
 }
 

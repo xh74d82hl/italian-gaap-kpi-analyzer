@@ -4,10 +4,13 @@
 //! original Python implementation. Keeping them in one place avoids the
 //! calculator and the KPI requirements drifting apart.
 
-/// C) Attivo Circolante - voci effettivamente valorizzabili.
+/// Attivo corrente (AC): C.I, C.II entro 12 mesi, C.III, C.IV e ratei e
+/// risconti attivi (51, quota entro l'esercizio successivo; la quota oltre,
+/// 51.NCA, è attivo fisso). I ratei e risconti passivi (88) sono simmetricamente
+/// passività correnti, la loro quota oltre (88.NCA) passività consolidata.
 pub const CURRENT_ASSETS: &[&str] = &[
     "31", "32", "33", "34", "35", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49",
-    "50",
+    "50", "51",
 ];
 
 /// Attività liquide (crediti a breve) usate dal Quick Ratio.
@@ -23,7 +26,7 @@ pub const CURRENT_LIABILITIES: &[&str] =
 /// Debiti totali, inclusi fondi, TFR e passività correnti.
 pub const TOTAL_LIABILITIES: &[&str] = &[
     "67", "68", "69", "100", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "80",
-    "81", "82", "83", "84", "85", "86", "87", "88",
+    "81", "82", "83", "84", "85", "86", "87", "88", "88.NCA",
 ];
 
 /// Patrimonio netto.
@@ -58,7 +61,7 @@ pub const NET_FIXED_ASSETS: &[&str] = &[
 /// Insieme a [`CURRENT_ASSETS`] ricopre [`TOTAL_ASSETS`] senza sovrapposizioni.
 pub const FIXED_ASSETS: &[&str] = &[
     "1", "2", "3", "4", "5", "6", "7", "11", "12", "13", "14", "15", "26", "27", "28", "29", "30",
-    "39.NCA", "40.NCA", "41.NCA", "42.NCA", "43.NCA", "44.NCA", "45.NCA",
+    "39.NCA", "40.NCA", "41.NCA", "42.NCA", "43.NCA", "44.NCA", "45.NCA", "51.NCA",
 ];
 
 /// B) Fondi per rischi e oneri.
@@ -69,7 +72,7 @@ pub const PROVISIONS: &[&str] = &["67", "68", "69"];
 /// oltre 12 mesi. Insieme a [`CURRENT_LIABILITIES`] ricopre
 /// [`TOTAL_LIABILITIES`] senza sovrapposizioni.
 pub const CONSOLIDATED_LIABILITIES: &[&str] = &[
-    "67", "68", "69", "100", "70", "71", "72", "73", "74", "75", "76", "77", "78",
+    "67", "68", "69", "100", "70", "71", "72", "73", "74", "75", "76", "77", "78", "88.NCA",
 ];
 
 /// C.III Attività finanziarie correnti.
@@ -85,7 +88,7 @@ pub const NON_CURRENT_RECEIVABLES: &[&str] = &[
 pub const TOTAL_ASSETS: &[&str] = &[
     "1", "2", "3", "4", "5", "6", "7", "11", "12", "13", "14", "15", "26", "27", "28", "29", "30",
     "31", "32", "33", "34", "35", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49",
-    "50", "51", "39.NCA", "40.NCA", "41.NCA", "42.NCA", "43.NCA", "44.NCA", "45.NCA",
+    "50", "51", "39.NCA", "40.NCA", "41.NCA", "42.NCA", "43.NCA", "44.NCA", "45.NCA", "51.NCA",
 ];
 
 /// Debiti finanziari a medio/lungo termine (oltre 12 mesi): numeratore del
@@ -105,6 +108,21 @@ pub const SOCIAL_SECURITY_PAYABLES: &[&str] = &["86"];
 
 /// Trattamento di fine rapporto.
 pub const TFR: &[&str] = &["100"];
+
+/// Asset positions in the order of the input form (art. 2424 layout).
+pub const ASSETS_FORM_ORDER: &[&str] = &[
+    "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17",
+    "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33",
+    "34", "35", "36", "37", "38", "39", "39.NCA", "40", "40.NCA", "41", "41.NCA", "42", "42.NCA",
+    "43", "43.NCA", "44", "44.NCA", "45", "45.NCA", "46", "47", "48", "49", "50", "51", "51.NCA",
+];
+
+/// Equity and liability positions in the order of the input form.
+pub const EQUITY_LIABILITIES_FORM_ORDER: &[&str] = &[
+    "52", "53", "54", "55", "56", "57", "58", "59", "60", "61", "62", "63", "64", "65", "66", "67",
+    "68", "69", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "80", "81", "82", "83",
+    "84", "85", "86", "87", "88", "88.NCA", "100",
+];
 
 /// Converts a `&[&str]` slice into owned `String`s (for requirement maps).
 pub fn owned(positions: &[&str]) -> Vec<String> {
