@@ -7,7 +7,7 @@ At this stage, the project is primarily maintained by the initial author. Howeve
 ## How to Contribute
 
 1.  **Reporting Bugs:**
-    *   Please open an issue on the [GitHub Issues page](https://github.com/VincenzoRocchi/kpi_cee/issues).
+    *   Please open an issue on the [GitHub Issues page](https://github.com/xh74d82hl/italian-gaap-kpi-analyzer/issues).
     *   Describe the bug in detail, including steps to reproduce, expected behavior, and actual behavior.
     *   Include your operating system and the output of `rustc --version` / `cargo --version` if relevant.
 
@@ -36,13 +36,15 @@ See the [Installation Guide (Running from Source)](./01_installation.md#option-2
 Run the same checks as CI:
 
 ```bash
-cargo fmt
+cargo fmt --all -- --check
 cargo clippy --all-targets -- -D warnings
-cargo test
+cargo test --all
+cargo build --release
 ```
 
+Run `cargo fmt --all` (without `--check`) to apply the formatting.
+
 *   `cargo test` runs the Rust unit tests in `src/app_logic/`, which cover the KPI calculator, the balance-sheet check, the validators, and KPI requirements.
-*   `tests/test_calculator.py.legacy` is the old Python suite. It is no longer part of the build and is kept only for historical reference; do not rely on it for verification.
 *   Templates are compiled into the binary by Askama, so template changes are type-checked at build time and require a rebuild to appear.
 
 ## Code of Conduct (To be defined)

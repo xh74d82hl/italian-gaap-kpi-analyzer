@@ -4,14 +4,14 @@ There are two ways to get KPI CEE running on your system. The application is a R
 
 ## Option 1: Using Pre-built Executables (Recommended for most users)
 
-Pre-built binaries for **Linux and Windows** are available from the [GitHub Releases page](https://github.com/VincenzoRocchi/kpi_cee/releases). The current release workflow builds only these two native targets; no macOS binaries are published.
+Pre-built binaries for **Linux and Windows** are available from the [GitHub Releases page](https://github.com/xh74d82hl/italian-gaap-kpi-analyzer/releases). The current release workflow builds only these two native targets; no macOS binaries are published.
 
 1.  Navigate to the Releases page.
 2.  Download the archive for your operating system (`kpi_cee-linux.tar.gz` or `kpi_cee-windows.zip`).
 3.  Extract the archive.
 4.  Run the executable found within the extracted folder:
     *   **Linux:** `tar -xzvf kpi_cee-linux.tar.gz`, then `cd kpi_cee && ./kpi_cee`
-    *   **Windows:** extract `kpi_cee-windows.zip` and run `kpi_cee.exe`
+    *   **Windows:** extract `kpi_cee-windows.zip` and run `italian-gaap-kpi-analyzer.exe`
 
     The binary is self-contained: templates are compiled in and the CSS is embedded with `include_str!`, so no template or `static/` directory is needed next to it. It can be launched from any working directory.
 
@@ -39,8 +39,8 @@ This method requires a stable Rust toolchain. The recommended installer is [rust
 
 2.  **Clone the repository:**
     ```bash
-    git clone https://github.com/VincenzoRocchi/kpi_cee.git
-    cd kpi_cee
+    git clone https://github.com/xh74d82hl/italian-gaap-kpi-analyzer.git
+    cd italian-gaap-kpi-analyzer
     ```
 
 3.  **Run the application:**
