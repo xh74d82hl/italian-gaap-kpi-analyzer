@@ -99,11 +99,36 @@
                   <dd>{{ result.note }}</dd>
                 {% endif %}
               </dl>
+
+              {% if !result.reading.is_empty() %}
+                <div class="kpi-reading">
+                  <h4 class="h6">Come leggerlo</h4>
+                  <p>{{ result.reading }}</p>
+                  {% if !result.sector_note.is_empty() %}
+                    <p><strong>Dipende dal settore:</strong> {{ result.sector_note }}</p>
+                  {% endif %}
+                  {% if !result.threshold_text.is_empty() %}
+                    <div class="kpi-historical">
+                      <h5 class="h6">Riferimento storico ({{ result.threshold_nature }}, non è una soglia di legge)</h5>
+                      <p class="mb-0">{{ result.threshold_text }}</p>
+                    </div>
+                  {% endif %}
+                  {% if !result.sources.is_empty() %}
+                    <p class="kpi-sources mb-0"><strong>Fonti:</strong>
+                      {% for source in result.sources %}{{ source }}{% if !loop.last %}; {% else %}.{% endif %}{% endfor %}
+                    </p>
+                  {% endif %}
+                </div>
+              {% endif %}
             </div>
           </article>
         </div>
       {% endfor %}
     </div>
+    <p class="app-muted small mt-3 mb-0">
+      I testi «Come leggerlo» sono un aiuto alla lettura, non un giudizio sull'impresa.
+      I riferimenti completi delle fonti, con i collegamenti, sono nel file docs/kpi/interpretation.md del progetto.
+    </p>
   </section>
 
   <div class="mt-4 mb-4 d-flex flex-wrap gap-2 d-print-none">
