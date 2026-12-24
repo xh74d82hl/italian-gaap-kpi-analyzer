@@ -2,8 +2,9 @@ use std::collections::BTreeMap;
 
 /// Parses and validates the submitted `pos_*` fields.
 ///
-/// Empty fields are treated as zero: the form shows every balance-sheet
-/// position, so users are not expected to fill all of them.
+/// Empty fields are not an error and are left out of the result: the form
+/// shows every balance-sheet position, so users are not expected to fill all
+/// of them. The calculator sums a missing position as zero.
 pub fn validate_financial_data(
     form_data: &BTreeMap<String, String>,
     required_positions: &[String],
@@ -20,7 +21,8 @@ pub fn validate_financial_data(
             .trim();
 
         if raw_value.is_empty() {
-            validated_data.insert(pos.clone(), 0.0);
+            // Left out on purpose: sums read a missing position as 0, and a
+            // KPI can tell "not filled in" from "zero" (KPI 10, finding F14).
             continue;
         }
 
@@ -112,12 +114,11 @@ mod tests {
     }
 
     #[test]
-    fn empty_fields_are_zero() {
+    fn empty_fields_are_left_out() {
         let (data, errors) = validate_financial_data(&form(&[]), &positions(&["31", "79"]));
 
         assert!(errors.is_empty());
-        assert_eq!(data["31"], 0.0);
-        assert_eq!(data["79"], 0.0);
+        assert!(data.is_empty());
     }
 
     #[test]
@@ -169,6 +170,6 @@ mod tests {
             validate_financial_data(&form(&[("pos_31", "   ")]), &positions(&["31"]));
 
         assert!(errors.is_empty());
-        assert_eq!(data["31"], 0.0);
+        assert!(!data.contains_key("31"));
     }
 }

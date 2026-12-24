@@ -259,6 +259,18 @@ fn calculate_fixed_asset_coverage_ratio(data: &BTreeMap<String, f64>) -> KpiResu
 
 // Tax/Social Debt on Assets Ratio: (Tax payables + Social security) / Total Assets
 fn calculate_tax_social_debt_on_assets_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
+    // Abbreviated statements (art. 2435-bis) do not show D.12 and D.13: when
+    // none of the four fields is filled in the index is "n.d.", not 0.
+    let filled_in = positions::TAX_PAYABLES
+        .iter()
+        .chain(positions::SOCIAL_SECURITY_PAYABLES)
+        .any(|position| data.contains_key(*position));
+    if !filled_in {
+        return not_available(
+            "Debiti tributari (D.12) e previdenziali (D.13) non indicati: nel bilancio abbreviato non sono esposti. Inserire 0 se sono nulli.",
+        );
+    }
+
     let tax_and_social =
         get_sum(data, positions::TAX_PAYABLES) + get_sum(data, positions::SOCIAL_SECURITY_PAYABLES);
 
@@ -552,6 +564,23 @@ mod tests {
         assert_eq!(
             calculate("tax_social_debt_on_assets_ratio", &data).value,
             Some(30.0 / 500.0)
+        );
+    }
+
+    #[test]
+    fn tax_social_debt_is_not_available_when_d12_and_d13_are_not_filled_in() {
+        let mut data = BTreeMap::new();
+        data.insert("31".to_string(), 500.0);
+
+        let result = calculate("tax_social_debt_on_assets_ratio", &data);
+        assert_eq!(result.value, None);
+        assert_eq!(result.status, STATUS_NOT_AVAILABLE);
+
+        // An explicit zero is a value.
+        data.insert("85".to_string(), 0.0);
+        assert_eq!(
+            calculate("tax_social_debt_on_assets_ratio", &data).value,
+            Some(0.0)
         );
     }
 

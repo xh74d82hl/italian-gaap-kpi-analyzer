@@ -88,7 +88,6 @@ const KNOWN_OPEN: &[(&str, usize, &str)] = &[
     ("a_ordinario_sano", 2, "F9 definitional choice: the quick ratio keeps ratei e risconti attivi out (golden alternative 'senza ratei e risconti attivi' is asserted in quick_ratio_matches_documented_alternative)"),
     ("b_crisi_pn_negativo", 2, "F9 definitional choice: the quick ratio keeps ratei e risconti attivi out (golden alternative 'senza ratei e risconti attivi' is asserted in quick_ratio_matches_documented_alternative)"),
     ("d_abbreviato", 2, "F9 definitional choice: the quick ratio keeps ratei e risconti attivi out (golden alternative 'senza ratei e risconti attivi' is asserted in quick_ratio_matches_documented_alternative)"),
-    ("d_abbreviato", 10, "F14: D.12 and D.13 not available must give n.d."),
 ];
 // KNOWN_OPEN_END
 
