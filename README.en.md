@@ -1,7 +1,7 @@
 # italian-gaap-kpi-analyzer (KPI Calculator for Italian Financial Statements) - Version 0.4.0
 
 <!-- Badges: License, Rust Version, Axum Version -->
-![License](https://img.shields.io/github/license/VincenzoRocchi/kpi_cee)
+![License](https://img.shields.io/github/license/xh74d82hl/italian-gaap-kpi-analyzer)
 ![Rust Version](https://img.shields.io/badge/rust-2021%20edition-orange)
 ![Axum Version](https://img.shields.io/badge/axum-0.7-blue)
 
@@ -19,7 +19,7 @@
 - [License](#license)
 - [Contributing](#contributing)
 - [Development](#development)
-- [CI/CD Pipeline (Automated Releases)](#cicd-pipeline-automated-releases)
+- [CI/CD Pipeline (Checks and Automated Releases)](#cicd-pipeline-checks-and-automated-releases)
 - [Roadmap / Future Enhancements](#roadmap--future-enhancements)
 - [Contact](#contact)
 
@@ -34,8 +34,8 @@ This is an open-source project, free to use, modify, and distribute. Use it as a
 - **Italian GAAP Compliance**: Structured around the official CEE format.
 - **19 KPIs available**: Current Ratio, Quick Ratio, Cash Ratio, Debt to Equity, Debt Ratio, Working Capital, asset rigidity and elasticity indices, fixed asset coverage, tangible net worth, and more.
 - **Intuitive Web Interface**: Easily select KPIs and input financial data.
-- **Detailed Results**: View calculated KPIs with interpretations.
-- **PDF Export**: Print KPI results (summary or full report with input data) to PDF directly from your browser.
+- **Detailed Results**: View each KPI value with a short description of the indicator and the outcome of the balance-sheet check.
+- **PDF Export**: The "Stampa PDF" button opens the browser print dialog, from which the results page can be saved as PDF.
 - **Self-contained binary**: CSS and templates are compiled into the executable, so no external files are needed.
 
 ## Demo Screenshots
@@ -72,10 +72,10 @@ There are two main ways to use KPI CEE:
 
 Download ready-to-run binaries for Windows and Linux. The current release workflow only produces native builds for these two platforms: there are no pre-built macOS binaries, so macOS users should run from source (see below).
 
-1. Go to the **[Releases Page](https://github.com/VincenzoRocchi/kpi_cee/releases)**.
+1. Go to the **[Releases Page](https://github.com/xh74d82hl/italian-gaap-kpi-analyzer/releases)**.
 2. Download the archive for your OS (e.g., `kpi_cee-windows.zip` or `kpi_cee-linux.tar.gz`).
 3. Extract the archive.
-4. Run the `kpi_cee` executable (or `kpi_cee.exe` on Windows) found inside the extracted folder. No other files are required: templates and CSS are embedded in the binary.
+4. Run the executable: `kpi_cee` inside the extracted `kpi_cee/` folder on Linux, `italian-gaap-kpi-analyzer.exe` on Windows. No other files are required: templates and CSS are embedded in the binary.
 5. Open your browser at `http://127.0.0.1:5001`.
 
 For more detailed OS-specific instructions, see the **[Installation Guide in our Docs](./docs/01_installation.md)**.
@@ -114,8 +114,8 @@ Python, virtual environments, `pip`, `uv`, and environment variables such as `SE
 2. **Clone the repository:**
 
     ```bash
-    git clone https://github.com/VincenzoRocchi/kpi_cee.git
-    cd kpi_cee
+    git clone https://github.com/xh74d82hl/italian-gaap-kpi-analyzer.git
+    cd italian-gaap-kpi-analyzer
     ```
 
 3. **Run the application:**
@@ -135,8 +135,8 @@ For further details, refer to the **[Installation Guide for Running from Source]
 1. Open your browser and go to `http://127.0.0.1:5001` after starting the application.
 2. Select the KPIs you want to calculate from the list (19 available).
 3. Enter the required financial statement data on the `/input` page.
-4. Submit the form: the calculated KPIs and their interpretations appear on the results page.
-5. Optionally, export the results to PDF.
+4. Submit the form: the calculated KPIs and their descriptions appear on the results page.
+5. Optionally, save the results as PDF with the "Stampa PDF" button (browser print).
 
 Page flow: `/` (KPI selection) → `POST /input` → `/input` (balance-sheet data) → `POST /calculate` → results page. A `GET /calculate` request redirects to the home page. If no KPI is selected, a friendly error page is shown.
 
@@ -160,8 +160,9 @@ For more in-depth information, including project structure and contribution guid
 
 - Rust (2021 edition) with a stable toolchain via [rustup](https://rustup.rs)
 - [Axum](https://github.com/tokio-rs/axum) 0.7 (HTTP server)
-- [Askama](https://github.com/djc/askama) 0.12 (compiled templates)
-- Other crates listed in `Cargo.toml` (`tokio`, `serde`, `chrono`, `validator`, ...)
+- [Askama](https://github.com/askama-rs/askama) 0.12 (compiled templates)
+- [Tokio](https://github.com/tokio-rs/tokio) (async runtime), `serde` and `url`
+- `Cargo.toml` also declares crates (`chrono`, `validator`, `thiserror`, `anyhow`) that the current code does not use: Cargo reports this with a warning at build time
 
 ## License
 
@@ -182,18 +183,24 @@ If you're contributing or modifying the code:
     cargo test
     ```
 
-    The suite covers the KPI calculator, the balance-sheet check, the validators, and KPI requirements. The old `tests/test_calculator.py.legacy` file is the historical Python suite: it is not run by `cargo test` and is kept only for reference.
+    The suite covers the KPI calculator, the balance-sheet check, the validators, and KPI requirements. The old Python suite has been removed from the repository (it remains in the Git history).
 
 - Before submitting a change, format and lint the code:
 
     ```bash
-    cargo fmt
+    cargo fmt --all -- --check
     cargo clippy --all-targets -- -D warnings
+    cargo test --all
     ```
 
-## CI/CD Pipeline (Automated Releases)
+    These are the same checks CI runs (`cargo fmt` without `--check` applies the formatting).
 
-This project uses GitHub Actions to automatically build native binaries for Windows and Linux, and create GitHub Releases when a version tag matching `v0.4.*` is pushed (e.g., `v0.4.0`). The published archives contain only the executable; no external template or static files are needed. See the [workflow file](./.github/workflows/release.yml) for details.
+## CI/CD Pipeline (Checks and Automated Releases)
+
+- **Checks ([ci.yml](./.github/workflows/ci.yml)):** on every pull request and on every push to `main` and `xh74d82hl/dev`, GitHub Actions runs `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --all` and a `cargo build --release` build.
+- **Releases ([release.yml](./.github/workflows/release.yml)):** when a version tag of the form `v*.*.*` is pushed (e.g., `v0.4.0`), GitHub Actions builds native binaries for Windows and Linux and creates a GitHub Release. A tag with a hyphen (e.g., `v0.5.0-rc.1`) is published as a pre-release. No release is created in forks.
+
+The published archives contain only the executable; no external template or static files are needed.
 
 ## Roadmap / Future Enhancements
 
@@ -205,4 +212,4 @@ Planned features and improvements:
 
 ## Contact
 
-For questions, support, or suggestions, please open an issue on the [GitHub Issues page](https://github.com/VincenzoRocchi/kpi_cee/issues) or contact the maintainer via the email listed in the repository profile.
+For questions, support, or suggestions, please open an issue on the [GitHub Issues page](https://github.com/xh74d82hl/italian-gaap-kpi-analyzer/issues) or contact the maintainer via the email listed in the repository profile.

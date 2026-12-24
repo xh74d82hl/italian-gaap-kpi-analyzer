@@ -27,10 +27,9 @@ italian-gaap-kpi-analyzer/
 ├── static/
 │   └── css/
 │       └── custom.css         # Stylesheet, embedded via include_str!
-├── tests/
-│   └── test_calculator.py.legacy  # Legacy Python test suite (reference only, not run by Cargo)
 ├── .github/
 │   └── workflows/
+│       ├── ci.yml             # fmt, clippy, tests and a release build on pull requests and pushes
 │       └── release.yml        # Builds Linux/Windows binaries and publishes releases
 ├── docs/                      # Project documentation
 │   ├── README.md              # Documentation overview
@@ -58,8 +57,9 @@ italian-gaap-kpi-analyzer/
     *   `constants.rs` / `mappings_config.rs`: Shared constants and mapping definitions.
 *   **`templates/`**: Askama templates. They are compiled into the executable, so changes require a rebuild.
 *   **`static/css/custom.css`**: The only static asset, embedded in the binary at compile time.
-*   **`tests/test_calculator.py.legacy`**: The historical Python test suite. It is **not** part of the Rust build and is not run by `cargo test`; the active tests live in `src/app_logic/`. Run `cargo test` instead.
-*   **`.github/workflows/release.yml`**: CI/CD pipeline. On tags matching `v0.4.*` it builds native Linux and Windows binaries, packages them, and publishes a GitHub Release.
+*   **Tests**: The unit tests live next to the code in `src/app_logic/` (`#[cfg(test)]` modules); run them with `cargo test`. The historical Python suite has been removed.
+*   **`.github/workflows/ci.yml`**: Runs `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --all` and `cargo build --release` on pull requests and on pushes to `main` and `xh74d82hl/dev`.
+*   **`.github/workflows/release.yml`**: Release pipeline. On tags matching `v*.*.*` it builds native Linux and Windows binaries, packages them, and publishes a GitHub Release.
 *   **`docs/`**: Detailed documentation for users and developers.
 
 ## Request Flow

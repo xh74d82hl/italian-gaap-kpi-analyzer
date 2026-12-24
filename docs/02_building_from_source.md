@@ -44,16 +44,18 @@ cargo run
 ## Checks Before Shipping a Build
 
 ```bash
-cargo fmt --check
+cargo fmt --all -- --check
 cargo clippy --all-targets -- -D warnings
-cargo test
+cargo test --all
 ```
 
-The `cargo test` suite covers the KPI calculator, the balance-sheet check, the validators, and KPI requirements. The legacy `tests/test_calculator.py.legacy` file is the old Python suite; it is not executed by Cargo and is kept only for historical reference.
+The same commands, plus `cargo build --release`, run in CI (`.github/workflows/ci.yml`) on every pull request and on pushes to `main` and `xh74d82hl/dev`.
+
+The `cargo test` suite covers the KPI calculator, the balance-sheet check, the validators, and KPI requirements. The old Python suite has been removed from the repository.
 
 ## Automated Releases
 
-The GitHub Actions workflow in `.github/workflows/release.yml` runs `cargo build --release` on `ubuntu-latest` and `windows-latest` for tags matching `v0.4.*`, packages the resulting binaries as `kpi_cee-linux.tar.gz` and `kpi_cee-windows.zip`, and publishes a GitHub Release. No macOS build is produced.
+The GitHub Actions workflow in `.github/workflows/release.yml` runs `cargo build --release` on `ubuntu-latest` and `windows-latest` for tags matching `v*.*.*`, packages the resulting binaries as `kpi_cee-linux.tar.gz` (containing `kpi_cee/kpi_cee`) and `kpi_cee-windows.zip` (containing `italian-gaap-kpi-analyzer.exe`), and publishes a GitHub Release. A tag with a hyphen (for example `v0.5.0-rc.1`) is published as a pre-release, and the release job does not run in forks. No macOS build is produced.
 
 ## Troubleshooting Build Issues
 
