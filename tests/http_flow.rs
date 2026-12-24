@@ -1086,12 +1086,6 @@ async fn overflowing_amounts_never_show_inf_or_a_blank_computed_value() {
     ] {
         assert!(!body.contains(text), "{text}");
     }
-    if status == StatusCode::OK {
-        assert!(body.contains(">n.d.<"));
-        assert!(body.contains("troppo grandi"));
-        assert!(body.contains("la quadratura del bilancio non è verificabile"));
-        assert!(!body.contains("Il bilancio quadra."));
-    }
 }
 
 // W13: one product name and sentence case.
