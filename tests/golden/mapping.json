@@ -252,7 +252,8 @@
         "87.NCL"
       ],
       "load_into": "73",
-      "note": "73 (banche oltre) is in LONG_TERM_DEBT (KPI 13). 75, 76 and the .NCL positions are consolidated liabilities (KPI 16) but not in the KPI 13 numerator, on purpose."
+      "note": "73 (banche oltre) is in LONG_TERM_DEBT (KPI 13). 75, 76 and the .NCL positions are consolidated liabilities (KPI 16) but not in the KPI 13 numerator, on purpose.",
+      "amount_rule": "pos_73 = Pas.D.oltre - pos_85.NCL - pos_86.NCL"
     },
     "Pas.D.12": {
       "positions": [
@@ -260,8 +261,8 @@
         "85.NCL"
       ],
       "load_into": "85",
-      "amount_rule": "pos_85 = min(Pas.D.12, Pas.D.entro); the rest, if any, to 85.NCL",
-      "note": "'Di cui' of class D (entro + oltre); the golden inputs do not give the split, and every aggregate (D.entro, D.oltre, D.12 + D.13) is unchanged by this rule. null (case d) = field left empty -> KPI 10 n.d."
+      "amount_rule": "pos_85.NCL = part beyond 12 months stated in the case description (case b: 40000; 0 elsewhere); pos_85 = Pas.D.12 - pos_85.NCL",
+      "note": "'Di cui' of class D (entro + oltre). cases.json gives only the total; the split of case b is in its description and in TAX_SOCIAL_BEYOND_12_MONTHS (golden_tests.rs). null (case d) = fields left empty -> KPI 10 n.d."
     },
     "Pas.D.13": {
       "positions": [
@@ -269,7 +270,7 @@
         "86.NCL"
       ],
       "load_into": "86",
-      "amount_rule": "pos_86 = min(Pas.D.13, Pas.D.entro - pos_85); the rest to 86.NCL",
+      "amount_rule": "pos_86.NCL = part beyond 12 months stated in the case description (0 in every case); pos_86 = Pas.D.13 - pos_86.NCL",
       "note": "Same as Pas.D.12."
     },
     "Pas.E": {

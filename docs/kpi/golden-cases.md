@@ -15,9 +15,10 @@ nomi di fantasia.
 > `tests/golden/recompute_18_19.py` a partire dai codici di voce: **KPI 18 = (D.entro + D.oltre + E) / PN**
 > (null se PN ≤ 0), **KPI 19 = (D.entro + D.oltre + E) / Totale attivo**. Nuovi valori: a 1,2176 e 0,4964;
 > b null e 1,0785; c 0,5 e 0,3333; d 1,9444 e 0,5738; e null e 1,0. Coincidono con le alternative
-> «(D + E) / PN» e «(D + E) / totale attivo» gia' riportate dal derivatore. I passaggi dei KPI 18 e 19 nelle
-> sezioni dei singoli casi qui sotto si riferiscono alla definizione precedente e **non sono piu' il valore
-> atteso**. Nessun altro valore atteso e' stato modificato.
+> «(D + E) / PN» e «(D + E) / totale attivo» gia' riportate dal derivatore. Le righe 18 e 19 delle tabelle
+> dei singoli casi qui sotto riportano i passaggi della definizione decisa (numeri di
+> `tests/golden/recompute_18_19.py`); le letture precedenti restano solo tra le «alternative considerate».
+> Nessun altro valore atteso e' stato modificato.
 >
 > **Stato dei test** (`src/app_logic/golden_tests.rs`): 92 valori su 95 sono riprodotti dal codice. I 3 che
 > restano aperti sono il KPI 2 dei casi a, b, d: il valore atteso include i ratei e risconti attivi nel
@@ -82,8 +83,8 @@ Aggregati: LI = 285.000; LD = 1.015.000; RIM = 640.000; AC = 1.940.000; AF = 2.2
 | 15 | Incidenza delle Attivita' Finanziarie | (B.III + C.III) / Totale attivo = (230.000 + 50.000) / 4.170.000 | **0.0671** | Rapporto (numero puro), arrotondato a 4 decimali. |
 | 16 | Copertura Attivita' Non Correnti | (PN + PCons) / AF = (1.700.000 + 1.150.000) / 2.230.000 = 2.850.000 / 2.230.000 | **1.2780** | Rapporto (numero puro), arrotondato a 4 decimali. |
 | 17 | Incidenza del Capitale Circolante Netto | (AC - PC) / Totale attivo = 620.000 / 4.170.000 | **0.1487** | Rapporto (numero puro), arrotondato a 4 decimali. |
-| 18 | Indebitamento Netto (escl. TFR) | D - C.IV = 2.030.000 - 285.000 | **1.745.000** | Importo in euro. |
-| 19 | Indice di Indebitamento (escl. TFR) | D / PN = 2.030.000 / 1.700.000 | **1.1941** | Rapporto (numero puro), arrotondato a 4 decimali. |
+| 18 | Indice di Indebitamento (debiti e ratei, escl. fondi e TFR) su Patrimonio Netto | (D + E) / PN = (2.030.000 + 40.000) / 1.700.000 | **1.2176** | Rapporto (numero puro), 4 decimali. |
+| 19 | Indice di Indebitamento (debiti e ratei, escl. fondi e TFR) su Totale Attivo | (D + E) / Totale attivo = (2.030.000 + 40.000) / 4.170.000 | **0.4964** | Rapporto (numero puro), 4 decimali. |
 
 Valori con le definizioni alternative (non sono valori attesi; servono al riconciliatore per riconoscere quale definizione usa il codice):
 
@@ -103,8 +104,8 @@ Valori con le definizioni alternative (non sono valori attesi; servono al riconc
 - KPI 15: solo B.III / totale attivo = 0.0552; (B.III + C.III + C.IV) / totale attivo = 0.1355
 - KPI 16: (PN + D oltre) / attivo fisso (senza TFR e fondi) = 1.0987; (PN + B + C + D oltre) / B (immobilizzazioni da schema) = 1.2955; PN / attivo fisso (quoziente primario) = 0.7623
 - KPI 17: (C totale - D entro) / totale attivo = 0.1595
-- KPI 18: D lordo (senza sottrarre la cassa) = 2.030.000; D + E - C.IV = 1.785.000; D - C.IV - C.III = 1.695.000; B + D + E (passivita' totali meno TFR) = 2.160.000; B + D + E - C.IV = 1.875.000
-- KPI 19: (D + E) / PN (inverso indice CNDCEC adeguatezza patrimoniale) = 1.2176; (B + D + E) / PN = 1.2706; D / totale attivo = 0.4868; (D + E) / totale attivo = 0.4964; (B + D + E) / totale attivo = 0.5180; (D - C.IV) / PN = 1.0265; aritmetica grezza D / PN (anche con PN <= 0) = 1.1941
+- KPI 18 (letture alternative considerate, non valore atteso): lettura precedente dal solo nome, importo D - C.IV = 1.745.000; D lordo (senza sottrarre la cassa) = 2.030.000; D + E - C.IV = 1.785.000; D - C.IV - C.III = 1.695.000; B + D + E (passivita' totali meno TFR) = 2.160.000; B + D + E - C.IV = 1.875.000
+- KPI 19 (letture alternative considerate, non valore atteso): lettura precedente dal solo nome, D / PN = 1.1941; (D + E) / PN (inverso indice CNDCEC adeguatezza patrimoniale) = 1.2176; (B + D + E) / PN = 1.2706; D / totale attivo = 0.4868; (D + E) / totale attivo = 0.4964; (B + D + E) / totale attivo = 0.5180; (D - C.IV) / PN = 1.0265; aritmetica grezza D / PN (anche con PN <= 0) = 1.1941
 
 ## Caso `b_crisi_pn_negativo` — Tessitura Brenzaglia S.r.l. (nome di fantasia)
 
@@ -157,8 +158,8 @@ Aggregati: LI = 12.000; LD = 273.000; RIM = 210.000; AC = 495.000; AF = 460.000 
 | 15 | Incidenza delle Attivita' Finanziarie | (B.III + C.III) / Totale attivo = (15.000 + 0) / 955.000 | **0.0157** | Rapporto (numero puro), arrotondato a 4 decimali. |
 | 16 | Copertura Attivita' Non Correnti | (PN + PCons) / AF = (-250.000 + 355.000) / 460.000 = 105.000 / 460.000 | **0.2283** | Rapporto (numero puro), arrotondato a 4 decimali. Patrimonio netto negativo: valore calcolabile ma da mostrare con avviso. |
 | 17 | Incidenza del Capitale Circolante Netto | (AC - PC) / Totale attivo = -355.000 / 955.000 | **-0.3717** | Rapporto (numero puro), arrotondato a 4 decimali. |
-| 18 | Indebitamento Netto (escl. TFR) | D - C.IV = 1.010.000 - 12.000 | **998.000** | Importo in euro. |
-| 19 | Indice di Indebitamento (escl. TFR) | D / PN = 1.010.000 / -250.000 | **n.d.** | Non significativo: patrimonio netto negativo. Il quoziente aritmetico (vedi alternatives, 'aritmetica grezza') e' negativo e fuorviante: mostrare 'n.s.' con avviso PN negativo. |
+| 18 | Indice di Indebitamento (debiti e ratei, escl. fondi e TFR) su Patrimonio Netto | (D + E) / PN = (1.010.000 + 20.000) / -250.000 | **n.s.** | Non significativo: patrimonio netto negativo o nullo. Mostrare 'n.s.'. |
+| 19 | Indice di Indebitamento (debiti e ratei, escl. fondi e TFR) su Totale Attivo | (D + E) / Totale attivo = (1.010.000 + 20.000) / 955.000 | **1.0785** | Rapporto (numero puro), 4 decimali. |
 
 Valori con le definizioni alternative (non sono valori attesi; servono al riconciliatore per riconoscere quale definizione usa il codice):
 
@@ -178,8 +179,8 @@ Valori con le definizioni alternative (non sono valori attesi; servono al riconc
 - KPI 15: solo B.III / totale attivo = 0.0157; (B.III + C.III + C.IV) / totale attivo = 0.0283
 - KPI 16: (PN + D oltre) / attivo fisso (senza TFR e fondi) = -0.1522; (PN + B + C + D oltre) / B (immobilizzazioni da schema) = 0.2386; PN / attivo fisso (quoziente primario) = -0.5435
 - KPI 17: (C totale - D entro) / totale attivo = -0.3382
-- KPI 18: D lordo (senza sottrarre la cassa) = 1.010.000; D + E - C.IV = 1.018.000; D - C.IV - C.III = 998.000; B + D + E (passivita' totali meno TFR) = 1.060.000; B + D + E - C.IV = 1.048.000
-- KPI 19: (D + E) / PN (inverso indice CNDCEC adeguatezza patrimoniale) = -4.1200; (B + D + E) / PN = -4.2400; D / totale attivo = 1.0576; (D + E) / totale attivo = 1.0785; (B + D + E) / totale attivo = 1.1099; (D - C.IV) / PN = -3.9920; aritmetica grezza D / PN (anche con PN <= 0) = -4.0400
+- KPI 18 (letture alternative considerate, non valore atteso): lettura precedente dal solo nome, importo D - C.IV = 998.000; D lordo (senza sottrarre la cassa) = 1.010.000; D + E - C.IV = 1.018.000; D - C.IV - C.III = 998.000; B + D + E (passivita' totali meno TFR) = 1.060.000; B + D + E - C.IV = 1.048.000
+- KPI 19 (letture alternative considerate, non valore atteso): lettura precedente dal solo nome, D / PN = n.d.; (D + E) / PN (inverso indice CNDCEC adeguatezza patrimoniale) = -4.1200; (B + D + E) / PN = -4.2400; D / totale attivo = 1.0576; (D + E) / totale attivo = 1.0785; (B + D + E) / totale attivo = 1.1099; (D - C.IV) / PN = -3.9920; aritmetica grezza D / PN (anche con PN <= 0) = -4.0400
 
 ## Caso `c_denominatori_zero` — Servizi Lunaperta S.r.l. (nome di fantasia)
 
@@ -218,8 +219,8 @@ Aggregati: LI = 50.000; LD = 10.000; RIM = 0; AC = 60.000; AF = 0 (AC + AF = 60.
 | 15 | Incidenza delle Attivita' Finanziarie | (B.III + C.III) / Totale attivo = (0 + 0) / 60.000 | **0** | Rapporto (numero puro), arrotondato a 4 decimali. |
 | 16 | Copertura Attivita' Non Correnti | (PN + PCons) / AF = (40.000 + 20.000) / 0 = 60.000 / 0 | **n.d.** | Indefinito: attivo fisso = 0. Mostrare 'n.d.'. |
 | 17 | Incidenza del Capitale Circolante Netto | (AC - PC) / Totale attivo = 60.000 / 60.000 | **1** | Rapporto (numero puro), arrotondato a 4 decimali. |
-| 18 | Indebitamento Netto (escl. TFR) | D - C.IV = 20.000 - 50.000 | **-30.000** | Importo in euro. Valore negativo = cassa superiore ai debiti (posizione netta attiva). |
-| 19 | Indice di Indebitamento (escl. TFR) | D / PN = 20.000 / 40.000 | **0.5000** | Rapporto (numero puro), arrotondato a 4 decimali. |
+| 18 | Indice di Indebitamento (debiti e ratei, escl. fondi e TFR) su Patrimonio Netto | (D + E) / PN = (20.000 + 0) / 40.000 | **0.5000** | Rapporto (numero puro), 4 decimali. |
+| 19 | Indice di Indebitamento (debiti e ratei, escl. fondi e TFR) su Totale Attivo | (D + E) / Totale attivo = (20.000 + 0) / 60.000 | **0.3333** | Rapporto (numero puro), 4 decimali. |
 
 Valori con le definizioni alternative (non sono valori attesi; servono al riconciliatore per riconoscere quale definizione usa il codice):
 
@@ -239,8 +240,8 @@ Valori con le definizioni alternative (non sono valori attesi; servono al riconc
 - KPI 15: solo B.III / totale attivo = 0; (B.III + C.III + C.IV) / totale attivo = 0.8333
 - KPI 16: (PN + D oltre) / attivo fisso (senza TFR e fondi) = n.d.; (PN + B + C + D oltre) / B (immobilizzazioni da schema) = n.d.; PN / attivo fisso (quoziente primario) = n.d.
 - KPI 17: (C totale - D entro) / totale attivo = 1
-- KPI 18: D lordo (senza sottrarre la cassa) = 20.000; D + E - C.IV = -30.000; D - C.IV - C.III = -30.000; B + D + E (passivita' totali meno TFR) = 20.000; B + D + E - C.IV = -30.000
-- KPI 19: (D + E) / PN (inverso indice CNDCEC adeguatezza patrimoniale) = 0.5000; (B + D + E) / PN = 0.5000; D / totale attivo = 0.3333; (D + E) / totale attivo = 0.3333; (B + D + E) / totale attivo = 0.3333; (D - C.IV) / PN = -0.7500; aritmetica grezza D / PN (anche con PN <= 0) = 0.5000
+- KPI 18 (letture alternative considerate, non valore atteso): lettura precedente dal solo nome, importo D - C.IV = -30.000; D lordo (senza sottrarre la cassa) = 20.000; D + E - C.IV = -30.000; D - C.IV - C.III = -30.000; B + D + E (passivita' totali meno TFR) = 20.000; B + D + E - C.IV = -30.000
+- KPI 19 (letture alternative considerate, non valore atteso): lettura precedente dal solo nome, D / PN = 0.5000; (D + E) / PN (inverso indice CNDCEC adeguatezza patrimoniale) = 0.5000; (B + D + E) / PN = 0.5000; D / totale attivo = 0.3333; (D + E) / totale attivo = 0.3333; (B + D + E) / totale attivo = 0.3333; (D - C.IV) / PN = -0.7500; aritmetica grezza D / PN (anche con PN <= 0) = 0.5000
 
 ## Caso `d_abbreviato` — Officina Pietrachiara S.r.l. (nome di fantasia)
 
@@ -293,8 +294,8 @@ Aggregati: LI = 44.000; LD = 186.000; RIM = 95.000; AC = 325.000; AF = 285.000 (
 | 15 | Incidenza delle Attivita' Finanziarie | (B.III + C.III) / Totale attivo = (12.000 + 0) / 610.000 | **0.0197** | Rapporto (numero puro), arrotondato a 4 decimali. |
 | 16 | Copertura Attivita' Non Correnti | (PN + PCons) / AF = (180.000 + 155.000) / 285.000 = 335.000 / 285.000 | **1.1754** | Rapporto (numero puro), arrotondato a 4 decimali. |
 | 17 | Incidenza del Capitale Circolante Netto | (AC - PC) / Totale attivo = 50.000 / 610.000 | **0.0820** | Rapporto (numero puro), arrotondato a 4 decimali. |
-| 18 | Indebitamento Netto (escl. TFR) | D - C.IV = 340.000 - 44.000 | **296.000** | Importo in euro. |
-| 19 | Indice di Indebitamento (escl. TFR) | D / PN = 340.000 / 180.000 | **1.8889** | Rapporto (numero puro), arrotondato a 4 decimali. |
+| 18 | Indice di Indebitamento (debiti e ratei, escl. fondi e TFR) su Patrimonio Netto | (D + E) / PN = (340.000 + 10.000) / 180.000 | **1.9444** | Rapporto (numero puro), 4 decimali. |
+| 19 | Indice di Indebitamento (debiti e ratei, escl. fondi e TFR) su Totale Attivo | (D + E) / Totale attivo = (340.000 + 10.000) / 610.000 | **0.5738** | Rapporto (numero puro), 4 decimali. |
 
 Valori con le definizioni alternative (non sono valori attesi; servono al riconciliatore per riconoscere quale definizione usa il codice):
 
@@ -314,8 +315,8 @@ Valori con le definizioni alternative (non sono valori attesi; servono al riconc
 - KPI 15: solo B.III / totale attivo = 0.0197; (B.III + C.III + C.IV) / totale attivo = 0.0918
 - KPI 16: (PN + D oltre) / attivo fisso (senza TFR e fondi) = 0.8947; (PN + B + C + D oltre) / B (immobilizzazioni da schema) = 1.2407; PN / attivo fisso (quoziente primario) = 0.6316
 - KPI 17: (C totale - D entro) / totale attivo = 0.1131
-- KPI 18: D lordo (senza sottrarre la cassa) = 340.000; D + E - C.IV = 306.000; D - C.IV - C.III = 296.000; B + D + E (passivita' totali meno TFR) = 362.000; B + D + E - C.IV = 318.000
-- KPI 19: (D + E) / PN (inverso indice CNDCEC adeguatezza patrimoniale) = 1.9444; (B + D + E) / PN = 2.0111; D / totale attivo = 0.5574; (D + E) / totale attivo = 0.5738; (B + D + E) / totale attivo = 0.5934; (D - C.IV) / PN = 1.6444; aritmetica grezza D / PN (anche con PN <= 0) = 1.8889
+- KPI 18 (letture alternative considerate, non valore atteso): lettura precedente dal solo nome, importo D - C.IV = 296.000; D lordo (senza sottrarre la cassa) = 340.000; D + E - C.IV = 306.000; D - C.IV - C.III = 296.000; B + D + E (passivita' totali meno TFR) = 362.000; B + D + E - C.IV = 318.000
+- KPI 19 (letture alternative considerate, non valore atteso): lettura precedente dal solo nome, D / PN = 1.8889; (D + E) / PN (inverso indice CNDCEC adeguatezza patrimoniale) = 1.9444; (B + D + E) / PN = 2.0111; D / totale attivo = 0.5574; (D + E) / totale attivo = 0.5738; (B + D + E) / totale attivo = 0.5934; (D - C.IV) / PN = 1.6444; aritmetica grezza D / PN (anche con PN <= 0) = 1.8889
 
 ## Caso `e_pn_zero_attivo_corrente_zero` — Immobiliare Fontescura S.r.l. (nome di fantasia)
 
@@ -352,8 +353,8 @@ Aggregati: LI = 0; LD = 0; RIM = 0; AC = 0; AF = 100.000 (AC + AF = 100.000); PC
 | 15 | Incidenza delle Attivita' Finanziarie | (B.III + C.III) / Totale attivo = (0 + 0) / 100.000 | **0** | Rapporto (numero puro), arrotondato a 4 decimali. |
 | 16 | Copertura Attivita' Non Correnti | (PN + PCons) / AF = (0 + 0) / 100.000 = 0 / 100.000 | **0** | Rapporto (numero puro), arrotondato a 4 decimali. |
 | 17 | Incidenza del Capitale Circolante Netto | (AC - PC) / Totale attivo = -100.000 / 100.000 | **-1** | Rapporto (numero puro), arrotondato a 4 decimali. |
-| 18 | Indebitamento Netto (escl. TFR) | D - C.IV = 100.000 - 0 | **100.000** | Importo in euro. |
-| 19 | Indice di Indebitamento (escl. TFR) | D / PN = 100.000 / 0 | **n.d.** | Indefinito: patrimonio netto = 0 (denominatore nullo). Mostrare 'n.d.'. |
+| 18 | Indice di Indebitamento (debiti e ratei, escl. fondi e TFR) su Patrimonio Netto | (D + E) / PN = (100.000 + 0) / 0 | **n.s.** | Non significativo: patrimonio netto negativo o nullo. Mostrare 'n.s.'. |
+| 19 | Indice di Indebitamento (debiti e ratei, escl. fondi e TFR) su Totale Attivo | (D + E) / Totale attivo = (100.000 + 0) / 100.000 | **1.0000** | Rapporto (numero puro), 4 decimali. |
 
 Valori con le definizioni alternative (non sono valori attesi; servono al riconciliatore per riconoscere quale definizione usa il codice):
 
@@ -373,6 +374,6 @@ Valori con le definizioni alternative (non sono valori attesi; servono al riconc
 - KPI 15: solo B.III / totale attivo = 0; (B.III + C.III + C.IV) / totale attivo = 0
 - KPI 16: (PN + D oltre) / attivo fisso (senza TFR e fondi) = 0; (PN + B + C + D oltre) / B (immobilizzazioni da schema) = 0; PN / attivo fisso (quoziente primario) = 0
 - KPI 17: (C totale - D entro) / totale attivo = -1
-- KPI 18: D lordo (senza sottrarre la cassa) = 100.000; D + E - C.IV = 100.000; D - C.IV - C.III = 100.000; B + D + E (passivita' totali meno TFR) = 100.000; B + D + E - C.IV = 100.000
-- KPI 19: (D + E) / PN (inverso indice CNDCEC adeguatezza patrimoniale) = n.d.; (B + D + E) / PN = n.d.; D / totale attivo = 1; (D + E) / totale attivo = 1; (B + D + E) / totale attivo = 1; (D - C.IV) / PN = n.d.; aritmetica grezza D / PN (anche con PN <= 0) = n.d.
+- KPI 18 (letture alternative considerate, non valore atteso): lettura precedente dal solo nome, importo D - C.IV = 100.000; D lordo (senza sottrarre la cassa) = 100.000; D + E - C.IV = 100.000; D - C.IV - C.III = 100.000; B + D + E (passivita' totali meno TFR) = 100.000; B + D + E - C.IV = 100.000
+- KPI 19 (letture alternative considerate, non valore atteso): lettura precedente dal solo nome, D / PN = n.d.; (D + E) / PN (inverso indice CNDCEC adeguatezza patrimoniale) = n.d.; (B + D + E) / PN = n.d.; D / totale attivo = 1; (D + E) / totale attivo = 1; (B + D + E) / totale attivo = 1; (D - C.IV) / PN = n.d.; aritmetica grezza D / PN (anche con PN <= 0) = n.d.
 

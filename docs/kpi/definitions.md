@@ -143,7 +143,7 @@ Trattamenti comuni a tutti i KPI (richiamati sotto come «trattamenti comuni»):
 - **Soglie**: prassi ≥ 1: regola empirica, `da verificare` (S6).
 - **Fonti**: S3, S6.
 
-## 3. Indice di Liquidita' «Ciclica» (Cash Ratio)
+## 3. Indice di Liquidita' di Cassa (Cash Ratio) [gia' «Indice di Liquidita' Ciclica (Cash Ratio)»]
 
 - **Nome**: «liquidita' ciclica» non e' un termine della letteratura a me nota; una ricerca web del 2026-12-24
   non ha restituito alcuna fonte che lo usi per un indice di bilancio (assenza di riscontro, non prova). Il cash ratio si chiama «indice di liquidita' immediata» o «di cassa» / «liquidita'
@@ -159,7 +159,7 @@ Trattamenti comuni a tutti i KPI (richiamati sotto come «trattamenti comuni»):
 - **Soglie**: prassi 0,2–0,5: regola empirica, `da verificare` (S6).
 - **Fonti**: S3, S6.
 
-## 4. Indice di Indebitamento Netto (Debt to Equity)
+## 4. Indice di Indebitamento Complessivo (Mezzi di terzi / Patrimonio netto) [gia' «Indice di Indebitamento Netto (Debt to Equity)»]
 
 - **Misura**: rapporto fra capitale di terzi e capitale proprio.
 - **Formula piu' difendibile con i soli dati dello schema**: `MT / PN = (B + C + D + E) / PN`
@@ -313,7 +313,7 @@ Trattamenti comuni a tutti i KPI (richiamati sotto come «trattamenti comuni»):
 - **Soglie**: nessuna generale; solo contrattuali.
 - **Fonti**: S3, S6.
 
-## 12. Moltiplicatore di Equita' (Equity Multiplier)
+## 12. Moltiplicatore del Capitale Proprio (Leva finanziaria, Totale attivo / PN) [gia' «Moltiplicatore di Equita'»]
 
 - **Misura**: leva finanziaria della scomposizione DuPont.
 - **Formula**: `TA / PN = 1 + KPI 4` (identita' di controllo, vale solo se KPI 4 = `MT / PN`).
@@ -323,7 +323,10 @@ Trattamenti comuni a tutti i KPI (richiamati sotto come «trattamenti comuni»):
 - **Abbreviato/micro**: calcolabile. **Soglie**: nessuna legale; settoriale.
 - **Fonti**: S3, S6.
 
-## 13. Indebitamento a Lungo Termine su Equita'
+## 13. Debiti Finanziari oltre 12 mesi su Patrimonio Netto [gia' «Indebitamento a Lungo Termine su Equita'»]
+
+> Nel codice il numeratore sono i soli debiti **finanziari** oltre 12 mesi (pos. 70–74, 77, 78); acconti e
+> fornitori oltre 12 mesi e le quote oltre di D.12–D.14 sono esclusi di proposito. Vedi «Decisioni» in fondo.
 
 - **Misura**: debiti con scadenza oltre 12 mesi rispetto al capitale proprio.
 - **Formula**: `D.oltre / PN`.
@@ -368,40 +371,46 @@ Trattamenti comuni a tutti i KPI (richiamati sotto come «trattamenti comuni»):
 - **Casi limite**: `TA = 0` → n.d.; puo' essere negativo. **Abbreviato/micro**: calcolabile.
 - **Soglie**: nessuna documentata. **Fonti**: S3, S6.
 
-## 18. Indebitamento Netto (escl. TFR)
+## 18. Indice di Indebitamento (debiti e ratei, escl. fondi e TFR) su Patrimonio Netto [gia' «Indebitamento Netto (escl. TFR)»]
 
-> **Superato dalla decisione del 24/12/2026**: nel codice il KPI 18 e' `(D + E) / PN`. Vedi
-> «Implementazione nel codice e decisioni reversibili» in fondo. Il testo che segue e' la derivazione
-> originale, fatta a partire dal solo nome.
+- **Misura**: quanto pesano i debiti e i ratei e risconti passivi rispetto ai mezzi propri. Rapporto (numero
+  puro).
+- **Formula**: `(D.entro + D.oltre + E) / PN`. Nel codice: posizioni 70–88 con le relative quote (`70.CL`–`72.CL`,
+  `85.NCL`–`87.NCL`, `88.NCA`) = `positions::DEBTS_AND_ACCRUALS`, diviso il patrimonio netto.
+- **Trattamenti**: fondi per rischi e oneri (B) e TFR (C) **esclusi**; ratei e risconti passivi (E) **inclusi**;
+  debiti entro e oltre 12 mesi inclusi; nessuna sottrazione di cassa (il nome non dice piu' «netto»).
+- **Origine della definizione**: «debiti totali» = voce D + voce E e' la definizione del documento CNDCEC 2019
+  (S2 § 3.2, letto); il KPI 18 e' l'inverso dell'indice CNDCEC di adeguatezza patrimoniale, che pero' deduce dal
+  PN i crediti verso soci e i dividendi deliberati (qui il PN e' A.I–A.X senza rettifiche).
+- **Casi limite**: `PN ≤ 0` → «n.s.» con il testo «Patrimonio netto negativo o nullo: indice non
+  significativo».
+- **Abbreviato/micro**: calcolabile (se E e' compresa in D il risultato non cambia).
+- **Soglie**: nessuna legale. Riferimento storico CNDCEC 2019 sull'inverso (PN / debiti totali): segnale se ≤
+  soglia settoriale, da 2,3% a 9,4% (tabella al KPI 10).
+- **Decisione e reversibilita'**: definizione decisa il 24/12/2026 in assenza del titolare. Per riportare i
+  fondi nel numeratore: aggiungere `positions::PROVISIONS` a `DEBTS_AND_ACCRUALS` e `Pas.B` in
+  `tests/golden/recompute_18_19.py`, poi rieseguire lo script.
+- **Alternativa considerata (superata)**: la prima derivazione, fatta dal solo nome «Indebitamento Netto (escl.
+  TFR)», leggeva un importo in euro `D.entro + D.oltre − C.IV` (debiti al netto della cassa). Altre letture
+  esaminate: `D` lordo; `D + E − C.IV`; `B + D + E` (formula del codice prima della revisione, senza fonte);
+  posizione finanziaria netta con D.1–D.5 (S5 `da verificare`).
+- **Fonti**: S2, S3, S5.
 
-- **Misura**: debiti al netto della cassa, senza TFR. Importo in euro.
-- **Formula**: `D.entro + D.oltre − C.IV`.
-- **Chiarezza del nome**: «netto» deve significare «al netto delle disponibilita' liquide». Se il codice
-  intende «al netto del TFR» senza sottrarre la cassa, il nome e' sbagliato due volte, perche' il TFR non e'
-  nella classe D e non c'e' nulla da escludere. E' comunque un'approssimazione: l'indebitamento finanziario
-  netto vero usa solo D.1–D.5 meno cassa e titoli (S5 `da verificare`).
-- **Alternative**: `D` lordo; `D + E − C.IV`; `D − C.IV − C.III`; `B + D + E`; PFN con D.1–D.5.
-- **Trattamenti**: TFR e fondi esclusi; ratei passivi esclusi; debiti oltre 12 mesi inclusi; crediti non
-  sottratti.
-- **Casi limite**: negativo = cassa superiore ai debiti: risultato valido, non un errore.
-- **Abbreviato/micro**: calcolabile nella forma approssimata; PFN non calcolabile.
-- **Soglie**: nessuna (importo assoluto). **Fonti**: S3, S5.
+## 19. Indice di Indebitamento (debiti e ratei, escl. fondi e TFR) su Totale Attivo [gia' «Indice di Indebitamento (escl. TFR)»]
 
-## 19. Indice di Indebitamento (escl. TFR)
-
-> **Superato dalla decisione del 24/12/2026**: nel codice il KPI 19 e' `(D + E) / Totale attivo`. Vedi
-> «Implementazione nel codice e decisioni reversibili» in fondo.
-
-- **Formula**: `(D.entro + D.oltre) / PN`.
-- **Alternative**: `(D + E) / PN`, inverso dell'indice CNDCEC di adeguatezza patrimoniale, che definisce i
-  «debiti totali» come voce D + voce E e deduce dal PN i crediti verso soci e i dividendi deliberati (S2
-  § 3.2, letto); `(B + D + E) / PN`; denominatore `TA`. **Ambiguita' rilevante**: numeratore e denominatore
-  non sono deducibili dal nome.
-- **Coerenza**: se il KPI 19 e' il rapporto del KPI 18, numeratore e nome devono dirlo (netto di cassa o no).
-- **Casi limite**: `PN ≤ 0` → n.s./n.d.
+- **Misura**: quota del totale attivo finanziata da debiti e ratei e risconti passivi. Rapporto (numero puro).
+- **Formula**: `(D.entro + D.oltre + E) / Totale attivo`. Stesso numeratore del KPI 18
+  (`positions::DEBTS_AND_ACCRUALS`), denominatore il totale attivo.
+- **Trattamenti**: come il KPI 18 (fondi e TFR esclusi, ratei e risconti passivi inclusi).
+- **Coerenza**: KPI 19 ≤ KPI 5, perche' il KPI 5 ha al numeratore anche fondi e TFR; KPI 18 = KPI 19 × KPI 12
+  quando PN > 0.
+- **Casi limite**: totale attivo = 0 → «n.d.». Con PN negativo il valore e' calcolato e supera 1.
 - **Abbreviato/micro**: calcolabile.
-- **Soglie**: nessuna legale. Riferimento CNDCEC 2019 sull'inverso (PN / debiti totali): segnale se ≤ soglia
-  settoriale, da 2,3% a 9,4% (tabella al KPI 10).
+- **Soglie**: nessuna legale.
+- **Decisione e reversibilita'**: come il KPI 18.
+- **Alternativa considerata (superata)**: la prima derivazione, fatta dal solo nome, leggeva `(D.entro +
+  D.oltre) / PN`. Altre letture esaminate: `(B + D + E) / Totale attivo` (formula del codice prima della
+  revisione); `D / Totale attivo`.
 - **Fonti**: S2, S3.
 
 ## Implementazione nel codice e decisioni reversibili (24/12/2026)
@@ -441,7 +450,7 @@ titolare e sono tutte reversibili; per ognuna e' indicato come tornare indietro.
 | Crediti verso soci (Attivo A) | Due campi: parte richiamata → attivo corrente; parte non richiamata → attivo fisso | Spostare `A.NRICH` in deduzione del PN (criterio CNDCEC) |
 | PN ≤ 0 | KPI 4, 12, 13, 18: «n.s.» con il testo «Patrimonio netto negativo o nullo: indice non significativo»; KPI 5, 9, 16: valore con avviso «Patrimonio netto negativo» | — |
 | Denominatore nullo o negativo | «n.d.» con il motivo; mai 0, mai infinito | — |
-| Soglie | I campi `rule_of_thumb_unsourced` e `interpretation_notes` non hanno fonte e non sono mostrati; un test fallisce se un template li usa | — |
+| Soglie | I campi `rule_of_thumb_unsourced` e `interpretation_notes` non hanno fonte e non sono mostrati; il test `unsourced_thresholds_are_not_rendered_by_any_template` (`src/app_logic/kpi_config.rs`) legge `templates/select_kpi.html`, `input.html` e `results.html` con `include_str!` e fallisce se uno di essi usa questi campi | — |
 | Indici CNDCEC 2019 | `cndcec_2019_index` vero solo per il KPI 10; testo storico in `CNDCEC_2019_NOTE`; il flag non e' mostrato | — |
 
 ### Bilancio abbreviato (art. 2435-bis) e micro (art. 2435-ter)

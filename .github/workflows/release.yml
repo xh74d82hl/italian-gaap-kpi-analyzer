@@ -3,7 +3,18 @@ name: Build and Release
 on:
   push:
     tags:
-      - 'v0.4.*'
+      - 'v*.*.*'
+
+# Build jobs only read the repository; the release job raises its own
+# permission to `contents: write`.
+permissions:
+  contents: read
+
+# Never run two releases for the same tag at once, and never cancel one
+# half-way through publishing.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build-linux:
@@ -39,6 +50,13 @@ jobs:
 
   release:
     needs: [build-linux, build-windows]
+    # Publish only for a tag pushed to the original repository: never from a
+    # fork, and never from any event other than a tag push (pull requests,
+    # including those opened from forks, cannot reach this job).
+    if: >-
+      github.event_name == 'push' &&
+      startsWith(github.ref, 'refs/tags/v') &&
+      github.event.repository.fork == false
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -58,10 +76,11 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         TAG: ${{ github.ref_name }}
       run: |
-        cat > release_notes.md << 'NOTES'
-        ## Release ${{ github.ref_name }}
-
-        KPI CEE Analyzer — Rust port. 19 KPI finanziari da bilancio CEE (OIC).
+        # The tag name reaches the script only through the TAG environment
+        # variable, never by expanding an expression inside the script.
+        printf '## Release %s\n\n' "$TAG" > release_notes.md
+        cat >> release_notes.md << 'NOTES'
+        Italian GAAP KPI Analyzer (KPI CEE): KPI finanziari da bilancio in formato CEE (OIC).
 
         ### Installazione
 
@@ -76,7 +95,7 @@ jobs:
         **Windows:**
         ```
         # Estrai kpi_cee-windows.zip
-        # Esegui kpi_cee.exe
+        # Esegui italian-gaap-kpi-analyzer.exe
         ```
         Apri http://127.0.0.1:5001 nel browser.
 
@@ -84,8 +103,16 @@ jobs:
         Vedi `CHANGELOG.md` per i dettagli completi.
         NOTES
 
-        gh release create ${TAG} \
-          --title "${{ github.ref_name }} - Rust port" \
+        # A tag with a hyphen (v1.2.3-rc.1) is a pre-release and must not
+        # become the "latest" release.
+        flags=()
+        case "$TAG" in
+          *-*) flags+=(--prerelease) ;;
+        esac
+
+        gh release create "$TAG" \
+          --title "$TAG" \
           --notes-file release_notes.md \
+          "${flags[@]}" \
           kpi_cee-linux.tar.gz \
           kpi_cee-windows.zip
