@@ -423,6 +423,59 @@ fn coverage_of_fixed_assets_is_at_least_one_iff_working_capital_is_not_negative(
     }
 }
 
+fn sum(data: &BTreeMap<String, f64>, positions: &[&str]) -> f64 {
+    positions
+        .iter()
+        .map(|p| data.get(*p).copied().unwrap_or(0.0))
+        .sum()
+}
+
+/// The balance check uses exactly the totals the KPIs use, and one more euro
+/// in any single position moves exactly one class and the check by one euro.
+#[test]
+fn balance_check_and_classes_move_together_for_every_position() {
+    let base = dense_input();
+    let check = validate_balance_sheet(&base);
+    assert!(close(check.assets, sum(&base, positions::TOTAL_ASSETS)));
+    let debt_ratio = kpi(&base, "debt_ratio").unwrap();
+    assert!(close(
+        debt_ratio,
+        sum(&base, positions::TOTAL_LIABILITIES) / check.assets
+    ));
+
+    let classes: [&[&str]; 5] = [
+        positions::CURRENT_ASSETS,
+        positions::FIXED_ASSETS,
+        positions::CURRENT_LIABILITIES,
+        positions::CONSOLIDATED_LIABILITIES,
+        positions::TOTAL_EQUITY,
+    ];
+    for position in base.keys() {
+        let mut data = base.clone();
+        *data.get_mut(position).unwrap() += 1.0;
+        let moved: Vec<f64> = classes
+            .iter()
+            .map(|class| sum(&data, class) - sum(&base, class))
+            .collect();
+        let changed = moved.iter().filter(|delta| !close(**delta, 0.0)).count();
+        assert_eq!(changed, 1, "position {position} moves {changed} classes");
+
+        let after = validate_balance_sheet(&data);
+        let delta =
+            (after.assets - check.assets) + (after.liabilities_equity - check.liabilities_equity);
+        // Position 66 is subtracted: one more euro lowers equity by one.
+        let expected = if position == positions::TREASURY_SHARES_RESERVE {
+            -1.0
+        } else {
+            1.0
+        };
+        assert!(
+            close(delta, expected),
+            "position {position}: check moved by {delta}"
+        );
+    }
+}
+
 #[test]
 fn no_position_is_in_two_asset_or_liability_classes() {
     let groups: [&[&str]; 3] = [

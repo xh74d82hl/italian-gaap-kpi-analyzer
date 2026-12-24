@@ -221,14 +221,14 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
 
     // Long-term Debt to Equity
     kpis.insert("long_term_debt_to_equity".to_string(), KpiDetails {
-        name_display: "Indebitamento a Lungo Termine su Equità".to_string(),
-        description_short: "Rapporto tra debiti a lungo termine e patrimonio netto.".to_string(),
+        name_display: "Debiti Finanziari oltre 12 mesi su Patrimonio Netto".to_string(),
+        description_short: "Rapporto tra debiti finanziari oltre 12 mesi e patrimonio netto.".to_string(),
         is_ratio: true,
         category_display: "Indici di Indebitamento".to_string(),
         cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Misura quanto del patrimonio netto è impegnato per coprire debiti a lungo termine. Separato dai debiti a breve per analisi della struttura finanziaria.".to_string(),
-            formula_display: "Debiti a Lungo Termine / Patrimonio Netto".to_string(),
+            formula_display: "Debiti finanziari oltre 12 mesi (obbligazioni, soci, banche, altri finanziatori, titoli di credito, imprese del gruppo) / Patrimonio Netto. Esclusi acconti e fornitori oltre 12 mesi, fondi e TFR.".to_string(),
             rule_of_thumb_unsourced: "< 1.0 (conservativo), < 2.0 (accettabile).".to_string(),
             interpretation_notes: "Valore > 2 indica alta dipendenza da debiti a lungo termine. Importante per valutazione stabilità.".to_string(),
             required_inputs_display: "Debiti a Lungo Termine, Patrimonio Netto".to_string(),
