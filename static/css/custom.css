@@ -891,6 +891,15 @@ fieldset.kpi-category > .card-body {
 .kpi-summary th[scope="row"] {
     font-weight: 500;
 }
+/* Full list of the amounts read as thousands: two columns when there is room. */
+.thousands-list ul {
+    margin-bottom: 0;
+    columns: 24rem auto;
+    column-gap: 2rem;
+}
+.thousands-list li {
+    break-inside: avoid;
+}
 .kpi-summary caption {
     caption-side: top;
 }
@@ -1035,6 +1044,10 @@ fieldset.kpi-category > .card-body {
         line-height: inherit;
         color: #000000;
         text-decoration: none;
+    }
+    .thousands-list ul {
+        columns: auto;
+        font-size: 8.5pt;
     }
     .kpi-source-list {
         break-inside: avoid;

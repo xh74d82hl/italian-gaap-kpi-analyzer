@@ -26,15 +26,10 @@
   {% endif %}
 
   {% if !thousands_notes.is_empty() %}
-    <div class="alert alert-warning" id="avviso-migliaia">
-      <strong>Attenzione: in {% if thousands_notes.len() == 1 %}un importo{% else %}{{ thousands_notes.len() }} importi{% endif %} il punto è stato letto come separatore delle migliaia.</strong>
-      <ul class="mb-1">
-        {% for note in thousands_notes %}
-          <li>Voce {{ note.pos }} – {{ note.label }}: hai scritto «{{ note.typed }}», letto come {{ note.read }} euro.</li>
-        {% endfor %}
-      </ul>
-      Se intendevi un decimale, usa la virgola: premi «Modifica dati» e correggi l'importo.
-    </div>
+    <p class="alert alert-warning" id="avviso-migliaia" role="status">
+      {% if thousands_notes.len() == 1 %}Un importo con un solo punto è stato letto come migliaia:{% else %}{{ thousands_notes.len() }} importi con un solo punto sono stati letti come migliaia:{% endif %}
+      <a href="#importi-migliaia" class="alert-link">controlla l'elenco dopo il riepilogo</a>.
+    </p>
   {% endif %}
 
   {% for note in input_notes %}
@@ -76,6 +71,21 @@
       </table>
     </div>
   </section>
+
+  {% if !thousands_notes.is_empty() %}
+    <section aria-labelledby="titolo-migliaia" id="importi-migliaia" class="thousands-list mb-4" tabindex="-1">
+      <h2 class="h4" id="titolo-migliaia">Importi letti come migliaia</h2>
+      <p class="mb-2">
+        In questi importi un solo punto seguito da tre cifre è stato letto come separatore delle migliaia.
+        Se uno era un decimale, va riscritto nel modulo con la virgola e al massimo due cifre (es. 1,23).
+      </p>
+      <ul>
+        {% for note in thousands_notes %}
+          <li>Voce {{ note.pos }} – {{ note.label }}: scritto «{{ note.typed }}», letto come {{ note.read }} euro.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
 
   <section aria-labelledby="titolo-dettaglio">
     <h2 class="h4" id="titolo-dettaglio">Dettaglio</h2>

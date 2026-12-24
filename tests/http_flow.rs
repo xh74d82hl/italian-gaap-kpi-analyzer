@@ -1148,13 +1148,12 @@ async fn single_dot_is_read_as_thousands_and_the_results_page_says_so() {
     assert!(!body.contains(">0,0012<"));
     assert!(body.contains("Totale attivo: 1.234,00"));
     assert!(body.contains("id=\"avviso-migliaia\""));
+    assert!(body.contains("Un importo con un solo punto è stato letto come migliaia:"));
+    assert!(body.contains("href=\"#importi-migliaia\""));
     assert!(body.contains(
-        "Attenzione: in un importo il punto è stato letto come separatore delle migliaia."
+        "Voce 49 – Depositi bancari e postali: scritto «1.234», letto come 1.234,00 euro."
     ));
-    assert!(body.contains(
-        "Voce 49 – Depositi bancari e postali: hai scritto «1.234», letto come 1.234,00 euro."
-    ));
-    assert!(body.contains("Se intendevi un decimale, usa la virgola"));
+    assert!(body.contains("va riscritto nel modulo con la virgola"));
 }
 
 #[tokio::test]
@@ -1165,6 +1164,7 @@ async fn italian_decimal_with_thousands_dot_is_accepted_without_a_notice() {
     assert!(body.contains(">1,2346<"));
     assert!(body.contains("Totale attivo: 1.234,56"));
     assert!(!body.contains("avviso-migliaia"));
+    assert!(!body.contains("importi-migliaia"));
     assert!(!body.contains("separatore delle migliaia"));
 
     // Several notes: one line per amount; a decimal point is not listed.
@@ -1177,12 +1177,59 @@ async fn italian_decimal_with_thousands_dot_is_accepted_without_a_notice() {
     let (status, _, body) =
         post_form("/calculate", calculate_body(&["current_ratio"], &fields)).await;
     assert_eq!(status, StatusCode::OK);
-    assert!(body.contains("in 2 importi il punto"));
-    assert!(body.contains("hai scritto «12.345», letto come 12.345,00 euro."));
-    assert!(body.contains("hai scritto «150.000», letto come 150.000,00 euro."));
-    assert!(!body.contains("hai scritto «0.50»"));
-    assert!(!body.contains("hai scritto «1.000.000»"));
+    assert!(body.contains("2 importi con un solo punto sono stati letti come migliaia:"));
+    assert!(body.contains("scritto «12.345», letto come 12.345,00 euro."));
+    assert!(body.contains("scritto «150.000», letto come 150.000,00 euro."));
+    assert!(!body.contains("scritto «0.50»"));
+    assert!(!body.contains("scritto «1.000.000»"));
     assert!(body.contains("Totale attivo: 162.345,50"));
+}
+
+// L4, L5, L9: one line above the results, the whole list after the summary.
+#[tokio::test]
+async fn thousands_notice_is_one_line_and_the_list_is_complete_and_in_form_order() {
+    // The cash ratio reads none of 7, 11 and 52: they must be listed all the same.
+    let fields = pairs(&[
+        ("pos_100", "30.000"),
+        ("pos_79", "1.500"),
+        ("pos_7", "2.000"),
+        ("pos_49", "12.345"),
+        ("pos_52", "80.000"),
+        ("pos_11", "1.234"),
+        ("pos_31", "900"),
+    ]);
+    let (status, _, body) = post_form("/calculate", calculate_body(&["cash_ratio"], &fields)).await;
+    assert_eq!(status, StatusCode::OK);
+
+    let notice = body.split("id=\"avviso-migliaia\"").nth(1).unwrap();
+    let notice = notice.split("</p>").next().unwrap();
+    assert!(notice.starts_with(" role=\"status\""));
+    assert!(notice.contains("6 importi con un solo punto sono stati letti come migliaia:"));
+    assert!(notice.contains("href=\"#importi-migliaia\""));
+    assert!(!notice.contains("Voce"));
+
+    // Notice, summary table, list, details: in this order on the page.
+    let at = |text: &str| body.find(text).unwrap_or_else(|| panic!("missing {text}"));
+    let list_start = at("id=\"importi-migliaia\"");
+    assert!(at("id=\"avviso-migliaia\"") < at("id=\"titolo-riepilogo\""));
+    assert!(at("</table>") < list_start);
+    assert!(list_start < at("id=\"titolo-dettaglio\""));
+
+    // Every amount, in the order of the input form.
+    let list = body[list_start..].split("</section>").next().unwrap();
+    let listed: Vec<&str> = list
+        .split("<li>Voce ")
+        .skip(1)
+        .map(|line| line.split(" – ").next().unwrap())
+        .collect();
+    let (_, _, input) = get("/input?kpis=cash_ratio").await;
+    let mut in_form_order = vec!["100", "79", "7", "49", "52", "11"];
+    in_form_order.sort_by_key(|pos| input.find(&format!("id=\"pos-{pos}\"")).unwrap());
+    assert_eq!(listed, in_form_order);
+
+    // On paper there are no buttons to press.
+    assert!(!list.contains("Modifica dati"));
+    assert!(!notice.contains("Modifica dati"));
 }
 
 #[tokio::test]
