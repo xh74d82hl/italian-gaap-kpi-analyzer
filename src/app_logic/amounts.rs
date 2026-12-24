@@ -277,7 +277,6 @@ pub fn parse_amount(raw: &str) -> Result<ParsedAmount, AmountError> {
 
 /// Amount in euro, Italian notation, two decimals: `4170000.0` →
 /// `4.170.000,00`; `-1234.5` → `-1.234,50`. See [`format_decimal_it`].
-#[allow(dead_code)] // wired by the web layer (review finding W2/W5)
 pub fn format_amount_it(value: f64) -> String {
     format_decimal_it(value, 2)
 }
@@ -289,7 +288,6 @@ pub fn format_amount_it(value: f64) -> String {
 /// (the one `{}` prints), so `1.005` gives `1,01` as an accountant expects,
 /// although the binary value is slightly below 1.005. Never `-0,00`. A value
 /// that is not finite gives `n.d.`.
-#[allow(dead_code)] // wired by the web layer (review finding W2/W5)
 pub fn format_decimal_it(value: f64, decimals: usize) -> String {
     if !value.is_finite() {
         return "n.d.".to_string();

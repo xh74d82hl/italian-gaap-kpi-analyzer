@@ -46,7 +46,6 @@ pub fn validate_financial_data(
 /// Fields where a single dot was read as a thousands separator (`1.234` →
 /// 1234, rule 4 of the amount grammar): position, text as typed, value read.
 /// The results page must show them, because the user may have meant a decimal.
-#[allow(dead_code)] // wired by the web layer (review finding W2/W5)
 pub fn thousands_reading_notes(
     form_data: &BTreeMap<String, String>,
     required_positions: &[String],

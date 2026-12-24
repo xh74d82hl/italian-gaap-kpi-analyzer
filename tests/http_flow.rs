@@ -127,6 +127,26 @@ fn calculate_body(kpis: &[&str], fields: &[(String, String)]) -> String {
     encode(&all)
 }
 
+/// Italian notation, written here independently of the engine formatter:
+/// 4170000 with 2 decimals -> "4.170.000,00"; 2.5 with 4 -> "2,5000".
+fn italian(value: f64, decimals: usize) -> String {
+    let plain = format!("{:.*}", decimals, value.abs());
+    let (integer, fraction) = plain.split_once('.').unwrap_or((plain.as_str(), ""));
+    let mut grouped = String::new();
+    for (index, digit) in integer.chars().enumerate() {
+        if index > 0 && (integer.len() - index) % 3 == 0 {
+            grouped.push('.');
+        }
+        grouped.push(digit);
+    }
+    let sign = if value < 0.0 { "-" } else { "" };
+    if decimals == 0 {
+        format!("{sign}{grouped}")
+    } else {
+        format!("{sign}{grouped},{fraction}")
+    }
+}
+
 fn count(haystack: &str, needle: &str) -> usize {
     haystack.matches(needle).count()
 }
@@ -182,11 +202,31 @@ async fn unknown_kpi_keys_are_dropped_from_the_selection() {
 }
 
 #[tokio::test]
-async fn the_error_message_in_the_query_string_is_escaped() {
-    let (status, _, body) = get("/?error=%3Cscript%3Ealert(1)%3C%2Fscript%3E").await;
-
+async fn the_error_in_the_query_string_is_a_code_and_free_text_is_never_echoed() {
+    // W8: `?error=` carries a code mapped to a fixed sentence.
+    let (status, _, body) = get("/?error=no_kpi_input").await;
     assert_eq!(status, StatusCode::OK);
-    assert!(!body.contains("<script>alert(1)"));
+    assert!(body.contains("Seleziona almeno un KPI prima di inserire i dati."));
+
+    for uri in [
+        "/?error=%3Cscript%3Ealert(1)%3C%2Fscript%3E",
+        "/?error=Il+tuo+conto+%C3%A8+bloccato",
+        "/?error=",
+    ] {
+        let (status, _, body) = get(uri).await;
+        assert_eq!(status, StatusCode::OK, "{uri}");
+        assert!(body.contains("<h1"), "{uri}");
+        assert!(body.contains("role=\"alert\""), "{uri}");
+        assert!(body.contains("Operazione non riuscita."), "{uri}");
+        for echoed in ["alert(1)", "script&gt;", "conto", "bloccato"] {
+            assert!(!body.contains(echoed), "{uri}: {echoed}");
+        }
+        assert_eq!(count(&body, "class=\"form-check-input\""), 19, "{uri}");
+    }
+
+    // No parameter, no message.
+    let (_, _, body) = get("/").await;
+    assert!(!body.contains("id=\"errore-selezione\""));
 }
 
 // -------------------------------------------------------------------- input
@@ -204,14 +244,26 @@ async fn input_page_carries_the_selected_kpis_and_labels_every_field() {
     assert!(body.contains("inputmode=\"decimal\""));
 }
 
+// Decision (commit 023ab3b, review finding W4): the input page shows EVERY
+// balance-sheet position, whatever the selection, and tags the ones the
+// selected KPIs use ("Serve ai KPI scelti"). Reason: the balance check needs
+// the whole balance sheet; with only the needed fields it would report "non
+// quadra" for every partial selection. The owner can reverse it by filtering
+// the positions with `get_kpi_requirements()` in `build_input_template`
+// (src/lib.rs) and dropping the balance check for partial selections; this
+// test and `input_page_tags_the_fields_the_selected_kpis_use` then change.
 #[tokio::test]
-#[ignore = "defect: the input page shows every balance-sheet position, not only the ones the selected KPIs need (the balance check uses all of them)"]
-async fn input_page_shows_only_the_fields_the_selected_kpis_need() {
-    let (_, _, body) = get("/input?kpis=cash_ratio").await;
+async fn input_page_shows_every_position_whatever_the_selection() {
+    let (status, _, one) = get("/input?kpis=cash_ratio").await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, _, many) = get("/input?kpis=current_ratio,debt_ratio,tangible_net_worth").await;
 
-    // Cash ratio = C.IV / current liabilities: intangible assets are not needed.
-    assert!(body.contains("name=\"pos_49\""));
-    assert!(!body.contains("name=\"pos_1\""));
+    // 55 positions on the asset side and 42 on the other, always.
+    assert_eq!(count(&one, "inputmode=\"decimal\""), 97);
+    assert_eq!(count(&many, "inputmode=\"decimal\""), 97);
+    // Cash ratio does not use intangible assets or equity: still shown.
+    assert!(one.contains("name=\"pos_1\""));
+    assert!(one.contains("name=\"pos_52\""));
 }
 
 #[tokio::test]
@@ -259,15 +311,19 @@ async fn valid_balance_sheet_shows_every_kpi_with_the_golden_values() {
         .unwrap();
         // KPI 6 and 11 are amounts in euro, the others pure ratios.
         let shown = if number == "6" || number == "11" {
-            format!("{value:.2}")
+            italian(value, 2)
         } else {
-            format!("{value:.4}")
+            italian(value, 4)
         };
         assert!(body.contains(&shown), "KPI {number} ({key}): {shown}");
     }
     // Total assets = total equity and liabilities = 4,170,000.
-    assert!(!body.contains("Non equilibrato"));
-    assert_eq!(count(&body, "4170000.00"), 2);
+    assert!(body.contains("Il bilancio quadra."));
+    assert!(!body.contains("non quadra"));
+    assert_eq!(italian(4_170_000.0, 2), "4.170.000,00");
+    assert_eq!(count(&body, "4.170.000,00"), 2);
+    assert!(body.contains(">620.000,00<") && body.contains(">1,4697<"));
+    assert!(!body.contains("4170000.00") && !body.contains("1.4697"));
     assert!(!body.contains(">n.d.<"));
     assert!(!body.contains(">n.s.<"));
     // Formula text of each KPI is shown; table headers are scoped.
@@ -283,13 +339,18 @@ async fn results_never_show_the_unsourced_rules_of_thumb() {
     let keys = kpi_keys();
     let selected: Vec<&str> = keys.iter().map(|(_, key)| key.as_str()).collect();
 
-    let (_, _, results) = post_form(
+    let (status, _, results) = post_form(
         "/calculate",
         calculate_body(&selected, &golden_fields(&case)),
     )
     .await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(results.contains("Risultati KPI"));
+    assert_eq!(count(&results, "<article"), 19);
     let (_, _, selection) = get("/").await;
+    assert_eq!(count(&selection, "class=\"form-check-input\""), 19);
     let (_, _, input) = get("/input?kpis=current_ratio,quick_ratio").await;
+    assert!(input.contains("name=\"pos_49\""));
 
     for body in [&results, &selection, &input] {
         for text in [
@@ -331,9 +392,9 @@ async fn typed_values_are_escaped_when_the_form_is_shown_again() {
     let fields = pairs(&[("pos_49", "\"><script>alert(1)</script>")]);
     let (status, _, body) = post_form("/calculate", calculate_body(&["cash_ratio"], &fields)).await;
 
-    assert!(!status.is_server_error());
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert!(!body.contains("<script>alert(1)"));
-    assert!(body.contains("Valore non valido"));
+    assert!(body.contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
 }
 
 #[tokio::test]
@@ -343,7 +404,7 @@ async fn empty_field_counts_as_zero() {
 
     assert_eq!(status, StatusCode::OK);
     assert!(body.contains("Risultati KPI"));
-    assert!(body.contains("0.0000"));
+    assert!(body.contains(">0,0000<"));
 }
 
 #[tokio::test]
@@ -360,7 +421,7 @@ async fn zero_denominator_shows_nd() {
     assert_eq!(status, StatusCode::OK);
     assert!(count(&body, ">n.d.<") >= 3);
     assert!(body.contains("Non determinabile"));
-    assert!(body.contains("0.3333"));
+    assert!(body.contains(">0,3333<"));
     assert!(!body.contains("inf"));
     assert!(!body.contains("NaN"));
 }
@@ -381,7 +442,7 @@ async fn negative_equity_shows_ns_and_the_warning() {
     assert!(body.contains("Non significativo"));
     assert!(body.contains("Patrimonio netto negativo o nullo"));
     // KPI 5 is still computed (1.2618) and carries the warning as text.
-    assert!(body.contains("1.2618"));
+    assert!(body.contains(">1,2618<"));
     assert!(body.contains("Attenzione"));
     assert!(body.contains("Patrimonio netto negativo."));
 }
@@ -392,10 +453,11 @@ async fn unbalanced_balance_sheet_is_flagged() {
     let (status, _, body) = post_form("/calculate", calculate_body(&["cash_ratio"], &fields)).await;
 
     assert_eq!(status, StatusCode::OK);
-    assert!(body.contains("Non equilibrato"));
-    assert!(body.contains("100.00"));
-    assert!(body.contains("40.00"));
-    assert!(body.contains("2.5000"));
+    assert!(body.contains("il bilancio non quadra (differenza: 60,00)"));
+    assert!(!body.contains("Il bilancio quadra."));
+    assert!(body.contains("Totale attivo: 100,00"));
+    assert!(body.contains("totale passivo e patrimonio netto: 40,00"));
+    assert!(body.contains(">2,5000<"));
 }
 
 #[tokio::test]
@@ -453,8 +515,10 @@ async fn oversized_body_is_refused_without_a_panic() {
     body.push_str(&"9".repeat(3 * 1024 * 1024));
 
     for uri in ["/calculate", "/input"] {
-        let (status, _, _) = post_form(uri, body.clone()).await;
+        let (status, _, page) = post_form(uri, body.clone()).await;
         assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE, "{uri}");
+        assert!(page.contains("<html lang=\"it\">"), "{uri}");
+        assert!(page.contains("I dati inviati sono troppo grandi"), "{uri}");
     }
 }
 
@@ -482,9 +546,12 @@ async fn non_form_content_type_is_refused() {
         .header(header::CONTENT_TYPE, "application/json")
         .body(Body::from("{\"pos_49\": 1}"))
         .unwrap();
-    let (status, _, _) = send(request).await;
+    let (status, _, page) = send(request).await;
 
     assert_eq!(status, StatusCode::UNSUPPORTED_MEDIA_TYPE);
+    assert!(page.contains("<html lang=\"it\">"));
+    assert!(page.contains("Formato della richiesta non supportato"));
+    assert!(page.contains("Torna alla selezione dei KPI"));
 }
 
 // ------------------------------------------------- accessibility, offline use
@@ -520,6 +587,13 @@ async fn every_page_has_language_one_h1_landmarks_and_a_skip_link() {
 #[tokio::test]
 async fn no_page_loads_anything_from_another_host() {
     for (page, body) in the_three_pages().await {
+        assert!(body.contains("<main") && body.contains("<h1"), "{page}");
+        assert!(body.contains("/static/css/custom.css"), "{page}");
+        // No request for /favicon.ico either (it would log a 404).
+        assert!(
+            body.contains("<link rel=\"icon\" href=\"data:,\">"),
+            "{page}"
+        );
         for text in ["http://", "https://", "src=\"//", "href=\"//", "jsdelivr"] {
             assert!(!body.contains(text), "{page}: {text}");
         }
@@ -568,7 +642,10 @@ async fn every_input_has_a_label_and_sits_in_a_fieldset() {
         fields
     );
     assert_eq!(count(&input, "aria-describedby=\"hint-importi\""), fields);
-    assert!(input.contains("id=\"hint-importi\""));
+    // W7: the hint read with each field is the short one.
+    assert!(input.contains(
+        "<p id=\"hint-importi\" class=\"visually-hidden\">Importo in euro, es. 1234,56 oppure 1.234,56</p>"
+    ));
     assert_eq!(count(&input, "<fieldset"), count(&input, "<legend"));
     for legend in [
         "B.I) Immobilizzazioni immateriali",
@@ -598,7 +675,7 @@ async fn states_are_text_not_colour_alone() {
     let (_, _, body) = post_form("/calculate", calculate_body(&["cash_ratio"], &fields)).await;
 
     assert!(body.contains("Attenzione:"));
-    assert!(body.contains("Non equilibrato"));
+    assert!(body.contains("il bilancio non quadra"));
     assert!(body.contains("<strong>Nota:</strong>"));
     assert!(body.contains("Data di elaborazione:"));
 }
@@ -804,9 +881,321 @@ async fn sector_notes_drop_the_reasoning_prefix_and_the_page_says_it_once() {
 #[tokio::test]
 async fn no_page_loads_the_bootstrap_javascript() {
     for (page, body) in the_three_pages().await {
-        assert!(!body.contains("<script src"), "{page}");
+        assert_eq!(count(&body, "<script"), 1, "{page}");
+        assert!(
+            body.contains("<script src=\"/static/js/app.js\"></script>"),
+            "{page}"
+        );
         assert!(!body.contains("bootstrap.bundle"), "{page}");
     }
     let (status, _, _) = get("/static/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+// ------------------------------------------------------------- review fixes
+
+/// Hidden fields of the "Modifica dati" form of a results page, as a body.
+fn edit_form_body(results: &str) -> String {
+    let start = results.find("id=\"edit-data-form\"").expect("edit form");
+    let end = start + results[start..].find("</form>").unwrap();
+    let form = &results[start..end];
+    let mut fields = Vec::new();
+    for chunk in form.split("<input type=\"hidden\" name=\"").skip(1) {
+        let name = chunk.split('"').next().unwrap();
+        let value = chunk
+            .split("value=\"")
+            .nth(1)
+            .unwrap()
+            .split('"')
+            .next()
+            .unwrap();
+        fields.push((name.to_string(), value.to_string()));
+    }
+    encode(&fields)
+}
+
+// W1: "Modifica dati" is a real form post that brings the typed amounts back.
+#[tokio::test]
+async fn modifica_dati_brings_back_the_amounts_as_typed() {
+    let fields = pairs(&[
+        ("pos_49", "1500,50"),
+        ("pos_31", "499.5"),
+        ("pos_79", " 800 "),
+        ("pos_59", "1200"),
+        ("pos_32", "1.234,56"),
+        ("pos_50", ""),
+    ]);
+    let selected = ["current_ratio", "cash_ratio"];
+    let (status, _, results) = post_form("/calculate", calculate_body(&selected, &fields)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(results.contains("<form action=\"/edit\" method=\"post\""));
+    assert!(!results.contains("history.back"));
+    assert!(!results.contains("onclick"));
+
+    let (status, _, form) = post_form("/edit", edit_form_body(&results)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(form.contains("Inserisci i dati di bilancio"));
+    for (pos, typed) in [
+        ("49", "1500,50"),
+        ("31", "499.5"),
+        ("79", " 800 "),
+        ("59", "1200"),
+        ("32", "1.234,56"),
+    ] {
+        let field = format!("id=\"pos-{pos}\" name=\"pos_{pos}\" value=\"{typed}\"");
+        assert!(form.contains(&field), "{field}");
+    }
+    assert!(form.contains("id=\"pos-50\" name=\"pos_50\" value=\"\""));
+    assert!(form.contains("name=\"kpi_keys[]\" value=\"current_ratio\""));
+    assert!(form.contains("name=\"kpi_keys[]\" value=\"cash_ratio\""));
+    assert_eq!(count(&form, "name=\"kpi_keys[]\""), 2);
+    // No error is shown on the way back, and the fields keep autocomplete off.
+    assert_eq!(count(&form, "aria-invalid"), 0);
+    assert!(!form.contains("da correggere"));
+    assert_eq!(count(&form, "autocomplete=\"off\""), 97);
+}
+
+#[tokio::test]
+async fn edit_route_rejects_what_calculate_rejects() {
+    for (body, text) in [
+        ("pos_49=100", "Nessun KPI selezionato"),
+        (
+            "kpi_keys%5B%5D=does_not_exist&pos_49=100",
+            "Nessun KPI selezionato",
+        ),
+        ("kpi_keys%5B%5D=cash_ratio&pos_999=5", "pos_999"),
+        (
+            "kpi_keys%5B%5D=cash_ratio&pos_49=1&pos_49=2",
+            "Campi ripetuti: pos_49",
+        ),
+    ] {
+        let (status, _, page) = post_form("/edit", body).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+        assert!(page.contains(text), "{body}");
+        assert!(!page.contains("Inserisci i dati di bilancio"), "{body}");
+    }
+    let (status, headers, _) = get("/edit").await;
+    assert_eq!(status, StatusCode::SEE_OTHER);
+    assert_eq!(location(&headers), "/");
+}
+
+// W11: a position sent twice is refused, not "last wins".
+#[tokio::test]
+async fn repeated_position_field_is_rejected() {
+    let body = "kpi_keys%5B%5D=cash_ratio&pos_49=100&pos_79=100&pos_49=300";
+    let (status, _, page) = post_form("/calculate", body).await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(page.contains("Campi ripetuti: pos_49"));
+    assert!(!page.contains("Risultati KPI"));
+    assert!(!page.contains("3,0000"));
+}
+
+// W9: defensive headers on every response.
+#[tokio::test]
+async fn every_response_carries_the_defensive_headers() {
+    let csp = "default-src 'self'; img-src 'self' data:; object-src 'none'; \
+               base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+    let html = [
+        get("/").await,
+        get("/input?kpis=cash_ratio").await,
+        post_form("/calculate", "kpi_keys%5B%5D=cash_ratio&pos_49=1&pos_79=2").await,
+        post_form("/calculate", "kpi_keys%5B%5D=cash_ratio&pos_49=abc").await,
+        post_form("/edit", "kpi_keys%5B%5D=cash_ratio&pos_49=1").await,
+        post_form("/calculate", "pos_49=1").await,
+        get("/does-not-exist").await,
+        get("/input").await,
+        post_form("/input", "kpi_keys=cash_ratio").await,
+    ];
+    let assets = [
+        get("/static/css/custom.css").await,
+        get("/static/js/app.js").await,
+        get("/static/vendor/bootstrap-5.3.3/bootstrap.min.css").await,
+    ];
+
+    for (status, headers, _) in html.iter().chain(assets.iter()) {
+        assert_eq!(headers["x-content-type-options"], "nosniff", "{status}");
+        assert_eq!(headers["referrer-policy"], "no-referrer", "{status}");
+        assert_eq!(headers["content-security-policy"], csp, "{status}");
+    }
+    for (status, headers, _) in &html {
+        assert_eq!(headers["cache-control"], "no-store", "{status}");
+    }
+    assert!(!csp.contains("unsafe"));
+}
+
+#[tokio::test]
+async fn pages_have_no_inline_script_handler_or_style() {
+    let (_, _, errors) = post_form("/calculate", "kpi_keys%5B%5D=cash_ratio&pos_49=abc").await;
+    let (_, _, not_found) = get("/does-not-exist").await;
+    let mut pages = the_three_pages().await;
+    pages.push(("input with errors", errors));
+    pages.push(("error page", not_found));
+
+    for (page, body) in pages {
+        assert!(body.contains("<main"), "{page}");
+        assert_eq!(count(&body, "<script"), 1, "{page}");
+        assert!(
+            body.contains("<script src=\"/static/js/app.js\"></script>"),
+            "{page}"
+        );
+        for text in [
+            "onclick",
+            "onload",
+            "onsubmit",
+            " style=",
+            "<style",
+            "javascript:",
+        ] {
+            assert!(!body.contains(text), "{page}: {text}");
+        }
+    }
+    let (status, headers, script) = get("/static/js/app.js").await;
+    assert_eq!(status, StatusCode::OK);
+    let content_type = headers[header::CONTENT_TYPE].to_str().unwrap();
+    assert!(
+        content_type.starts_with("text/javascript"),
+        "{content_type}"
+    );
+    assert!(script.contains("select-all") && script.contains("window.print"));
+}
+
+// W3: a total that is not a finite number never reaches the page as "inf".
+#[tokio::test]
+async fn overflowing_amounts_never_show_inf_or_a_blank_computed_value() {
+    let fields = pairs(&[("pos_49", "1e308"), ("pos_48", "1e308"), ("pos_79", "1")]);
+    let (status, _, body) =
+        post_form("/calculate", calculate_body(&["current_ratio"], &fields)).await;
+
+    // The engine refuses exponent notation and amounts of 1e15 or more, so
+    // the request stops at the form; the web-layer guard for non-finite
+    // values is covered by the unit tests in src/lib.rs.
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(body.contains("notazione esponenziale"));
+    assert!(body.contains("value=\"1e308\""));
+    assert!(body.contains("<main"));
+    for text in [
+        ">inf<",
+        ": inf",
+        "inf;",
+        "NaN",
+        "<td class=\"text-end kpi-number\"></td>",
+    ] {
+        assert!(!body.contains(text), "{text}");
+    }
+    if status == StatusCode::OK {
+        assert!(body.contains(">n.d.<"));
+        assert!(body.contains("troppo grandi"));
+        assert!(body.contains("la quadratura del bilancio non è verificabile"));
+        assert!(!body.contains("Il bilancio quadra."));
+    }
+}
+
+// W13: one product name and sentence case.
+#[tokio::test]
+async fn one_product_name_and_sentence_case_everywhere() {
+    let name = "italian-gaap-kpi-analyzer";
+    for (page, body) in the_three_pages().await {
+        assert!(body.contains(&format!("{name}</title>")), "{page}");
+        let brand = format!("<a class=\"navbar-brand\" href=\"/\">{name}</a>");
+        assert!(body.contains(&brand), "{page}");
+        for old in [
+            "KPI CEE Analyzer",
+            "Analisi KPI - CEE",
+            "Analisi Bilancio",
+            "Modifica Dati",
+            "Nuova Analisi",
+            "i Dati di bilancio",
+        ] {
+            assert!(!body.contains(old), "{page}: {old}");
+        }
+    }
+    let (_, _, input) = get("/input?kpis=cash_ratio").await;
+    assert!(input.contains("<h1>Inserisci i dati di bilancio</h1>"));
+    let results = results_for("a_ordinario_sano", &["cash_ratio"]).await;
+    assert!(results.contains(">Modifica dati</button>"));
+    assert!(results.contains(">Nuova analisi</a>"));
+}
+
+// ------------------------------------------- italian notation (W2, W5)
+
+fn dot_request(typed: &str) -> String {
+    let fields = pairs(&[("pos_49", typed), ("pos_79", "1000")]);
+    calculate_body(&["current_ratio"], &fields)
+}
+
+// W2: a single dot followed by three digits is read as thousands and reported.
+#[tokio::test]
+async fn single_dot_is_read_as_thousands_and_the_results_page_says_so() {
+    let (status, _, body) = post_form("/calculate", dot_request("1.234")).await;
+
+    assert_eq!(status, StatusCode::OK);
+    // 1234 / 1000, not 1.234 / 1000.
+    assert!(body.contains(">1,2340<"));
+    assert!(!body.contains(">0,0012<"));
+    assert!(body.contains("Totale attivo: 1.234,00"));
+    assert!(body.contains("id=\"avviso-migliaia\""));
+    assert!(body.contains(
+        "Attenzione: in un importo il punto è stato letto come separatore delle migliaia."
+    ));
+    assert!(body.contains(
+        "Voce 49 – Depositi bancari e postali: hai scritto «1.234», letto come 1.234,00 euro."
+    ));
+    assert!(body.contains("Se intendevi un decimale, usa la virgola"));
+}
+
+#[tokio::test]
+async fn italian_decimal_with_thousands_dot_is_accepted_without_a_notice() {
+    let (status, _, body) = post_form("/calculate", dot_request("1.234,56")).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains(">1,2346<"));
+    assert!(body.contains("Totale attivo: 1.234,56"));
+    assert!(!body.contains("avviso-migliaia"));
+    assert!(!body.contains("separatore delle migliaia"));
+
+    // Several notes: one line per amount; 0.500 is a decimal and is not listed.
+    let fields = pairs(&[
+        ("pos_49", "12.345"),
+        ("pos_50", "0.500"),
+        ("pos_31", "150.000"),
+        ("pos_79", "1.000.000"),
+    ]);
+    let (status, _, body) =
+        post_form("/calculate", calculate_body(&["current_ratio"], &fields)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("in 2 importi il punto"));
+    assert!(body.contains("hai scritto «12.345», letto come 12.345,00 euro."));
+    assert!(body.contains("hai scritto «150.000», letto come 150.000,00 euro."));
+    assert!(!body.contains("hai scritto «0.500»"));
+    assert!(!body.contains("hai scritto «1.000.000»"));
+    assert!(body.contains("Totale attivo: 162.345,50"));
+}
+
+#[tokio::test]
+async fn english_notation_and_out_of_scale_amounts_are_refused_with_the_reason() {
+    let (status, _, body) = post_form("/calculate", dot_request("1,234,567")).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(body.contains("Valore non valido: più di una virgola"));
+    assert!(body.contains("value=\"1,234,567\""));
+    assert!(body.contains("href=\"#pos-49\""));
+    assert!(!body.contains("Risultati KPI"));
+
+    for (typed, reason) in [
+        ("1e308", "notazione esponenziale"),
+        ("1,234.56", "notazione anglosassone"),
+        ("99999999999999999999", "importo fuori scala"),
+    ] {
+        let (status, _, body) = post_form("/calculate", dot_request(typed)).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{typed}");
+        assert!(body.contains(reason), "{typed}");
+        assert!(body.contains(&format!("value=\"{typed}\"")), "{typed}");
+    }
+}
+
+#[tokio::test]
+async fn input_hint_explains_the_italian_notation() {
+    let (_, _, body) = get("/input?kpis=cash_ratio").await;
+    assert!(body.contains("i punti delle migliaia sono accettati (es. 1234,56 oppure 1.234,56)"));
+    assert!(!body.contains("senza separatore delle migliaia"));
 }
