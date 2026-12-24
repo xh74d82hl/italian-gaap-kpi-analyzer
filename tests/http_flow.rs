@@ -589,6 +589,11 @@ async fn no_page_loads_anything_from_another_host() {
     for (page, body) in the_three_pages().await {
         assert!(body.contains("<main") && body.contains("<h1"), "{page}");
         assert!(body.contains("/static/css/custom.css"), "{page}");
+        // No request for /favicon.ico either (it would log a 404).
+        assert!(
+            body.contains("<link rel=\"icon\" href=\"data:,\">"),
+            "{page}"
+        );
         for text in ["http://", "https://", "src=\"//", "href=\"//", "jsdelivr"] {
             assert!(!body.contains(text), "{page}: {text}");
         }
