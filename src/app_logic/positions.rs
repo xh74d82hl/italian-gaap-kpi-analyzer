@@ -45,9 +45,31 @@ pub const TANGIBLE_ASSETS: &[&str] = &["11", "12", "13", "14", "15"];
 /// B.III Immobilizzazioni finanziarie.
 pub const FINANCIAL_FIXED_ASSETS: &[&str] = &["26", "27", "28", "29", "30"];
 
-/// Immobilizzazioni nette = B.I + B.II + B.III.
+/// Immobilizzazioni di schema = B.I + B.II + B.III (senza riclassificazione).
+/// Non più usato dai KPI: resta per poter riportare il denominatore del KPI 9
+/// alla definizione precedente (decisione reversibile, vedi docs/kpi).
+#[allow(dead_code)]
 pub const NET_FIXED_ASSETS: &[&str] = &[
     "1", "2", "3", "4", "5", "6", "7", "11", "12", "13", "14", "15", "26", "27", "28", "29", "30",
+];
+
+/// Attivo fisso (AF) = B.I + B.II + B.III + crediti dell'attivo circolante
+/// esigibili oltre 12 mesi. Numeratore del KPI 7, denominatore dei KPI 9 e 16.
+/// Insieme a [`CURRENT_ASSETS`] ricopre [`TOTAL_ASSETS`] senza sovrapposizioni.
+pub const FIXED_ASSETS: &[&str] = &[
+    "1", "2", "3", "4", "5", "6", "7", "11", "12", "13", "14", "15", "26", "27", "28", "29", "30",
+    "39.NCA", "40.NCA", "41.NCA", "42.NCA", "43.NCA", "44.NCA", "45.NCA",
+];
+
+/// B) Fondi per rischi e oneri.
+pub const PROVISIONS: &[&str] = &["67", "68", "69"];
+
+/// Passività consolidate (PCons) = fondi + TFR + tutti i debiti oltre 12 mesi
+/// (anche acconti 75 e fornitori 76). Fondi e TFR sono considerati interamente
+/// oltre 12 mesi. Insieme a [`CURRENT_LIABILITIES`] ricopre
+/// [`TOTAL_LIABILITIES`] senza sovrapposizioni.
+pub const CONSOLIDATED_LIABILITIES: &[&str] = &[
+    "67", "68", "69", "100", "70", "71", "72", "73", "74", "75", "76", "77", "78",
 ];
 
 /// C.III Attività finanziarie correnti.
@@ -66,10 +88,13 @@ pub const TOTAL_ASSETS: &[&str] = &[
     "50", "51", "39.NCA", "40.NCA", "41.NCA", "42.NCA", "43.NCA", "44.NCA", "45.NCA",
 ];
 
-/// Debiti a medio/lungo termine (oltre 12 mesi).
+/// Debiti finanziari a medio/lungo termine (oltre 12 mesi): numeratore del
+/// KPI 13.
 ///
-/// Esclude acconti da clienti (75) e debiti verso fornitori (76), che non sono
-/// debito finanziario a lungo termine.
+/// Esclude di proposito acconti da clienti (75) e debiti verso fornitori (76),
+/// che non sono debito finanziario a lungo termine (scelta documentata in
+/// docs/kpi/definitions.md, reversibile). Le fonti stabili del KPI 16 usano
+/// invece [`CONSOLIDATED_LIABILITIES`].
 pub const LONG_TERM_DEBT: &[&str] = &["70", "71", "72", "73", "74", "77", "78"];
 
 /// Debiti tributari.

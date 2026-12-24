@@ -13,7 +13,7 @@ pub fn get_kpi_requirements() -> BTreeMap<String, Vec<String>> {
     let current_liabilities = positions::owned(positions::CURRENT_LIABILITIES);
     let total_assets = positions::owned(positions::TOTAL_ASSETS);
     let total_equity = positions::owned(positions::TOTAL_EQUITY);
-    let net_fixed_assets = positions::owned(positions::NET_FIXED_ASSETS);
+    let fixed_assets = positions::owned(positions::FIXED_ASSETS);
 
     let mut with = |key: &str, groups: &[&[String]]| {
         let mut positions: Vec<String> = groups
@@ -54,11 +54,11 @@ pub fn get_kpi_requirements() -> BTreeMap<String, Vec<String>> {
         ],
     );
     with("working_capital", &[&current_assets, &current_liabilities]);
-    with("asset_rigidity_index", &[&net_fixed_assets, &total_assets]);
+    with("asset_rigidity_index", &[&fixed_assets, &total_assets]);
     with("asset_elasticity_index", &[&current_assets, &total_assets]);
     with(
         "fixed_asset_coverage_ratio",
-        &[&total_equity, &net_fixed_assets],
+        &[&total_equity, &fixed_assets],
     );
     with(
         "tax_social_debt_on_assets_ratio",
@@ -99,8 +99,8 @@ pub fn get_kpi_requirements() -> BTreeMap<String, Vec<String>> {
         "non_current_assets_coverage",
         &[
             &total_equity,
-            &positions::owned(positions::LONG_TERM_DEBT),
-            &net_fixed_assets,
+            &positions::owned(positions::CONSOLIDATED_LIABILITIES),
+            &fixed_assets,
         ],
     );
     with(

@@ -236,7 +236,7 @@ fn calculate_working_capital(data: &BTreeMap<String, f64>) -> KpiResult {
 // Asset Rigidity Index: Non-current assets / Total assets
 fn calculate_asset_rigidity_index(data: &BTreeMap<String, f64>) -> KpiResult {
     ratio(
-        get_sum(data, positions::NET_FIXED_ASSETS),
+        get_sum(data, positions::FIXED_ASSETS),
         get_total_assets(data),
         "Divisione per zero (Totale Attivo nullo).",
     )
@@ -251,15 +251,16 @@ fn calculate_asset_elasticity_index(data: &BTreeMap<String, f64>) -> KpiResult {
     )
 }
 
-// Fixed Asset Coverage Ratio: Equity / Non-current assets
+// Fixed Asset Coverage Ratio: Equity / Fixed assets (AF)
 fn calculate_fixed_asset_coverage_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
+    let equity = get_total_equity(data);
     warn_if(
         ratio(
-            get_total_equity(data),
-            get_sum(data, positions::NET_FIXED_ASSETS),
-            "Divisione per zero (Immobilizzazioni Nette nulle).",
+            equity,
+            get_sum(data, positions::FIXED_ASSETS),
+            "Divisione per zero (Attivo fisso nullo).",
         ),
-        get_total_equity(data) < 0.0,
+        equity < 0.0,
         NEGATIVE_EQUITY_WARNING,
     )
 }
@@ -315,17 +316,20 @@ fn calculate_financial_assets_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
     )
 }
 
-// Non-current Assets Coverage: (Equity + Long-term debt) / Non-current assets
+// Non-current Assets Coverage: (Equity + consolidated liabilities) / Fixed assets (AF)
 fn calculate_non_current_assets_coverage(data: &BTreeMap<String, f64>) -> KpiResult {
-    let stable_sources = get_total_equity(data) + get_sum(data, positions::LONG_TERM_DEBT);
+    // Fonti stabili = patrimonio netto + passività consolidate (fondi e TFR
+    // considerati interamente oltre 12 mesi + tutti i debiti oltre 12 mesi).
+    let equity = get_total_equity(data);
+    let stable_sources = equity + get_sum(data, positions::CONSOLIDATED_LIABILITIES);
 
     warn_if(
         ratio(
             stable_sources,
-            get_sum(data, positions::NET_FIXED_ASSETS),
-            "Divisione per zero (Immobilizzazioni Nette nulle).",
+            get_sum(data, positions::FIXED_ASSETS),
+            "Divisione per zero (Attivo fisso nullo).",
         ),
-        get_total_equity(data) < 0.0,
+        equity < 0.0,
         NEGATIVE_EQUITY_WARNING,
     )
 }
@@ -639,6 +643,39 @@ mod tests {
         assert_eq!(
             calculate("non_current_assets_coverage", &data).value,
             Some(2.0)
+        );
+    }
+
+    #[test]
+    fn stable_sources_include_provisions_tfr_and_every_debt_beyond_twelve_months() {
+        let mut data = empty_data();
+        data.insert("52".into(), 1000.0);
+        data.insert("69".into(), 100.0); // fondi
+        data.insert("100".into(), 200.0); // TFR
+        data.insert("73".into(), 300.0); // banche oltre
+        data.insert("76".into(), 400.0); // fornitori oltre
+        data.insert("79".into(), 999.0); // current: out
+        data.insert("11".into(), 1500.0);
+        data.insert("39.NCA".into(), 500.0);
+
+        assert_eq!(
+            calculate("non_current_assets_coverage", &data).value,
+            Some(2000.0 / 2000.0)
+        );
+    }
+
+    #[test]
+    fn receivables_beyond_twelve_months_are_fixed_assets() {
+        let mut data = empty_data();
+        data.insert("11".into(), 300.0);
+        data.insert("39.NCA".into(), 100.0);
+        data.insert("31".into(), 600.0);
+        data.insert("52".into(), 200.0);
+
+        assert_eq!(calculate("asset_rigidity_index", &data).value, Some(0.4));
+        assert_eq!(
+            calculate("fixed_asset_coverage_ratio", &data).value,
+            Some(0.5)
         );
     }
 

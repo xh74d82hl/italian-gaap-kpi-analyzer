@@ -131,7 +131,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "L'Indice di Rigidità misura quanto del totale attivo è immobilizzato in attività non correnti (lungo termine). Un valore alto indica minore flessibilità.".to_string(),
-            formula_display: "Attività Non Correnti / Attività Totali".to_string(),
+            formula_display: "Attivo fisso (B.I + B.II + B.III + crediti dell'attivo circolante oltre 12 mesi) / Totale Attivo".to_string(),
             rule_of_thumb_unsourced: "0.3 - 0.6 dipende dal settore.".to_string(),
             interpretation_notes: "Valore > 0.7 indica alta rigidità. Settori manifatturieri tendono ad avere valori più alti.".to_string(),
             required_inputs_display: "Attività Non Correnti, Attività Totali".to_string(),
@@ -163,7 +163,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "L'Indice di Copertura degli Immobilizzi misura quanto degli immobilizzi è coperto dal patrimonio netto. Un valore < 1 indica dipendenza da debiti per finanziare gli asset fissi.".to_string(),
-            formula_display: "Patrimonio Netto / Attività Non Correnti".to_string(),
+            formula_display: "Patrimonio Netto / Attivo fisso (immobilizzazioni + crediti dell'attivo circolante oltre 12 mesi)".to_string(),
             rule_of_thumb_unsourced: "> 0.5 (solido), > 1.0 (eccellente).".to_string(),
             interpretation_notes: "Valore < 0.5 indica rischio. Valore > 2.0 può indicare capitale inutilizzato.".to_string(),
             required_inputs_display: "Patrimonio Netto, Attività Non Correnti".to_string(),
@@ -269,16 +269,16 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
     // Non-current Assets Coverage
     kpis.insert("non_current_assets_coverage".to_string(), KpiDetails {
         name_display: "Copertura Attività Non Correnti".to_string(),
-        description_short: "Patrimonio netto e debiti a lungo che coprono le attività non correnti.".to_string(),
+        description_short: "Patrimonio netto e passività consolidate (fondi e TFR considerati interamente oltre 12 mesi, debiti oltre 12 mesi) che coprono l'attivo fisso.".to_string(),
         is_ratio: true,
         category_display: "Indici di Copertura".to_string(),
         cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Misura quanto delle attività non correnti è coperto da fonti stabili (patrimonio + debiti lungo termine). Indica solidità della struttura.".to_string(),
-            formula_display: "(Patrimonio Netto + Debiti Lungo Termine) / Attività Non Correnti".to_string(),
+            formula_display: "(Patrimonio Netto + Fondi + TFR + Debiti oltre 12 mesi) / Attivo fisso. Fondi e TFR considerati interamente oltre 12 mesi.".to_string(),
             rule_of_thumb_unsourced: "> 1.0 (solido), < 1.0 indica rischio.".to_string(),
             interpretation_notes: "Valore < 1 indica che le attività non correnti non sono pienamente coperte da fonti stabili. Critico per bancabilità.".to_string(),
-            required_inputs_display: "Patrimonio Netto, Debiti Lungo Termine, Attività Non Correnti".to_string(),
+            required_inputs_display: "Patrimonio Netto, Fondi, TFR, Debiti oltre 12 mesi, Immobilizzazioni, Crediti oltre 12 mesi".to_string(),
         },
     });
 
