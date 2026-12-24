@@ -1089,7 +1089,7 @@ async fn overflowing_amounts_never_show_inf_or_a_blank_computed_value() {
 // W13: one product name and sentence case.
 #[tokio::test]
 async fn one_product_name_and_sentence_case_everywhere() {
-    let name = "Calcolatore KPI per bilanci italiani";
+    let name = "italian-gaap-kpi-analyzer";
     for (page, body) in the_three_pages().await {
         assert!(body.contains(&format!("{name}</title>")), "{page}");
         let brand = format!("<a class=\"navbar-brand\" href=\"/\">{name}</a>");
