@@ -1,20 +1,27 @@
 {% extends "base.html" %}
 
-{% block title %}Risultati KPI - KPI CEE Analyzer{% endblock %}
+{% block title %}Risultati KPI – Calcolatore KPI per bilanci italiani{% endblock %}
 
 {% block content %}
-  <p class="print-header d-none d-print-block">Analisi KPI di bilancio – stato patrimoniale art. 2424 c.c.</p>
+  <p class="print-header d-none d-print-block">Calcolatore KPI per bilanci italiani – stato patrimoniale art. 2424 c.c.</p>
   <h1>Risultati KPI</h1>
   <p class="app-muted">Data di elaborazione: {{ date }}</p>
 
-  {% if balance_check_valid %}
+  {% if balance_state == "ok" %}
     <div class="alert alert-success" role="status">
-      <strong>Quadratura del bilancio:</strong> Equilibrato (Attività: {{ balance_assets }}, Passività+Patrimonio: {{ balance_liabilities_equity }})
+      <strong>Il bilancio quadra.</strong>
+      Totale attivo: {{ balance_assets }}; totale passivo e patrimonio netto: {{ balance_liabilities_equity }}.
+    </div>
+  {% else if balance_state == "off" %}
+    <div class="alert alert-warning" role="status">
+      <strong>Attenzione: il bilancio non quadra (differenza: {{ balance_difference }}).</strong>
+      Totale attivo: {{ balance_assets }}; totale passivo e patrimonio netto: {{ balance_liabilities_equity }}.
+      I KPI sono calcolati sui dati inseriti: verifica gli importi prima di usarli.
     </div>
   {% else %}
     <div class="alert alert-warning" role="status">
-      <strong>Quadratura del bilancio – Attenzione:</strong> Non equilibrato (Attività: {{ balance_assets }}, Passività+Patrimonio: {{ balance_liabilities_equity }}).
-      I KPI sono calcolati sui dati inseriti: verifica gli importi prima di usarli.
+      <strong>Attenzione: la quadratura del bilancio non è verificabile.</strong>
+      Gli importi inseriti sono troppo grandi per essere sommati (totale attivo: {{ balance_assets }}; totale passivo e patrimonio netto: {{ balance_liabilities_equity }}).
     </div>
   {% endif %}
 
@@ -146,9 +153,17 @@
   {% endif %}
 
   <div class="mt-4 mb-4 d-flex flex-wrap gap-2 d-print-none">
-    <button type="button" class="btn btn-secondary app-btn" onclick="history.back()">Modifica Dati</button>
+    <form action="/edit" method="post" id="edit-data-form">
+      {% for kpi in selected_kpis %}
+        <input type="hidden" name="kpi_keys[]" value="{{ kpi }}">
+      {% endfor %}
+      {% for field in typed_values %}
+        <input type="hidden" name="{{ field.0 }}" value="{{ field.1 }}">
+      {% endfor %}
+      <button type="submit" class="btn btn-secondary app-btn">Modifica dati</button>
+    </form>
     <a href="{{ edit_url }}" class="btn btn-secondary app-btn">Cambia selezione KPI</a>
-    <button type="button" onclick="window.print()" class="btn btn-primary app-btn">Stampa PDF</button>
-    <a href="/" class="btn btn-outline-secondary app-btn">Nuova Analisi</a>
+    <button type="button" data-action="print" class="btn btn-primary app-btn">Stampa PDF</button>
+    <a href="/" class="btn btn-outline-secondary app-btn">Nuova analisi</a>
   </div>
 {% endblock %}

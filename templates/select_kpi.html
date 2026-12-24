@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 
-{% block title %}Selezione KPI - KPI CEE Analyzer{% endblock %}
+{% block title %}Selezione dei KPI – Calcolatore KPI per bilanci italiani{% endblock %}
 
 {% block content %}
-  <h1>KPI CEE Analyzer</h1>
+  <h1>Calcolatore KPI per bilanci italiani</h1>
   <p class="app-muted">Versione {{ version }}</p>
 
   {% if !error.is_empty() %}
@@ -55,19 +55,4 @@
       <button type="submit" class="btn btn-primary app-btn">Procedi all'inserimento dati</button>
     </div>
   </form>
-{% endblock %}
-
-{% block scripts %}
-  <script>
-    document.getElementById('select-all').addEventListener('click', function () {
-      document.querySelectorAll('input[name="kpi_keys"]').forEach(function (checkbox) {
-        checkbox.checked = true;
-      });
-    });
-    document.getElementById('deselect-all').addEventListener('click', function () {
-      document.querySelectorAll('input[name="kpi_keys"]').forEach(function (checkbox) {
-        checkbox.checked = false;
-      });
-    });
-  </script>
 {% endblock %}
