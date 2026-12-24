@@ -370,6 +370,10 @@ Trattamenti comuni a tutti i KPI (richiamati sotto come «trattamenti comuni»):
 
 ## 18. Indebitamento Netto (escl. TFR)
 
+> **Superato dalla decisione del 24/12/2026**: nel codice il KPI 18 e' `(D + E) / PN`. Vedi
+> «Implementazione nel codice e decisioni reversibili» in fondo. Il testo che segue e' la derivazione
+> originale, fatta a partire dal solo nome.
+
 - **Misura**: debiti al netto della cassa, senza TFR. Importo in euro.
 - **Formula**: `D.entro + D.oltre − C.IV`.
 - **Chiarezza del nome**: «netto» deve significare «al netto delle disponibilita' liquide». Se il codice
@@ -385,6 +389,9 @@ Trattamenti comuni a tutti i KPI (richiamati sotto come «trattamenti comuni»):
 
 ## 19. Indice di Indebitamento (escl. TFR)
 
+> **Superato dalla decisione del 24/12/2026**: nel codice il KPI 19 e' `(D + E) / Totale attivo`. Vedi
+> «Implementazione nel codice e decisioni reversibili» in fondo.
+
 - **Formula**: `(D.entro + D.oltre) / PN`.
 - **Alternative**: `(D + E) / PN`, inverso dell'indice CNDCEC di adeguatezza patrimoniale, che definisce i
   «debiti totali» come voce D + voce E e deduce dal PN i crediti verso soci e i dividendi deliberati (S2
@@ -396,3 +403,59 @@ Trattamenti comuni a tutti i KPI (richiamati sotto come «trattamenti comuni»):
 - **Soglie**: nessuna legale. Riferimento CNDCEC 2019 sull'inverso (PN / debiti totali): segnale se ≤ soglia
   settoriale, da 2,3% a 9,4% (tabella al KPI 10).
 - **Fonti**: S2, S3.
+
+## Implementazione nel codice e decisioni reversibili (24/12/2026)
+
+Questa sezione descrive che cosa calcola il codice dopo la revisione delle formule (`src/app_logic/positions.rs`,
+`calculator.rs`) e dove si discosta dalle definizioni sopra. Le decisioni sono state prese in assenza del
+titolare e sono tutte reversibili; per ognuna e' indicato come tornare indietro.
+
+### Aggregati (unica fonte: `positions.rs`)
+
+- **Attivo corrente (AC)** = C.I + C.II entro 12 mesi + C.III + C.IV + ratei e risconti attivi (pos. 51) +
+  crediti immobilizzati B.III.2 entro 12 mesi (`B3.2`) + crediti verso soci gia' richiamati (`A.RICH`).
+- **Attivo fisso (AF)** = B.I + B.II + B.III senza `B3.2` + crediti C.II oltre 12 mesi + quota oltre l'esercizio
+  successivo dei ratei e risconti attivi (`51.NCA`, facoltativa) + crediti verso soci non richiamati (`A.NRICH`).
+- **Passivita' correnti (PC)** = debiti entro 12 mesi (comprese le quote entro di D.1–D.3: `70.CL`, `71.CL`,
+  `72.CL`) + ratei e risconti passivi (pos. 88).
+- **Passivita' consolidate (PCons)** = fondi (B, compreso B.3) + TFR + tutti i debiti oltre 12 mesi (comprese
+  le quote oltre di D.12–D.14: `85.NCL`, `86.NCL`, `87.NCL`) + quota oltre dei ratei e risconti passivi
+  (`88.NCA`, facoltativa). **Fondi e TFR sono considerati interamente oltre 12 mesi.**
+- **Patrimonio netto** = A.I–A.IX con il segno digitato, meno il valore assoluto di A.X (riserva negativa per
+  azioni proprie): il segno di A.X e' normalizzato e l'utente viene avvisato.
+- AC + AF = totale attivo; PC + PCons = mezzi di terzi; la quadratura usa esattamente questi totali. Ogni
+  campo del modulo appartiene a uno e un solo aggregato (test `rendered_positions_are_exactly_the_union_of_the_aggregates`,
+  `each_position_is_counted_in_exactly_one_class`).
+
+### Decisioni
+
+| KPI / tema | Che cosa fa il codice | Come tornare indietro |
+|---|---|---|
+| 1, 6, 8, 17 | Ratei e risconti attivi nell'attivo corrente; quote oltre l'esercizio successivo in campi facoltativi (`51.NCA`, `88.NCA`), fuori dagli indici di liquidita' | Togliere `51` da `CURRENT_ASSETS` (sconsigliato: asimmetria con la pos. 88) |
+| 2 Quick ratio | Numeratore = C.II entro senza imposte anticipate (pos. 44) + `B3.2` + `A.RICH` + C.III + C.IV. **Ratei e risconti attivi esclusi**: non si trasformano in incassi. Il valore golden principale li include: resta aperto (test ignorato `golden_quick_ratio_with_accruals_in_the_numerator_is_an_open_question`); il codice coincide con l'alternativa golden «senza ratei e risconti attivi (D) al numeratore» (test `quick_ratio_matches_documented_alternative`) | Aggiungere `51` a `LIQUID_ASSETS` |
+| 9 Copertura immobilizzi | Denominatore = attivo fisso AF (come KPI 7 e 16) | Usare `NET_FIXED_ASSETS` (B di schema) in `calculate_fixed_asset_coverage_ratio` |
+| 13 Debiti finanziari oltre 12 mesi / PN | Numeratore = D.1, D.2, D.3, D.4, D.5, D.8 e debiti verso imprese del gruppo oltre 12 mesi (pos. 70–74, 77, 78). **Acconti (75) e fornitori (76) oltre 12 mesi sono esclusi di proposito**: non sono debito finanziario. Anche fondi, TFR e le quote oltre di D.12–D.14 sono esclusi. I casi golden caricano D.oltre nella pos. 73 e quindi non distinguono le due letture | Aggiungere `75`, `76` (ed eventualmente `85.NCL`–`87.NCL`) a `LONG_TERM_DEBT` |
+| 16 Copertura attivo fisso | (PN + fondi + TFR + tutti i debiti oltre 12 mesi) / AF, con la nota «fondi e TFR considerati interamente oltre 12 mesi». Vale KPI 16 ≥ 1 ⇔ CCN ≥ 0 | — |
+| 18 | **(D + E) / PN**: debiti piu' ratei e risconti passivi, senza fondi e TFR (pos. 70–88 e relative quote). E' l'inverso dell'indice CNDCEC 2019 di adeguatezza patrimoniale. n.s. se PN ≤ 0 | Aggiungere le pos. 67–69 e `B.3` (`positions::PROVISIONS`) a `DEBTS_AND_ACCRUALS`; aggiungere `Pas.B` in `tests/golden/recompute_18_19.py` e rieseguirlo |
+| 19 | **(D + E) / Totale attivo**, stesso numeratore | Come sopra |
+| Crediti verso soci (Attivo A) | Due campi: parte richiamata → attivo corrente; parte non richiamata → attivo fisso | Spostare `A.NRICH` in deduzione del PN (criterio CNDCEC) |
+| PN ≤ 0 | KPI 4, 12, 13, 18: «n.s.» con il testo «Patrimonio netto negativo o nullo: indice non significativo»; KPI 5, 9, 16: valore con avviso «Patrimonio netto negativo» | — |
+| Denominatore nullo o negativo | «n.d.» con il motivo; mai 0, mai infinito | — |
+| Soglie | I campi `rule_of_thumb_unsourced` e `interpretation_notes` non hanno fonte e non sono mostrati; un test fallisce se un template li usa | — |
+| Indici CNDCEC 2019 | `cndcec_2019_index` vero solo per il KPI 10; testo storico in `CNDCEC_2019_NOTE`; il flag non e' mostrato | — |
+
+### Bilancio abbreviato (art. 2435-bis) e micro (art. 2435-ter)
+
+Non c'e' una modalita' dedicata: **il bilancio abbreviato non e' pienamente supportato**. Si possono inserire i
+totali di ciascuna voce in una posizione qualsiasi della voce stessa. KPI interessati:
+
+- **KPI 10**: D.12 e D.13 non sono esposti nell'abbreviato. Se nessuno dei campi 85, `85.NCL`, 86, `86.NCL` e'
+  compilato il risultato e' «n.d.» (non 0). Inserire 0 se i debiti sono davvero nulli. Per tornare indietro:
+  in `validators.rs` reinserire 0,0 per i campi vuoti.
+- **KPI 1, 2, 6, 8, 17**: se i ratei e risconti attivi sono compresi in C.II e quelli passivi in D (facolta'
+  dell'art. 2435-bis), finiscono tra crediti e debiti: il quick ratio risulta piu' alto, perche' i risconti
+  attivi entrano nel numeratore.
+- **KPI 2, 15**: senza il dettaglio di C.II (imposte anticipate) e di B.III (crediti immobilizzati entro 12
+  mesi) la riclassificazione e' approssimata.
+- **KPI 13**: l'abbreviato indica solo il totale dei debiti oltre 12 mesi, non la loro natura: il risultato
+  dipende dalla posizione in cui si inserisce l'importo (73 = finanziario, 76 = fornitori).

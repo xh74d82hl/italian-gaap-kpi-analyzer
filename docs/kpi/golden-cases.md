@@ -9,6 +9,21 @@ KPI 16 = (Totale attivo - PC) / AF). Le due serie coincidono in tutti i casi (as
 generazione); i casi a, b, c, d sono stati inoltre verificati a mano. Importi in euro, dati sintetici,
 nomi di fantasia.
 
+> **Aggiornamento 24/12/2026 — KPI 18 e 19.** Le voci «18» e «19» erano state derivate dal solo nome
+> (importo `D − C.IV` e rapporto `D / PN`) e descrivevano KPI diversi da quelli decisi. In
+> `tests/golden/cases.json` sono state ricalcolate, in modo indipendente dal codice Rust, dallo script
+> `tests/golden/recompute_18_19.py` a partire dai codici di voce: **KPI 18 = (D.entro + D.oltre + E) / PN**
+> (null se PN ≤ 0), **KPI 19 = (D.entro + D.oltre + E) / Totale attivo**. Nuovi valori: a 1,2176 e 0,4964;
+> b null e 1,0785; c 0,5 e 0,3333; d 1,9444 e 0,5738; e null e 1,0. Coincidono con le alternative
+> «(D + E) / PN» e «(D + E) / totale attivo» gia' riportate dal derivatore. I passaggi dei KPI 18 e 19 nelle
+> sezioni dei singoli casi qui sotto si riferiscono alla definizione precedente e **non sono piu' il valore
+> atteso**. Nessun altro valore atteso e' stato modificato.
+>
+> **Stato dei test** (`src/app_logic/golden_tests.rs`): 92 valori su 95 sono riprodotti dal codice. I 3 che
+> restano aperti sono il KPI 2 dei casi a, b, d: il valore atteso include i ratei e risconti attivi nel
+> numeratore, il codice li esclude per scelta documentata (`definitions.md`, «Decisioni») e coincide con
+> l'alternativa «senza ratei e risconti attivi (D) al numeratore». Sono in un test `#[ignore]`.
+
 Legenda aggregati: LI liquidita' immediate = C.IV; LD liquidita' differite = C.II.entro + C.III + D attivo
 + B.III.entro + A attivo; RIM = C.I; AC = LI + LD + RIM; AF = B.I + B.II + (B.III - B.III.entro) + C.II.oltre;
 PC = D.entro + E; PCons = D.oltre + C (TFR) + B (fondi); PN = somma A.I..A.X; MT (mezzi di terzi) = B + C + D + E.
