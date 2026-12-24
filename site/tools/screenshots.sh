@@ -27,6 +27,7 @@ server_pid=""
 cleanup() {
   if [ -n "$server_pid" ]; then
     kill "$server_pid" 2>/dev/null || true
+    wait "$server_pid" 2>/dev/null || true
   fi
 }
 trap cleanup EXIT
@@ -35,7 +36,15 @@ if [ -n "${KPI_URL:-}" ]; then
   url="$KPI_URL"
 else
   url="$default_url"
+  if curl -s -o /dev/null --max-time 2 "$url/"; then
+    echo "something already answers on $url: stop it, or pass KPI_URL=$url to use it" >&2
+    exit 1
+  fi
   if [ -z "${KPI_BIN:-}" ]; then
+    # Several checkouts can share one CARGO_TARGET_DIR; cargo then judges
+    # freshness by file times and may keep a binary built from another
+    # checkout. Touching the entry point makes it rebuild from this one.
+    touch "$repo_dir/src/main.rs"
     (cd "$repo_dir" && cargo build)
     KPI_BIN="${CARGO_TARGET_DIR:-$repo_dir/target}/debug/italian-gaap-kpi-analyzer"
   fi
@@ -43,7 +52,7 @@ else
   server_pid=$!
 fi
 
-for _ in $(seq 1 50); do
+for _ in $(seq 1 150); do
   if curl -s -o /dev/null --max-time 2 "$url/"; then
     break
   fi
@@ -53,7 +62,7 @@ for _ in $(seq 1 50); do
   fi
   sleep 0.2
 done
-curl -s -o /dev/null --max-time 2 "$url/" || { echo "no answer from $url" >&2; exit 1; }
+curl -s -o /dev/null --max-time 2 "$url/" || { echo "no answer from $url after 30 seconds" >&2; exit 1; }
 
 node "$tools_dir/app-shots.mjs" "$url" "$out_dir"
 ls -l "$out_dir"/app-*.png

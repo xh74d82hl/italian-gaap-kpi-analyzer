@@ -15,22 +15,36 @@ site/tools/screenshots.sh
 
 What it does:
 
-1. `cargo build`, then starts the app. The app always listens on
-   `http://127.0.0.1:5001` (the constant `BIND_ADDRESS` in `src/main.rs`), so
-   that port must be free.
+1. `cargo build`, then starts the app and waits up to 30 seconds for it to
+   answer. The app always listens on `http://127.0.0.1:5001` (the constant
+   `BIND_ADDRESS` in `src/main.rs`), so that port must be free: if something
+   already answers there, the script stops and says so.
 2. Drives headless Chromium through select KPIs → input → results, filling the
    form with the synthetic balance sheet in `tools/demo-balance.json` (an
    invented company; assets and liabilities + equity both total 13,470,000).
 3. Writes `assets/app-1-selezione.png`, `app-2-inserimento.png` and
-   `app-3-risultati.png` (1024×640).
+   `app-3-risultati.png` (a 480×600 window saved at double density, so
+   960×1200 pixels) and `app-0-sintesi.png`, the balance check and the first
+   two result cards, used in the hero. The window is narrow on purpose: the
+   page shows the images at most 480 px wide, so the interface text stays
+   readable on a phone. The settings are the `SHOT_*` constants at the top of
+   `tools/app-shots.mjs`.
 4. Rewrites the indicator list in `index.html`, between the `kpi:list`
-   markers, with the group and indicator names shown by the app.
-5. Stops the app.
+   markers, with the group and indicator names shown by the app, and updates
+   the `width`/`height` of the four `<img>` tags.
+5. Stops the app it started, also when a step fails, so port 5001 is free
+   again.
 
 It fails, without touching `index.html`, if the selection page has no
 checkboxes, a position of the demo balance sheet is missing from the form, the
 number of result cards differs from the number of selected indicators, or the
 demo balance sheet is not reported as balanced.
+
+The build step touches `src/main.rs` first. When several checkouts share one
+`CARGO_TARGET_DIR`, cargo can otherwise report "Finished" and leave in place a
+binary built from another checkout, and the screenshots would show that one.
+With `KPI_BIN` or `KPI_URL` nothing is built: the screenshots show whatever
+that binary or server is.
 
 Variants:
 

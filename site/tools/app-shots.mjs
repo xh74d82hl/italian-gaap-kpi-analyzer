@@ -20,10 +20,17 @@ if (sum(demo.assets) !== sum(demo.liabilities_equity)) {
   throw new Error('demo-balance.json does not balance');
 }
 
+// Capture settings. The landing page shows each screenshot at most
+// SHOT_WIDTH CSS px wide, so the interface text stays readable on a phone;
+// the files are saved at twice that density and linked full size.
+const SHOT_WIDTH = 480;
+const SHOT_HEIGHT = 600;
+const SHOT_SCALE = 2;
+
 const page = await launch();
 try {
   // 1. KPI selection, everything ticked.
-  await page.viewport(1024, 640, 'light');
+  await page.viewport(SHOT_WIDTH, SHOT_HEIGHT, 'light', SHOT_SCALE);
   await page.goto(`${baseUrl}/`);
   const kpiCount = await page.eval(`(() => {
     const boxes = [...document.querySelectorAll('input[name="kpi_keys"]')];
@@ -61,6 +68,19 @@ try {
   const balance = await page.eval(`document.querySelector('.alert')?.textContent.trim() || ''`);
   const results = await page.eval(`document.querySelectorAll('.kpi-result-card').length`);
   await page.shot(join(outDir, 'app-3-risultati.png'));
+  // Hero image: the balance check and the first two result cards only.
+  const area = await page.eval(`(() => {
+    const top = document.querySelector('.alert')?.getBoundingClientRect().top;
+    const cards = document.querySelectorAll('.kpi-result-card');
+    const last = cards[Math.min(1, cards.length - 1)]?.getBoundingClientRect().bottom;
+    return top === undefined || last === undefined ? null : { top: top + scrollY, bottom: last + scrollY };
+  })()`);
+  if (!area) throw new Error('balance check or result cards not found: has the results page changed?');
+  const heroTop = Math.max(0, Math.floor(area.top) - 16);
+  const heroHeight = Math.ceil(area.bottom) + 16 - heroTop;
+  await page.shot(join(outDir, 'app-0-sintesi.png'), {
+    clip: { x: 0, y: heroTop, width: SHOT_WIDTH, height: heroHeight },
+  });
 
   if (results !== kpiCount) throw new Error(`${kpiCount} KPI selected but ${results} result cards`);
   if (!/Equilibrato/.test(balance)) throw new Error(`the demo balance sheet is not reported as balanced: "${balance}"`);
@@ -78,6 +98,7 @@ try {
   const list = [
     '',
     `      <p class="intro">${kpiCount} indicatori in ${groups.length} gruppi, calcolati dalle voci dello stato patrimoniale. Nomi e gruppi sono copiati dall'applicazione in esecuzione, insieme alle schermate.</p>`,
+    '      <p class="intro caution"><strong>Prima di citarne uno:</strong> le formule sono oggetto di una revisione, definizione per definizione. Prima di usare un indice in una relazione, ricontrolla la formula e rifai il conto.</p>',
     '      <ul class="groups">',
     ...groups.flatMap((group) => [
       '        <li class="group">',
@@ -90,7 +111,20 @@ try {
     '      </ul>',
     '      ',
   ].join('\n');
-  writeFileSync(pagePath, html.slice(0, from + start.length) + list + html.slice(to));
+  html = html.slice(0, from + start.length) + list + html.slice(to);
+  // Keep the size hints of the images in step with the files just written.
+  const sizes = {
+    'app-0-sintesi.png': [SHOT_WIDTH, heroHeight],
+    'app-1-selezione.png': [SHOT_WIDTH, SHOT_HEIGHT],
+    'app-2-inserimento.png': [SHOT_WIDTH, SHOT_HEIGHT],
+    'app-3-risultati.png': [SHOT_WIDTH, SHOT_HEIGHT],
+  };
+  for (const [file, [width, height]] of Object.entries(sizes)) {
+    const tag = new RegExp(`(<img src="assets/${file}" )width="\\d+" height="\\d+"`, 'g');
+    if (!tag.test(html)) throw new Error(`no <img> for ${file} in ${pagePath}`);
+    html = html.replace(tag, `$1width="${width}" height="${height}"`);
+  }
+  writeFileSync(pagePath, html);
 
   console.log(`KPI selected: ${kpiCount} in ${groups.length} groups; result cards: ${results}`);
   console.log(balance.replace(/\s+/g, ' '));

@@ -50,7 +50,7 @@ body {
   overflow-wrap: break-word;
 }
 h1, h2, h3 { line-height: 1.15; margin: 0; letter-spacing: -0.015em; }
-h1 { font-size: clamp(2.1rem, 6vw, 3.2rem); text-wrap: balance; }
+h1 { font-size: clamp(2rem, 5.2vw, 2.9rem); text-wrap: balance; }
 h2 { font-size: clamp(1.5rem, 4vw, 2.1rem); margin-bottom: 0.9rem; }
 h3 { font-size: 1.15rem; margin-bottom: 0.4rem; }
 p { margin: 0 0 1rem; }
@@ -78,7 +78,7 @@ code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; fo
 .hero { padding: 3rem 0; }
 .hero .wrap { display: grid; gap: 2rem; align-items: center; }
 .hero .wrap > * { min-width: 0; }
-@media (min-width: 62rem) { .hero .wrap { grid-template-columns: 1fr 1.15fr; gap: 3rem; } }
+@media (min-width: 62rem) { .hero .wrap { grid-template-columns: 1.15fr 1fr; gap: 3rem; } }
 .kicker { font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 0.8rem; }
 .lead { font-size: 1.18rem; color: var(--muted); margin-top: 1.1rem; max-width: 34rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 1.5rem; }
@@ -87,7 +87,13 @@ code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; fo
 .btn.ghost { color: var(--text); }
 .btn:hover { text-decoration: underline; }
 figure { margin: 0; }
-.shot img { border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 30px rgba(10, 30, 70, 0.12); }
+.shot { max-width: 30rem; margin-inline: auto; width: 100%; }
+.shot a { display: block; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 10px 30px rgba(10, 30, 70, 0.12); }
+.shot img { width: 100%; }
+.steps .shot img { -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+@media (prefers-color-scheme: dark) { .shot img { filter: brightness(0.9); } }
+.honest { font-size: 0.98rem; border-left: 4px solid var(--accent); padding-left: 0.9rem; margin-top: 1.2rem; max-width: 34rem; }
+.caution { color: var(--text); }
 figcaption { font-size: 0.9rem; color: var(--muted); margin-top: 0.6rem; }
 
 section { padding: 3.2rem 0; border-top: 1px solid var(--border); }
@@ -96,9 +102,8 @@ section { padding: 3.2rem 0; border-top: 1px solid var(--border); }
 .steps > li { counter-increment: passo; display: grid; gap: 1.2rem; align-items: center; }
 .steps > li > * { min-width: 0; }
 @media (min-width: 62rem) {
-  .steps > li { grid-template-columns: 1fr 1.6fr; gap: 2.5rem; }
+  .steps > li { grid-template-columns: 1fr 1fr; gap: 2.5rem; }
   .steps > li:nth-child(even) .text { order: 2; }
-  .steps > li:nth-child(even) { grid-template-columns: 1.6fr 1fr; }
 }
 .steps h3::before {
   content: counter(passo); display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; margin-right: 0.6rem;
@@ -157,17 +162,18 @@ footer p { margin-bottom: 0.4rem; }
     <div class="wrap">
       <div>
         <p class="kicker">Rust · Axum · schema dell'art. 2424 c.c.</p>
-        <h1>Dallo stato patrimoniale agli indici, in tre schermate.</h1>
-        <p class="lead">Un'applicazione web che gira sul tuo computer: scegli gli indicatori, inserisci le voci del bilancio civilistico italiano, leggi i risultati. Nessun foglio di calcolo da riaprire sperando che le formule siano ancora al loro posto.</p>
+        <h1>Dal bilancio agli indici, in tre schermate.</h1>
+        <p class="lead">Per chi legge bilanci civilistici: analisti, contabili, studenti. Scegli gli indicatori, inserisci le voci dello stato patrimoniale, leggi i risultati. Il calcolo avviene sul tuo computer.</p>
+        <p class="honest">Detto subito: le formule sono oggetto di revisione e lo stile delle pagine arriva da una CDN. I dettagli sono in <a href="#limiti">Cosa non fa</a>.</p>
         <div class="actions">
           <a class="btn primary" href="#avvio">Avvialo in locale</a>
           <a class="btn ghost" href="https://github.com/xh74d82hl/italian-gaap-kpi-analyzer">Codice su GitHub</a>
         </div>
       </div>
       <figure class="shot">
-        <img src="assets/app-3-risultati.png" width="1024" height="640"
-             alt="Schermata dei risultati dell'applicazione: in alto un riquadro verde con l'esito della quadratura del bilancio di esempio, attività e passività più patrimonio netto entrambe a 13.470.000; sotto, una scheda per ogni indice con il nome, il valore calcolato e una riga di spiegazione.">
-        <figcaption>Schermata reale dell'applicazione, con i dati di un'azienda inventata.</figcaption>
+        <a href="assets/app-0-sintesi.png"><img src="assets/app-0-sintesi.png" width="480" height="1846"
+             alt="Particolare della schermata dei risultati: il riquadro con l'esito della quadratura del bilancio di esempio e le prime due schede, ciascuna con il nome dell'indice, il valore calcolato e una riga di spiegazione."></a>
+        <figcaption>Particolare di una schermata reale, con i dati di un'azienda inventata. Tocca l'immagine per aprirla a grandezza piena.</figcaption>
       </figure>
     </div>
   </div>
@@ -175,7 +181,7 @@ footer p { margin-bottom: 0.4rem; }
   <section id="come-funziona" aria-labelledby="t-come">
     <div class="wrap">
       <h2 id="t-come">Come funziona</h2>
-      <p class="intro">Tre passaggi, nessun account, nessuna configurazione. Le schermate qui sotto sono catturate dall'applicazione in esecuzione, non disegnate.</p>
+      <p class="intro">Tre passaggi, nessun account, nessuna configurazione. Le schermate qui sotto sono catturate dall'applicazione in esecuzione, in una finestra stretta perché si leggano anche da telefono; ogni immagine si apre a grandezza piena.</p>
       <ol class="steps">
         <li>
           <div class="text">
@@ -183,20 +189,20 @@ footer p { margin-bottom: 0.4rem; }
             <p>Gli indicatori sono divisi in gruppi. Puoi selezionarli tutti con un clic o spuntare solo quelli che ti servono: nei risultati troverai soltanto quelli scelti.</p>
           </div>
           <figure class="shot">
-            <img src="assets/app-1-selezione.png" width="1024" height="640"
-                 alt="Schermata di selezione: caselle di spunta raggruppate per categoria, ciascuna con il nome dell'indice e una riga di descrizione, e i pulsanti «Seleziona tutti», «Deseleziona tutti» e «Procedi all'inserimento dati».">
-            <figcaption>Selezione degli indicatori, tutti spuntati.</figcaption>
+            <a href="assets/app-1-selezione.png"><img src="assets/app-1-selezione.png" width="480" height="600"
+                 alt="Schermata di selezione: i pulsanti per selezionare o deselezionare tutto e procedere, poi le caselle di spunta raggruppate per categoria, ciascuna con il nome dell'indice e una riga di descrizione."></a>
+            <figcaption>Selezione degli indicatori, tutti spuntati. La schermata continua sotto.</figcaption>
           </figure>
         </li>
         <li>
           <div class="text">
             <h3>Inserisci le voci di bilancio</h3>
-            <p>Due colonne, attivo da una parte e passivo con patrimonio netto dall'altra, nell'ordine dello schema civilistico. Se un importo non è valido, il modulo lo segnala accanto al campo invece di ignorarlo.</p>
+            <p>Prima l'attivo, poi il passivo con il patrimonio netto, nell'ordine dello schema civilistico (su uno schermo largo, in due colonne affiancate). Se un importo non è valido, il modulo lo segnala accanto al campo invece di ignorarlo.</p>
           </div>
           <figure class="shot">
-            <img src="assets/app-2-inserimento.png" width="1024" height="640"
-                 alt="Schermata di inserimento dati: a sinistra la colonna «Attivo» con le posizioni numerate, per esempio costi di sviluppo 180000 e avviamento 250000; a destra «Passivo e patrimonio netto», con capitale sociale 2000000 e riserva legale 400000.">
-            <figcaption>Inserimento delle voci: gli importi sono quelli dell'azienda di esempio.</figcaption>
+            <a href="assets/app-2-inserimento.png"><img src="assets/app-2-inserimento.png" width="480" height="600"
+                 alt="Schermata di inserimento dati: l'elenco delle voci dell'attivo, ognuna con il numero di posizione, il campo per l'importo e la descrizione della voce."></a>
+            <figcaption>Inserimento delle voci: gli importi sono quelli dell'azienda di esempio. La schermata continua sotto.</figcaption>
           </figure>
         </li>
         <li>
@@ -205,9 +211,9 @@ footer p { margin-bottom: 0.4rem; }
             <p>Prima di tutto un controllo di quadratura: attività contro passività più patrimonio netto. Poi una scheda per ogni indicatore, con il valore e una riga che spiega che cosa misura. Dal browser puoi stampare tutto in PDF.</p>
           </div>
           <figure class="shot">
-            <img src="assets/app-3-risultati.png" width="1024" height="640"
-                 alt="Schermata dei risultati: l'avviso di bilancio equilibrato in alto e, sotto, le schede degli indici con i valori calcolati.">
-            <figcaption>Risultati: quadratura in alto, una scheda per indicatore.</figcaption>
+            <a href="assets/app-3-risultati.png"><img src="assets/app-3-risultati.png" width="480" height="600"
+                 alt="Schermata dei risultati: l'esito della quadratura del bilancio in alto e, sotto, le schede degli indici con i valori calcolati."></a>
+            <figcaption>Risultati: quadratura in alto, una scheda per indicatore. La schermata continua sotto.</figcaption>
           </figure>
         </li>
       </ol>
@@ -222,11 +228,12 @@ footer p { margin-bottom: 0.4rem; }
       <h2 id="t-indicatori">Gli indicatori</h2>
       <!-- kpi:list:start -->
       <p class="intro">19 indicatori in 6 gruppi, calcolati dalle voci dello stato patrimoniale. Nomi e gruppi sono copiati dall'applicazione in esecuzione, insieme alle schermate.</p>
+      <p class="intro caution"><strong>Prima di citarne uno:</strong> le formule sono oggetto di una revisione, definizione per definizione. Prima di usare un indice in una relazione, ricontrolla la formula e rifai il conto.</p>
       <ul class="groups">
         <li class="group">
           <h3>Indici di Liquidità <span class="count">5</span></h3>
           <ul>
-            <li>Indice di Liquidità Ciclica (Cash Ratio)</li>
+            <li>Indice di Liquidità di Cassa (Cash Ratio)</li>
             <li>Indice di Liquidità Corrente</li>
             <li>Incidenza del Capitale Circolante Netto</li>
             <li>Indice di Liquidità Immediata (Acid Test)</li>
@@ -237,10 +244,10 @@ footer p { margin-bottom: 0.4rem; }
           <h3>Indici di Indebitamento <span class="count">6</span></h3>
           <ul>
             <li>Indice di Indebitamento sul Totale Attivo (Debt Ratio)</li>
-            <li>Indice di Indebitamento (escl. TFR)</li>
-            <li>Indice di Indebitamento Netto (Debt to Equity)</li>
-            <li>Indebitamento Netto (escl. TFR)</li>
-            <li>Indebitamento a Lungo Termine su Equità</li>
+            <li>Indice di Indebitamento (debiti e ratei, escl. fondi e TFR) su Totale Attivo</li>
+            <li>Indice di Indebitamento Complessivo (Mezzi di terzi / Patrimonio netto)</li>
+            <li>Indice di Indebitamento (debiti e ratei, escl. fondi e TFR) su Patrimonio Netto</li>
+            <li>Debiti Finanziari oltre 12 mesi su Patrimonio Netto</li>
             <li>Indice Debiti Tributari/Previdenziali su Attivo</li>
           </ul>
         </li>
@@ -269,7 +276,7 @@ footer p { margin-bottom: 0.4rem; }
         <li class="group">
           <h3>Indici di Leva Finanziaria <span class="count">1</span></h3>
           <ul>
-            <li>Moltiplicatore di Equità</li>
+            <li>Moltiplicatore del Capitale Proprio (Leva finanziaria, Totale attivo / PN)</li>
           </ul>
         </li>
       </ul>
@@ -284,7 +291,7 @@ footer p { margin-bottom: 0.4rem; }
       <div class="ways">
         <div class="way">
           <h3>Con i binari già pronti</h3>
-          <p>Per Windows e Linux. Su macOS si parte dal sorgente.</p>
+          <p>Per Windows e Linux. Su macOS si parte dal sorgente. Gli archivi portano ancora il vecchio nome del progetto, <code>kpi_cee</code>: è lo stesso programma.</p>
           <ol>
             <li>Apri la <a href="https://github.com/xh74d82hl/italian-gaap-kpi-analyzer/releases">pagina dei rilasci</a> e scarica <code>kpi_cee-windows.zip</code> oppure <code>kpi_cee-linux.tar.gz</code>.</li>
             <li>Estrai l'archivio e avvia l'eseguibile che contiene.</li>
@@ -322,7 +329,8 @@ footer p { margin-bottom: 0.4rem; }
 <footer>
   <div class="wrap">
     <p>Software libero con <a href="https://github.com/xh74d82hl/italian-gaap-kpi-analyzer/blob/main/LICENSE">licenza MIT</a>. Codice e segnalazioni: <a href="https://github.com/xh74d82hl/italian-gaap-kpi-analyzer">github.com/xh74d82hl/italian-gaap-kpi-analyzer</a> · <a href="https://github.com/xh74d82hl/italian-gaap-kpi-analyzer/issues">apri una segnalazione</a>.</p>
-    <p>Questa pagina non carica font, script o tracciatori esterni. Schermate ed elenco degli indicatori si rigenerano con <code>site/tools/screenshots.sh</code>.</p>
+    <p>Dello stesso autore: <a href="https://github.com/xh74d82hl/francesco">Francesco</a>, skill per revisione legale e organo di controllo · <a href="https://github.com/xh74d82hl">profilo GitHub</a>.</p>
+    <p>Questa pagina non carica font, script o tracciatori esterni.</p>
   </div>
 </footer>
 </body>

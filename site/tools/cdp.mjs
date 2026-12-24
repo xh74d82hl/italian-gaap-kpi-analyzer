@@ -97,12 +97,12 @@ export async function launch({ bin = process.env.CHROMIUM || 'chromium-browser' 
   const page = {
     send,
 
-    /** Set the window size and the emulated prefers-color-scheme. */
-    async viewport(width, height, scheme = 'light') {
+    /** Set the window size (CSS px), the emulated prefers-color-scheme and the pixel density. */
+    async viewport(width, height, scheme = 'light', scale = 1) {
       await send('Emulation.setDeviceMetricsOverride', {
         width,
         height,
-        deviceScaleFactor: 1,
+        deviceScaleFactor: scale,
         mobile: false,
       });
       await send('Emulation.setEmulatedMedia', {
@@ -138,9 +138,16 @@ export async function launch({ bin = process.env.CHROMIUM || 'chromium-browser' 
       await pause(300);
     },
 
-    /** Save a PNG. `full: true` captures the whole document, not only the window. */
-    async shot(path, { full = false } = {}) {
+    /**
+     * Save a PNG. `full: true` captures the whole document, not only the
+     * window; `clip: { x, y, width, height }` (CSS px) captures one area.
+     */
+    async shot(path, { full = false, clip = null } = {}) {
       const params = { format: 'png' };
+      if (clip) {
+        params.captureBeyondViewport = true;
+        params.clip = { ...clip, scale: 1 };
+      }
       if (full) {
         const { cssContentSize } = await send('Page.getLayoutMetrics');
         params.captureBeyondViewport = true;
