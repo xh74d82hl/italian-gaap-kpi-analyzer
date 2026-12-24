@@ -298,7 +298,7 @@ pub fn get_position_names() -> BTreeMap<String, String> {
     );
     names.insert(
         "51.NCA".to_string(),
-        "Ratei e risconti attivi (di cui oltre l'esercizio successivo, facoltativo)".to_string(),
+        "Ratei e risconti attivi (quota oltre l'esercizio successivo, facoltativo)".to_string(),
     );
     names.insert("52".to_string(), "Capitale sociale".to_string());
     names.insert(
@@ -409,7 +409,7 @@ pub fn get_position_names() -> BTreeMap<String, String> {
     );
     names.insert(
         "88.NCA".to_string(),
-        "Ratei e risconti passivi (di cui oltre l'esercizio successivo, facoltativo)".to_string(),
+        "Ratei e risconti passivi (quota oltre l'esercizio successivo, facoltativo)".to_string(),
     );
     names.insert(
         "100".to_string(),
