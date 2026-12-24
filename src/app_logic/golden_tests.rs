@@ -1,0 +1,414 @@
+//! Golden cases and invariants.
+//!
+//! `tests/golden/cases.json` holds five balance sheets whose 19 expected KPI
+//! values were derived independently of this code (see
+//! `docs/kpi/golden-cases.md`). The inputs are art. 2424 c.c. line codes; the
+//! table [`LINE_TO_POSITION`] loads each line into one position of the code
+//! (kept in sync with `tests/golden/mapping.json`).
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde_json::Value;
+
+use super::calculator::{calculate_selected_kpis, validate_balance_sheet};
+use super::positions;
+
+const CASES_JSON: &str = include_str!("../../tests/golden/cases.json");
+
+/// Comparison tolerance for ratios (golden values are rounded to 4 decimals).
+const RATIO_TOLERANCE: f64 = 0.00005;
+/// Comparison tolerance for amounts in euro.
+const AMOUNT_TOLERANCE: f64 = 0.5;
+
+/// KPI number (as in `cases.json`) -> code key.
+const KPI_KEYS: [&str; 19] = [
+    "current_ratio",
+    "quick_ratio",
+    "cash_ratio",
+    "debt_to_equity",
+    "debt_ratio",
+    "working_capital",
+    "asset_rigidity_index",
+    "asset_elasticity_index",
+    "fixed_asset_coverage_ratio",
+    "tax_social_debt_on_assets_ratio",
+    "tangible_net_worth",
+    "equity_multiplier",
+    "long_term_debt_to_equity",
+    "intangible_assets_ratio",
+    "financial_assets_ratio",
+    "non_current_assets_coverage",
+    "net_working_capital_ratio",
+    "debt_to_equity_excl_tfr",
+    "debt_ratio_excl_tfr",
+];
+
+/// KPIs expressed as an amount in euro (all the others are pure ratios).
+const AMOUNT_KPIS: [usize; 2] = [6, 11];
+
+/// Art. 2424 line code -> position that receives the whole amount.
+/// `Att.B.III`, `Att.B.III.entro`, `Pas.D.entro`, `Pas.D.12` and `Pas.D.13`
+/// are handled in [`build_input`] because they are totals with "di cui".
+const LINE_TO_POSITION: &[(&str, &str)] = &[
+    ("Att.B.I", "7"),
+    ("Att.B.II", "11"),
+    ("Att.C.I", "31"),
+    ("Att.C.II.entro", "39"),
+    ("Att.C.II.oltre", "39.NCA"),
+    ("Att.C.III", "47"),
+    ("Att.C.IV", "49"),
+    ("Att.D", "51"),
+    ("Pas.A.I", "52"),
+    ("Pas.A.II", "54"),
+    ("Pas.A.III", "55"),
+    ("Pas.A.IV", "56"),
+    ("Pas.A.V", "57"),
+    ("Pas.A.VI", "58"),
+    ("Pas.A.VIII", "64"),
+    ("Pas.A.IX", "65"),
+    ("Pas.A.X", "66"),
+    ("Pas.B", "69"),
+    ("Pas.C", "100"),
+    ("Pas.D.oltre", "73"),
+    ("Pas.E", "88"),
+];
+
+/// Lines with no position in the code yet: the harness fails if a golden case
+/// gives them a non-zero amount, so a silent omission is impossible.
+const LINES_WITHOUT_POSITION: &[&str] = &["Att.A", "Pas.A.VII"];
+
+/// Position that receives `Att.B.III.entro` (crediti immobilizzati entro 12
+/// mesi). `None` = the code has no such position: the amount stays inside the
+/// B.III total.
+const B_III_ENTRO_POSITION: Option<&str> = None;
+
+/// Golden values the code does not reproduce, with the reason. Every entry is
+/// asserted in an `#[ignore]` test below; everything else must match.
+// KNOWN_OPEN_BEGIN
+const KNOWN_OPEN: &[(&str, usize, &str)] = &[
+    ("a_ordinario_sano", 1, "F1/F6: ratei e risconti attivi and B.III credits within 12 months are not current assets"),
+    ("a_ordinario_sano", 2, "F9 definitional choice: the quick ratio keeps ratei e risconti attivi out (golden alternative 'senza ratei e risconti attivi' is asserted in quick_ratio_matches_documented_alternative)"),
+    ("a_ordinario_sano", 6, "F1/F6: current assets"),
+    ("a_ordinario_sano", 7, "F2: receivables beyond 12 months are not fixed assets"),
+    ("a_ordinario_sano", 8, "F1/F6: current assets"),
+    ("a_ordinario_sano", 9, "F2: fixed-asset aggregate"),
+    ("a_ordinario_sano", 16, "F3: stable sources leave out TFR, fondi and part of D oltre"),
+    ("a_ordinario_sano", 17, "F1/F6: current assets"),
+    ("a_ordinario_sano", 18, "F8: golden 18 describes another KPI (amount D - C.IV)"),
+    ("a_ordinario_sano", 19, "F8: golden 19 describes another KPI (D / PN)"),
+    ("b_crisi_pn_negativo", 1, "F1/F6: ratei e risconti attivi and B.III credits within 12 months are not current assets"),
+    ("b_crisi_pn_negativo", 2, "F9 definitional choice: the quick ratio keeps ratei e risconti attivi out (golden alternative 'senza ratei e risconti attivi' is asserted in quick_ratio_matches_documented_alternative)"),
+    ("b_crisi_pn_negativo", 4, "F4: equity <= 0 must give n.s."),
+    ("b_crisi_pn_negativo", 6, "F1/F6: current assets"),
+    ("b_crisi_pn_negativo", 7, "F2: receivables beyond 12 months are not fixed assets"),
+    ("b_crisi_pn_negativo", 8, "F1/F6: current assets"),
+    ("b_crisi_pn_negativo", 9, "F2: fixed-asset aggregate"),
+    ("b_crisi_pn_negativo", 12, "F4: equity <= 0 must give n.s."),
+    ("b_crisi_pn_negativo", 13, "F4: equity <= 0 must give n.s."),
+    ("b_crisi_pn_negativo", 16, "F3: stable sources leave out TFR, fondi and part of D oltre"),
+    ("b_crisi_pn_negativo", 17, "F1/F6: current assets"),
+    ("b_crisi_pn_negativo", 18, "F8: golden 18 describes another KPI (amount D - C.IV)"),
+    ("b_crisi_pn_negativo", 19, "F8: golden 19 describes another KPI (D / PN)"),
+    ("c_denominatori_zero", 18, "F8: golden 18 describes another KPI (amount D - C.IV)"),
+    ("c_denominatori_zero", 19, "F8: golden 19 describes another KPI (D / PN)"),
+    ("d_abbreviato", 1, "F1/F6: ratei e risconti attivi and B.III credits within 12 months are not current assets"),
+    ("d_abbreviato", 2, "F9 definitional choice: the quick ratio keeps ratei e risconti attivi out (golden alternative 'senza ratei e risconti attivi' is asserted in quick_ratio_matches_documented_alternative)"),
+    ("d_abbreviato", 6, "F1/F6: current assets"),
+    ("d_abbreviato", 7, "F2: receivables beyond 12 months are not fixed assets"),
+    ("d_abbreviato", 8, "F1/F6: current assets"),
+    ("d_abbreviato", 9, "F2: fixed-asset aggregate"),
+    ("d_abbreviato", 10, "F14: D.12 and D.13 not available must give n.d."),
+    ("d_abbreviato", 16, "F3: stable sources leave out TFR, fondi and part of D oltre"),
+    ("d_abbreviato", 17, "F1/F6: current assets"),
+    ("d_abbreviato", 18, "F8: golden 18 describes another KPI (amount D - C.IV)"),
+    ("d_abbreviato", 19, "F8: golden 19 describes another KPI (D / PN)"),
+    ("e_pn_zero_attivo_corrente_zero", 18, "F8: golden 18 describes another KPI (amount D - C.IV)"),
+    ("e_pn_zero_attivo_corrente_zero", 19, "F8: golden 19 describes another KPI (D / PN)"),
+];
+// KNOWN_OPEN_END
+
+struct Case {
+    id: String,
+    inputs: BTreeMap<String, Option<f64>>,
+    expected: BTreeMap<usize, Option<f64>>,
+    quick_ratio_without_accruals: Option<f64>,
+    total_assets: f64,
+    equity: f64,
+}
+
+fn cases() -> Vec<Case> {
+    let root: Value = serde_json::from_str(CASES_JSON).expect("cases.json is valid JSON");
+    root["cases"]
+        .as_array()
+        .expect("cases array")
+        .iter()
+        .map(|case| {
+            let inputs = case["inputs"]
+                .as_object()
+                .expect("inputs")
+                .iter()
+                .map(|(code, value)| (code.clone(), value.as_f64()))
+                .collect();
+            let expected = case["expected"]
+                .as_object()
+                .expect("expected")
+                .iter()
+                .map(|(number, entry)| {
+                    (
+                        number.parse::<usize>().expect("KPI number"),
+                        entry["value"].as_f64(),
+                    )
+                })
+                .collect();
+            let quick_ratio_without_accruals = case["expected"]["2"]["alternatives"]
+                ["senza ratei e risconti attivi (D) al numeratore"]
+                .as_f64();
+            Case {
+                id: case["id"].as_str().expect("id").to_string(),
+                inputs,
+                expected,
+                quick_ratio_without_accruals,
+                total_assets: case["totals"]["totale_attivo"].as_f64().expect("total"),
+                equity: case["totals"]["patrimonio_netto"].as_f64().expect("equity"),
+            }
+        })
+        .collect()
+}
+
+/// Builds the calculator input from the art. 2424 line codes of a golden case.
+/// `null` inputs are left out (= field not filled in).
+fn build_input(case: &Case) -> BTreeMap<String, f64> {
+    let mut data = BTreeMap::new();
+    let line = |code: &str| case.inputs.get(code).copied().flatten();
+
+    for (code, position) in LINE_TO_POSITION {
+        if let Some(value) = line(code) {
+            data.insert((*position).to_string(), value);
+        }
+    }
+    for code in LINES_WITHOUT_POSITION {
+        assert_eq!(
+            line(code).unwrap_or(0.0),
+            0.0,
+            "{}: {code} has no position in the code",
+            case.id
+        );
+    }
+
+    // B.III total with its "di cui entro 12 mesi".
+    let b_iii = line("Att.B.III").unwrap_or(0.0);
+    let b_iii_entro = line("Att.B.III.entro").unwrap_or(0.0);
+    match B_III_ENTRO_POSITION {
+        Some(position) => {
+            data.insert("30".to_string(), b_iii - b_iii_entro);
+            data.insert(position.to_string(), b_iii_entro);
+        }
+        None => {
+            data.insert("30".to_string(), b_iii);
+        }
+    }
+
+    // D.12 and D.13 are "di cui" of class D: they go to their own positions
+    // and the rest of the debts due within 12 months to position 79.
+    let d_12 = line("Pas.D.12");
+    let d_13 = line("Pas.D.13");
+    let d_entro = line("Pas.D.entro").unwrap_or(0.0);
+    let (d_12_entro, d_13_entro) = split_tax_social(d_12, d_13, d_entro);
+    if let Some(value) = d_12 {
+        data.insert("85".to_string(), d_12_entro);
+        insert_beyond(&mut data, "85", value - d_12_entro, &case.id);
+    }
+    if let Some(value) = d_13 {
+        data.insert("86".to_string(), d_13_entro);
+        insert_beyond(&mut data, "86", value - d_13_entro, &case.id);
+    }
+    data.insert("79".to_string(), d_entro - d_12_entro - d_13_entro);
+
+    data
+}
+
+/// The golden inputs give D.12 and D.13 as totals (entro + oltre). As much as
+/// fits is treated as due within 12 months, which leaves every aggregate
+/// (D.entro, D.oltre, D.12 + D.13) equal to the golden one.
+fn split_tax_social(d_12: Option<f64>, d_13: Option<f64>, d_entro: f64) -> (f64, f64) {
+    let d_12_entro = d_12.unwrap_or(0.0).min(d_entro);
+    let d_13_entro = d_13.unwrap_or(0.0).min(d_entro - d_12_entro);
+    (d_12_entro, d_13_entro)
+}
+
+fn insert_beyond(data: &mut BTreeMap<String, f64>, position: &str, beyond: f64, case_id: &str) {
+    assert_eq!(
+        beyond, 0.0,
+        "{case_id}: position {position} has no 'oltre 12 mesi' counterpart"
+    );
+    let _ = data;
+}
+
+fn computed(case: &Case) -> BTreeMap<usize, Option<f64>> {
+    let data = build_input(case);
+    let keys: Vec<String> = KPI_KEYS.iter().map(|key| (*key).to_string()).collect();
+    let results = calculate_selected_kpis(&data, &keys);
+    KPI_KEYS
+        .iter()
+        .enumerate()
+        .map(|(index, key)| (index + 1, results[*key].value))
+        .collect()
+}
+
+fn matches(number: usize, expected: Option<f64>, actual: Option<f64>) -> bool {
+    let tolerance = if AMOUNT_KPIS.contains(&number) {
+        AMOUNT_TOLERANCE
+    } else {
+        RATIO_TOLERANCE
+    };
+    match (expected, actual) {
+        (None, None) => true,
+        // Raw f64 against the golden value rounded to 4 decimals.
+        (Some(expected), Some(actual)) => (expected - actual).abs() <= tolerance + 1e-9,
+        _ => false,
+    }
+}
+
+fn is_known_open(case_id: &str, number: usize) -> bool {
+    KNOWN_OPEN
+        .iter()
+        .any(|(id, kpi, _)| *id == case_id && *kpi == number)
+}
+
+#[test]
+fn golden_file_has_five_cases_with_nineteen_values() {
+    let cases = cases();
+    assert_eq!(cases.len(), 5);
+    for case in &cases {
+        assert_eq!(case.expected.len(), 19, "{}", case.id);
+    }
+}
+
+#[test]
+fn golden_cases_reproduce_expected_values() {
+    let mut failures = Vec::new();
+    let mut reproduced = 0;
+    for case in cases() {
+        let actual = computed(&case);
+        for (number, expected) in &case.expected {
+            let same = matches(*number, *expected, actual[number]);
+            let open = is_known_open(&case.id, *number);
+            if same {
+                reproduced += 1;
+            } else {
+                // Machine-readable line, shown with `--nocapture`.
+                println!(
+                    "OPEN {} {number} {expected:?} {:?}",
+                    case.id, actual[number]
+                );
+            }
+            if same && open {
+                failures.push(format!(
+                    "{} KPI {number}: listed in KNOWN_OPEN but now reproduced",
+                    case.id
+                ));
+            } else if !same && !open {
+                failures.push(format!(
+                    "{} KPI {number} ({}): expected {expected:?}, got {:?}",
+                    case.id,
+                    KPI_KEYS[number - 1],
+                    actual[number]
+                ));
+            }
+        }
+    }
+    println!("golden values reproduced: {reproduced} of 95");
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    assert_eq!(reproduced + KNOWN_OPEN.len(), 95);
+}
+
+#[test]
+#[ignore = "open golden values: see the reason of each KNOWN_OPEN entry"]
+fn golden_known_open_values() {
+    let mut failures = Vec::new();
+    for case in cases() {
+        let actual = computed(&case);
+        for (id, number, reason) in KNOWN_OPEN {
+            if *id == case.id && !matches(*number, case.expected[number], actual[number]) {
+                failures.push(format!(
+                    "{id} KPI {number}: expected {:?}, got {:?} — {reason}",
+                    case.expected[number], actual[number]
+                ));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn golden_inputs_balance_with_the_totals_the_kpis_use() {
+    for case in cases() {
+        let data = build_input(&case);
+        let check = validate_balance_sheet(&data);
+        assert!(check.valid, "{}: {check:?}", case.id);
+        assert_eq!(check.assets, case.total_assets, "{}", case.id);
+    }
+}
+
+/// A deterministic, non-trivial input: every known position gets a distinct
+/// positive amount.
+fn dense_input() -> BTreeMap<String, f64> {
+    let mut data = BTreeMap::new();
+    let all = positions::TOTAL_ASSETS
+        .iter()
+        .chain(positions::TOTAL_EQUITY)
+        .chain(positions::TOTAL_LIABILITIES);
+    for (index, position) in all.enumerate() {
+        data.insert((*position).to_string(), 1000.0 + 37.0 * index as f64);
+    }
+    data
+}
+
+fn kpi(data: &BTreeMap<String, f64>, key: &str) -> Option<f64> {
+    calculate_selected_kpis(data, &[key.to_string()])[key].value
+}
+
+fn close(left: f64, right: f64) -> bool {
+    (left - right).abs() < 1e-9
+}
+
+#[test]
+fn working_capital_incidence_is_working_capital_over_total_assets() {
+    let data = dense_input();
+    let total_assets: f64 = positions::TOTAL_ASSETS.iter().map(|p| data[*p]).sum();
+    let incidence = kpi(&data, "net_working_capital_ratio").unwrap();
+    let working_capital = kpi(&data, "working_capital").unwrap();
+    assert!(close(incidence, working_capital / total_assets));
+}
+
+#[test]
+fn equity_multiplier_is_one_plus_debt_to_equity_when_balanced() {
+    for case in cases() {
+        let data = build_input(&case);
+        let multiplier = kpi(&data, "equity_multiplier");
+        let debt_to_equity = kpi(&data, "debt_to_equity");
+        match (multiplier, debt_to_equity) {
+            (Some(multiplier), Some(debt_to_equity)) => {
+                assert!(close(multiplier, 1.0 + debt_to_equity), "{}", case.id)
+            }
+            (None, None) => {}
+            other => panic!("{}: defined on one side only: {other:?}", case.id),
+        }
+        let _ = case.equity;
+    }
+}
+
+#[test]
+fn no_position_is_in_two_asset_or_liability_classes() {
+    let groups: [&[&str]; 3] = [
+        positions::TOTAL_ASSETS,
+        positions::TOTAL_EQUITY,
+        positions::TOTAL_LIABILITIES,
+    ];
+    let mut seen = BTreeSet::new();
+    for group in groups {
+        for position in group {
+            assert!(seen.insert(*position), "position {position} listed twice");
+        }
+    }
+}

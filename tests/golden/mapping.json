@@ -1,0 +1,47 @@
+{
+  "_meta": {
+    "purpose": "Map every art. 2424 c.c. line code used in tests/golden/cases.json (branch agents/kpi_definitions, SHA 15a0284) to the position ids / form field names of the code at SHA 91972a8.",
+    "form_field_rule": "form field name = \"pos_\" + position id (e.g. pos_39, pos_39.NCA, pos_100); POST /calculate, urlencoded",
+    "how_to_use": "For a golden input that is an aggregate, put the whole amount in `load_into` (one position that belongs to every aggregate the line should feed) and leave the other positions of `positions` empty. Lines with `positions: []` cannot be entered today.",
+    "sign_rule_today": "the code only sums: enter losses (Pas.A.VIII, Pas.A.IX) and Pas.A.X with a minus sign exactly as in cases.json",
+    "caveat_kpi_numbers": "cases.json expected[\"18\"] and expected[\"19\"] do NOT describe the code KPIs debt_to_equity_excl_tfr / debt_ratio_excl_tfr (see reconciliation.md, finding F8 and section 5)"
+  },
+  "lines": {
+    "Att.A": {"positions": [], "load_into": null, "note": "NO POSITION. Crediti verso soci per versamenti ancora dovuti cannot be entered; not in TOTAL_ASSETS nor in the balance check. Always 0 in the five golden cases, so no expected value depends on it."},
+    "Att.B.I": {"positions": ["1", "2", "3", "4", "5", "6", "7"], "load_into": "7", "note": "INTANGIBLE_ASSETS. Do not use placeholders 8-10: they enter the balance check only."},
+    "Att.B.II": {"positions": ["11", "12", "13", "14", "15"], "load_into": "11", "note": "Do not use placeholders 16-25: balance check only."},
+    "Att.B.III": {"positions": ["26", "27", "28", "29", "30"], "load_into": "30", "note": "Total of B.III. The code has no position for B.III.2 (crediti immobilizzati), B.III.1.d or B.III.4: the golden total (which includes credits) can only be loaded into a partecipazioni/titoli position."},
+    "Att.B.III.entro": {"positions": [], "load_into": null, "note": "NO POSITION. 'Di cui' of Att.B.III (credits due within 12 months). The code cannot move it to current assets: every expected value that uses AC or AF differs when this is non-zero (case a: 30000). Do not enter it anywhere (it is already inside Att.B.III)."},
+    "Att.C.I": {"positions": ["31", "32", "33", "34", "35"], "load_into": "31", "note": "Positions 36, 37, 38 are shown in the form as 'Rimanenze 36..38' but are in NO KPI aggregate (balance check only): never load golden data there."},
+    "Att.C.II.entro": {"positions": ["39", "40", "41", "42", "43", "44", "45"], "load_into": "39", "note": "Position 44 (imposte anticipate 'correnti') is in CURRENT_ASSETS but excluded from the quick-ratio numerator: loading into 44 changes KPI 2."},
+    "Att.C.II.oltre": {"positions": ["39.NCA", "40.NCA", "41.NCA", "42.NCA", "43.NCA", "44.NCA", "45.NCA"], "load_into": "39.NCA", "note": "In TOTAL_ASSETS only: neither current nor fixed in the code (definitions.md puts it in attivo fisso AF)."},
+    "Att.C.III": {"positions": ["46", "47", "48"], "load_into": "47", "note": "C.III.1, 2, 3, 3-bis have no position."},
+    "Att.C.IV": {"positions": ["49", "50"], "load_into": "49", "note": "CASH."},
+    "Att.D": {"positions": ["51"], "load_into": "51", "note": "In TOTAL_ASSETS only; NOT in CURRENT_ASSETS (definitions.md includes it in AC). Cause of the differences on KPI 1, 6, 8, 17."},
+    "Pas.A.I": {"positions": ["52"], "load_into": "52", "note": "Position 53 'Fondo di dotazione' is not an art. 2424 line; leave empty."},
+    "Pas.A.II": {"positions": ["54"], "load_into": "54", "note": ""},
+    "Pas.A.III": {"positions": ["55"], "load_into": "55", "note": ""},
+    "Pas.A.IV": {"positions": ["56"], "load_into": "56", "note": ""},
+    "Pas.A.V": {"positions": ["57"], "load_into": "57", "note": ""},
+    "Pas.A.VI": {"positions": ["58"], "load_into": "58", "note": ""},
+    "Pas.A.VII": {"positions": [], "load_into": null, "note": "NO POSITION (no form field). Position 59 is inside TOTAL_EQUITY but has no label and is not rendered; POSTing pos_59 works only by accident and must not be relied on. Always 0 in the golden cases."},
+    "Pas.A.VIII": {"positions": ["64"], "load_into": "64", "note": "Signed: losses with minus."},
+    "Pas.A.IX": {"positions": ["65"], "load_into": "65", "note": "Signed: loss with minus."},
+    "Pas.A.X": {"positions": ["66"], "load_into": "66", "note": "The code ADDS this position: it must be entered negative (case a: -40000). A positive entry would raise equity."},
+    "Pas.B": {"positions": ["67", "68", "69"], "load_into": "69", "note": "B.3 strumenti finanziari derivati passivi has no position. In TOTAL_LIABILITIES only (not current, not long-term)."},
+    "Pas.C": {"positions": ["100"], "load_into": "100", "note": "TFR. In TOTAL_LIABILITIES; subtracted by the two _excl_tfr KPIs; not in the stable sources of KPI 16."},
+    "Pas.D.entro": {"positions": ["79", "80", "81", "82", "83", "84", "85", "86", "87"], "load_into": "79", "amount_rule": "pos_79 = Pas.D.entro - (part of Pas.D.12 due within 12 months) - (part of Pas.D.13 due within 12 months); pos_85 and pos_86 carry D.12 and D.13", "note": "85 (D.12) and 86 (D.13) are part of this total. D.1, D.2, D.3 due within 12 months have no position (70-72 are always long-term)."},
+    "Pas.D.oltre": {"positions": ["73", "74", "75", "76", "77", "78", "70", "71", "72"], "load_into": "73", "note": "Load into 73 (banche oltre) to be in LONG_TERM_DEBT. 75 and 76 (acconti, fornitori oltre) are NOT in LONG_TERM_DEBT: loading there changes KPI 13 and 16. There is no 'oltre' position for D.12, D.13, D.14."},
+    "Pas.D.12": {"positions": ["85"], "load_into": "85", "note": "'Di cui', already inside Pas.D.entro/Pas.D.oltre: do not double count. Single position, always treated as current. Case b has 40000 of D.12 beyond 12 months: either (i) pos_85=230000 and pos_73=140000 -> KPI 10 matches the golden value but current liabilities are overstated by 40000 (KPI 1, 2, 3, 6, 17 differ, KPI 13/16 differ), or (ii) pos_85=190000 and pos_73=180000 -> liquidity KPIs use the right PC but KPI 10 is understated. null in case d (abbreviated): leave empty, the code then shows 0.00 instead of n.d."},
+    "Pas.D.13": {"positions": ["86"], "load_into": "86", "note": "Same as Pas.D.12. null in case d."},
+    "Pas.E": {"positions": ["88"], "load_into": "88", "note": "In CURRENT_LIABILITIES and TOTAL_LIABILITIES (same as definitions.md)."}
+  },
+  "kpi_number_to_code_key": {
+    "1": "current_ratio", "2": "quick_ratio", "3": "cash_ratio", "4": "debt_to_equity", "5": "debt_ratio", "6": "working_capital",
+    "7": "asset_rigidity_index", "8": "asset_elasticity_index", "9": "fixed_asset_coverage_ratio", "10": "tax_social_debt_on_assets_ratio",
+    "11": "tangible_net_worth", "12": "equity_multiplier", "13": "long_term_debt_to_equity", "14": "intangible_assets_ratio",
+    "15": "financial_assets_ratio", "16": "non_current_assets_coverage", "17": "net_working_capital_ratio",
+    "18": "debt_to_equity_excl_tfr  (golden expected[18] is an AMOUNT D - C.IV: not comparable; the code ratio (B+D+E)/PN equals the golden alternative of 19 '(B + D + E) / PN' if present)",
+    "19": "debt_ratio_excl_tfr  (golden expected[19] is D/PN: not comparable; the code value equals the golden alternative '(B + D + E) / totale attivo')"
+  }
+}
