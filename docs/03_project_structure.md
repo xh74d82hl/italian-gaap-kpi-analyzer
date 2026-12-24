@@ -41,8 +41,14 @@ italian-gaap-kpi-analyzer/
 │   ├── 01_installation.md … 04_contributing.md
 │   └── kpi/                   # Definitions with sources, golden cases, reading notes (Italian)
 ├── demo-screenshots/          # Screenshots used in the READMEs
+├── site/                      # Landing page (Italian), not part of the application
+│   ├── index.html             # The whole page: inline CSS, no JavaScript
+│   ├── README.md              # How to regenerate its screenshots and indicator list
+│   ├── assets/                # Screenshots of the application
+│   └── tools/                 # screenshots.sh, the headless Chromium driver and a demo balance sheet
 ├── .github/workflows/
 │   ├── ci.yml                 # fmt, clippy, tests and a release build
+│   ├── pages.yml              # Publishes site/ to GitHub Pages, only when started by hand
 │   └── release.yml            # Linux and Windows binaries on version tags
 ├── README.md                  # Italian README
 ├── README.en.md               # English README
@@ -57,7 +63,7 @@ italian-gaap-kpi-analyzer/
 *   **`src/app_logic/positions.rs`** is the single source of the aggregates (current assets, fixed assets, equity, current and long-term liabilities and so on). The KPIs and the balance check use the same aggregates, so an amount cannot pass the check and be left out of the KPIs.
 *   **`src/app_logic/calculator.rs`** computes the KPIs. A KPI whose denominator is zero is reported as "n.d.", and a KPI that has no meaning with equity at or below zero as "n.s."; neither is ever shown as 0 or infinity.
 *   **`src/interpretations.rs`** loads the sourced reading notes from `docs/kpi/interpretation.json`, which is compiled into the executable. If the file is malformed or lacks a KPI, its tests fail.
-*   **`src/app_logic/amounts.rs`** defines how an amount is read and shown; the full grammar is in the comment at the top of the file. Italian notation comes first: `1.234,56` and `1.234.567` are accepted, and a single dot followed by exactly three digits is a thousands separator (`1.234` is 1234), which the results page reports in a notice. `1234.56` and `0.500` are still decimals. English notation, exponents, `+`, currency symbols, inner spaces or apostrophes, misplaced dots and amounts of 10^15 or more are rejected, each with its own message.
+*   **`src/app_logic/amounts.rs`** defines how an amount is read and shown; the full grammar is in the comment at the top of the file. Italian notation comes first: `1.234,56` and `1.234.567` are accepted, and a single dot followed by exactly three digits is a thousands separator (`1.234` is 1234), which the results page reports in one line above the results and lists after the summary. `1234.56` is still a decimal. An amount has at most two decimals, so `1,234`, `0.500` and `1234.567` are rejected. English notation, negatives in parentheses, exponents, `+`, currency symbols, letters, inner spaces or apostrophes, misplaced dots and amounts of 10^15 or more are rejected too, each with its own message.
 *   **`src/app_logic/validators.rs`** applies that reading to the form, reports each invalid field and finds form fields that are not balance-sheet positions.
 *   **`docs/kpi/definitions.md`** is the reference for every formula. The code follows it; where the code makes a debatable choice, the "Decisioni" table says so and how to reverse it.
 *   **`tests/golden/cases.json`** holds five invented balance sheets with the expected value of every KPI, worked out without reading the code. `docs/kpi/golden-cases.md` shows the same cases step by step.

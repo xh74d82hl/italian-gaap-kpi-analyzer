@@ -17,7 +17,7 @@ Formula audit and new web layer. Nothing in this section has been released: the 
 - Warnings when an amount is unexpectedly negative and when the sign of the negative reserve for treasury shares has been normalised
 - Results page: the formula applied and the warnings for each KPI
 - Sourced reading notes for each KPI (`docs/kpi/interpretation.md`), shown on the results page under "Come leggerlo"; three KPIs carry a historical CNDCEC 2019 sector reference, the other sixteen carry no threshold. The sources are listed once, at the end of the page
-- Notice on the results page that lists every amount whose single dot was read as a thousands separator, with the text typed and the value used
+- Results page: one line above the results says how many amounts with a single dot were read as thousands, and a list after the summary shows each of them, in the order of the form, with the text typed and the value used
 - "Cambia selezione KPI" on the results page: goes back to the selection with the current KPIs ticked and keeps the amounts typed so far. "Indietro" on the input page does the same, including amounts that are not valid yet
 - Input errors: a summary at the top with a link to each field, a message at each invalid field, and the typed values kept
 - Accessibility: a label for every input, fieldsets that follow art. 2424, page landmarks, a skip link, and states written as text instead of colour alone
@@ -38,8 +38,10 @@ Formula audit and new web layer. Nothing in this section has been released: the 
   - KPI 10 uses tax payables and social-security payables (D.12 + D.13) and is "n.d." when none of those fields is filled in
   - the negative reserve for treasury shares always reduces equity, whatever sign is typed
 - The balance check uses the same totals as the KPIs and shows them; fields that no KPI read were removed from the form
-- **Amounts are read in Italian notation: `1.234` now means 1234.** Version 0.4.0 read it as a decimal (just over one). A single dot followed by exactly three digits is a thousands separator, and the results page reports each amount read this way; `1.234,56` and `1.234.567` are accepted; `1234.56` and `0.500` are still decimals. The full grammar is documented in `src/app_logic/amounts.rs`
-- Text that version 0.4.0 accepted as a number is now rejected with a message that names the problem: exponent notation (`1e5`), `inf` and `nan`, a `+` sign, a missing digit before or after the separator (`.5`, `5.`), and amounts of 10^15 euro or more
+- **Amounts are read in Italian notation: `1.234` now means 1234.** Version 0.4.0 read it as a decimal (just over one). A single dot followed by exactly three digits is a thousands separator, and the results page reports each amount read this way; `1.234,56` and `1.234.567` are accepted; `1234.56` is still a decimal. The full grammar is documented in `src/app_logic/amounts.rs`
+- **An amount has at most two decimals.** `1,234`, `150,000`, `0.500` and `1234.567` are rejected instead of being read as a small number: a balance sheet pasted in English notation used to come out a thousand times too small. The message for `1,234` shows how to write both readings
+- Other text that version 0.4.0 accepted as a number is now rejected with a message that names the problem: exponent notation (`1e5`), `inf` and `nan`, a `+` sign, a missing digit before or after the separator (`.5`, `5.`), and amounts of 10^15 euro or more
+- Negatives written as in printed accounts, `(1.234)` or with a typographic dash, are refused with the way to write them (`-1234,56`)
 - Amounts and ratios are shown in Italian notation: ratios with four decimals (`1,4697`), amounts with two decimals and thousands dots (`4.170.000,00`)
 - An empty field counts as zero in the sums but is no longer stored as a typed zero, so a KPI can tell "not filled in" from "zero" (used by KPI 10)
 - Form fields that are not balance-sheet positions are rejected (status 400) instead of ignored; the same position sent twice is rejected too (400); an invalid value returns the form with status 422; a request body that is too large (413) or not a form (415) and an unknown path (404) show the Italian error page
@@ -51,7 +53,7 @@ Formula audit and new web layer. Nothing in this section has been released: the 
 
 ### Fixed
 
-- Balance check computed and displayed `0 / 0` instead of the real totals
+- Balance check computed and displayed `0 / 0` instead of the real totals. The totals are compared to the cent
 - Total assets left out accrued income/prepayments and receivables due beyond 12 months
 - Results of `inf` or `0` when a denominator was zero
 - Amounts with thousands dots and a decimal comma (`1.234,56`) were refused
@@ -63,7 +65,7 @@ Formula audit and new web layer. Nothing in this section has been released: the 
 ### Removed
 
 - Bootstrap's JavaScript bundle: the pages use only its stylesheet and icons. One small script of the application (`static/js/app.js`) handles select all, print and the focus on the error summary; selecting, entering data and reading results work without JavaScript
-- Unused dependencies: `anyhow`, `thiserror`, `validator`, `tower-http` (`tower` is now a development dependency only)
+- Unused dependencies: `anyhow`, `thiserror`, `validator`, `tower-http`, `num-traits`, `askama_axum` (`tower` is now a development dependency only)
 - The four screenshots of the old interface (`selezione kpi.png`, `selezione kpi_1.png`, `inserimento dati.png`, `risultati.png`)
 - Tracked `.DS_Store` files
 - Python leftovers: `.python-version`, `tests/__init__.py` and the old test suite `tests/test_calculator.py.legacy` (nothing ran them; they remain in the Git history)

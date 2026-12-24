@@ -39,7 +39,7 @@ Si scelgono gli indici, si digitano le voci dello stato patrimoniale e si ottien
 - **Scelte reversibili.** Alcune classificazioni (fondi e TFR considerati interamente oltre 12 mesi, trattamento dei crediti verso soci, numeratore degli indici «debiti e ratei») sono decisioni motivate ma discutibili: sono elencate nella tabella «Decisioni» di [docs/kpi/definitions.md](./docs/kpi/definitions.md), con il modo per tornare indietro.
 - **I binari della versione 0.4.0 contengono le formule vecchie.** Nomi e risultati di diversi indici sono cambiati dopo quella versione (vedi [CHANGELOG.md](./CHANGELOG.md)). Per avere le formule descritte qui occorre compilare dal sorgente.
 - **La pagina di inserimento mostra tutte le voci** dello schema, non solo quelle richieste dagli indici scelti.
-- **Attenzione se incolli importi con il punto: `1.234` qui vale 1234.** Un solo punto seguito da esattamente tre cifre è letto come separatore delle migliaia; la versione 0.4.0 lo leggeva come decimale (poco più di uno). Ogni importo letto così è elencato in un avviso nella pagina dei risultati. Le regole complete sono in [Come si usa](#come-si-usa).
+- **Attenzione se incolli importi con il punto: `1.234` qui vale 1234.** Un solo punto seguito da esattamente tre cifre è letto come separatore delle migliaia; la versione 0.4.0 lo leggeva come decimale (poco più di uno). La pagina dei risultati lo segnala in alto ed elenca, dopo il riepilogo, ogni importo letto così. Il contrario, `1,234`, è ambiguo e viene rifiutato. Le regole complete sono in [Come si usa](#come-si-usa).
 - **Indirizzo fisso.** Il server ascolta sempre su `127.0.0.1:5001`; per cambiarlo occorre ricompilare.
 - **Interfaccia solo in italiano.**
 - **Nessun salvataggio.** I dati non sono conservati tra una sessione e l'altra e non c'è importazione o esportazione di file. Il pulsante «Stampa PDF» apre la stampa del browser.
@@ -56,7 +56,7 @@ Definizioni, formule sui codici di voce e fonti: [docs/kpi/definitions.md](./doc
 
 In più:
 
-- **Controllo di quadratura** (attivo = passivo e patrimonio netto) sugli stessi totali usati dagli indici.
+- **Controllo di quadratura** al centesimo (attivo = passivo e patrimonio netto) sugli stessi totali usati dagli indici.
 - **Stati espliciti:** «n.s.» (non significativo) quando il patrimonio netto è negativo o nullo, «n.d.» (non determinabile) quando il denominatore è nullo. Mai zero o infinito al posto di un valore che non esiste.
 - **Avvisi** sui valori negativi e sul segno della riserva negativa per azioni proprie, che viene normalizzato.
 - **Note di lettura con fonte:** i testi di [docs/kpi/interpretation.md](./docs/kpi/interpretation.md) sono mostrati nella pagina dei risultati, nella sezione «Come leggerlo» di ogni indice. Tre indici riportano un riferimento settoriale storico (CNDCEC 2019); gli altri sedici non hanno alcuna soglia.
@@ -125,8 +125,10 @@ Nella [pagina dei rilasci](https://github.com/xh74d82hl/italian-gaap-kpi-analyze
    Gli importi si scrivono in notazione italiana:
    - `1234,56`, `1.234,56` e `1.234.567` sono letti come ci si aspetta;
    - `1.234` (un solo punto seguito da esattamente tre cifre) vale 1234 ed è segnalato nella pagina dei risultati;
-   - `1234.56` e `0.500` restano decimali: lì il punto non può separare le migliaia;
-   - sono rifiutati la notazione anglosassone (`1,234.56`), più di una virgola, i punti fuori posto (`1.23.456`), la notazione esponenziale (`1e5`), il segno `+`, i simboli di valuta, gli spazi e gli apostrofi dentro il numero, e gli importi da 10<sup>15</sup> euro in su.
+   - `1234.56` resta un decimale: lì il punto non può separare le migliaia;
+   - i decimali sono al massimo due: `1,234`, `150,000`, `0.500` e `1234.567` sono rifiutati, con il modo giusto di scriverli;
+   - un importo negativo si scrive con il segno meno davanti (`-1.234,56`), non tra parentesi;
+   - sono rifiutati anche la notazione anglosassone (`1,234.56`), più di una virgola, i punti fuori posto (`1.23.456`), la notazione esponenziale (`1e5`), il segno `+`, i simboli di valuta, le lettere, gli spazi e gli apostrofi dentro il numero, e gli importi da 10<sup>15</sup> euro in su.
 3. Se un valore non è valido, la pagina torna con un riepilogo degli errori in alto, un messaggio accanto a ogni campo e i valori già digitati.
 4. Leggi i risultati: valore, formula, avvisi e controllo di quadratura.
 5. Per correggere un importo usa «Modifica dati», per calcolare altri indici «Cambia selezione KPI»: in entrambi i casi gli importi restano come li hai scritti. «Nuova analisi» riparte da zero.

@@ -7,8 +7,8 @@
 # balance sheet in demo-balance.json, then stops it.
 #
 # Requirements: cargo, Node 22+, Chromium (set CHROMIUM=/path/to/binary if it
-# is not `chromium-browser`). The app pages load Bootstrap from a CDN, so the
-# machine needs network access.
+# is not `chromium-browser`). No network access is needed once cargo has the
+# dependencies: the app serves its own styles and icons.
 #
 # Usage:
 #   site/tools/screenshots.sh              # build, run, capture
@@ -43,8 +43,8 @@ else
   if [ -z "${KPI_BIN:-}" ]; then
     # Several checkouts can share one CARGO_TARGET_DIR; cargo then judges
     # freshness by file times and may keep a binary built from another
-    # checkout. Touching the entry point makes it rebuild from this one.
-    touch "$repo_dir/src/main.rs"
+    # checkout. Touching both crate roots makes it rebuild from this one.
+    touch "$repo_dir/src/main.rs" "$repo_dir/src/lib.rs"
     (cd "$repo_dir" && cargo build)
     KPI_BIN="${CARGO_TARGET_DIR:-$repo_dir/target}/debug/italian-gaap-kpi-analyzer"
   fi

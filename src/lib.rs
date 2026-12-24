@@ -114,7 +114,7 @@ struct ResultsTemplate {
     has_sector_notes: bool,
 }
 
-/// "hai scritto «1.234», letto come 1.234,00 euro".
+/// "scritto «1.234», letto come 1.234,00 euro".
 struct ThousandsNote {
     pos: String,
     label: String,
@@ -724,18 +724,28 @@ async fn calculate_kpis(form: Result<RawForm, RawFormRejection>) -> Response {
     };
 
     // Amounts typed with a single dot that was read as a thousands separator
-    // (1.234 -> 1234): shown as a notice, because a decimal may have been meant.
+    // (1.234 -> 1234): one line above the results and the full list after the
+    // summary, in the order of the form so that it can be checked against the
+    // balance sheet. A position the form does not list would go last, never lost.
     let position_names = get_position_names();
-    let thousands_notes: Vec<ThousandsNote> =
-        thousands_reading_notes(&form, &positions_to_validate)
-            .into_iter()
-            .map(|(pos, typed, value)| ThousandsNote {
-                label: position_names.get(&pos).cloned().unwrap_or_default(),
-                pos,
-                typed,
-                read: format_amount_it(value),
-            })
-            .collect();
+    let form_index = |pos: &str| {
+        positions::ASSETS_FORM_ORDER
+            .iter()
+            .chain(positions::EQUITY_LIABILITIES_FORM_ORDER)
+            .position(|listed| *listed == pos)
+            .unwrap_or(usize::MAX)
+    };
+    let mut thousands_readings = thousands_reading_notes(&form, &positions_to_validate);
+    thousands_readings.sort_by_key(|(pos, _, _)| form_index(pos));
+    let thousands_notes: Vec<ThousandsNote> = thousands_readings
+        .into_iter()
+        .map(|(pos, typed, value)| ThousandsNote {
+            label: position_names.get(&pos).cloned().unwrap_or_default(),
+            pos,
+            typed,
+            read: format_amount_it(value),
+        })
+        .collect();
 
     let template = ResultsTemplate {
         version: VERSION,

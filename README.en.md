@@ -39,7 +39,7 @@ It is a calculator, not an opinion on the company: it gives no scores and applie
 - **Reversible choices.** Some classifications (provisions and employee severance treated as due entirely after 12 months, the treatment of receivables from shareholders, the numerator of the "payables and accruals" ratios) are reasoned but debatable: they are listed in the "Decisioni" table of [docs/kpi/definitions.md](./docs/kpi/definitions.md), each with the way to reverse it.
 - **The version 0.4.0 binaries contain the old formulas.** The names and results of several ratios changed after that version (see [CHANGELOG.md](./CHANGELOG.md)). To get the formulas described here, build from source.
 - **The input page shows every item** of the format, not only the ones the selected ratios need.
-- **Careful when pasting amounts with a dot: `1.234` means 1234 here.** A single dot followed by exactly three digits is read as a thousands separator; version 0.4.0 read it as a decimal (just over one). Every amount read this way is listed in a notice on the results page. The full rules are in [How to use it](#how-to-use-it).
+- **Careful when pasting amounts with a dot: `1.234` means 1234 here.** A single dot followed by exactly three digits is read as a thousands separator; version 0.4.0 read it as a decimal (just over one). The results page says so at the top and lists, after the summary, every amount read this way. The opposite form, `1,234`, is ambiguous and is rejected. The full rules are in [How to use it](#how-to-use-it).
 - **Fixed address.** The server always listens on `127.0.0.1:5001`; changing it means rebuilding.
 - **The interface is in Italian only.**
 - **Nothing is saved.** Data is not kept between sessions and there is no file import or export. The "Stampa PDF" button opens the browser's print dialog.
@@ -56,7 +56,7 @@ Definitions, formulas on the item codes and sources: [docs/kpi/definitions.md](.
 
 Also:
 
-- **Balance check** (assets = liabilities and equity) on the same totals the ratios use.
+- **Balance check** to the cent (assets = liabilities and equity) on the same totals the ratios use.
 - **Explicit states:** "n.s." (not meaningful) when equity is negative or zero, "n.d." (cannot be determined) when the denominator is zero. Never zero or infinity in place of a value that does not exist.
 - **Warnings** on negative values and on the sign of the negative reserve for treasury shares, which is normalised.
 - **Sourced reading notes:** the texts in [docs/kpi/interpretation.md](./docs/kpi/interpretation.md) are shown on the results page, in the "Come leggerlo" section of each ratio. Three ratios carry a historical sector reference (CNDCEC 2019); the other sixteen have no threshold at all.
@@ -125,8 +125,10 @@ The [Releases page](https://github.com/xh74d82hl/italian-gaap-kpi-analyzer/relea
    Amounts are typed in Italian notation:
    - `1234,56`, `1.234,56` and `1.234.567` are read as an Italian reader expects;
    - `1.234` (a single dot followed by exactly three digits) means 1234 and is reported on the results page;
-   - `1234.56` and `0.500` are still decimals: the dot cannot be a thousands separator there;
-   - rejected: English notation (`1,234.56`), more than one comma, misplaced dots (`1.23.456`), exponent notation (`1e5`), a `+` sign, currency symbols, spaces and apostrophes inside the number, and amounts of 10<sup>15</sup> euro or more.
+   - `1234.56` is still a decimal: the dot cannot be a thousands separator there;
+   - at most two decimals: `1,234`, `150,000`, `0.500` and `1234.567` are rejected, with the right way to write them;
+   - a negative amount takes a minus sign in front (`-1.234,56`), not parentheses;
+   - also rejected: English notation (`1,234.56`), more than one comma, misplaced dots (`1.23.456`), exponent notation (`1e5`), a `+` sign, currency symbols, letters, spaces and apostrophes inside the number, and amounts of 10<sup>15</sup> euro or more.
 3. If a value is not valid, the page comes back with an error summary at the top, a message next to each field and the values you already typed.
 4. Read the results: value, formula, warnings and balance check.
 5. To correct an amount use "Modifica dati", to compute other ratios "Cambia selezione KPI": either way the amounts stay as you typed them. "Nuova analisi" starts from scratch.

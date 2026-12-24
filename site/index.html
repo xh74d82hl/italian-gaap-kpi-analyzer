@@ -164,7 +164,7 @@ footer p { margin-bottom: 0.4rem; }
         <p class="kicker">Rust · Axum · schema dell'art. 2424 c.c.</p>
         <h1>Dal bilancio agli indici, in tre schermate.</h1>
         <p class="lead">Per chi legge bilanci civilistici: analisti, contabili, studenti. Scegli gli indicatori, inserisci le voci dello stato patrimoniale, leggi i risultati. Il calcolo avviene sul tuo computer.</p>
-        <p class="honest">Detto subito: le formule sono oggetto di revisione e lo stile delle pagine arriva da una CDN. I dettagli sono in <a href="#limiti">Cosa non fa</a>.</p>
+        <p class="honest">Detto subito: la versione mostrata qui non è ancora quella che si scarica da GitHub. I dettagli sono in <a href="#avvio">Avvio</a>, i limiti in <a href="#limiti">Cosa non fa</a>.</p>
         <div class="actions">
           <a class="btn primary" href="#avvio">Avvialo in locale</a>
           <a class="btn ghost" href="https://github.com/xh74d82hl/italian-gaap-kpi-analyzer">Codice su GitHub</a>
@@ -172,7 +172,7 @@ footer p { margin-bottom: 0.4rem; }
       </div>
       <figure class="shot">
         <a href="assets/app-0-sintesi.png"><img src="assets/app-0-sintesi.png" width="480" height="340"
-             alt="Particolare della schermata dei risultati: il riquadro con l'esito della quadratura del bilancio di esempio e, sotto, i primi indici con il valore calcolato."></a>
+             alt="Particolare della schermata dei risultati: il riquadro con l'esito della quadratura del bilancio di esempio e, sotto, l'inizio della tabella di riepilogo con i primi indici, il valore e l'esito."></a>
         <figcaption>Particolare di una schermata reale, con i dati di un'azienda inventata. Tocca l'immagine per aprirla a grandezza piena.</figcaption>
       </figure>
     </div>
@@ -197,23 +197,23 @@ footer p { margin-bottom: 0.4rem; }
         <li>
           <div class="text">
             <h3>Inserisci le voci di bilancio</h3>
-            <p>Prima l'attivo, poi il passivo con il patrimonio netto, nell'ordine dello schema civilistico (su uno schermo largo, in due colonne affiancate). Se un importo non è valido, il modulo lo segnala accanto al campo invece di ignorarlo.</p>
+            <p>Prima l'attivo, poi il passivo con il patrimonio netto, nell'ordine dello schema civilistico (su uno schermo largo, in due colonne affiancate). Gli importi si scrivono all'italiana, con al massimo due decimali: 1234,56 oppure 1.234,56. Attenzione al punto da solo: 1.234 vale milleduecentotrentaquattro, e la pagina dei risultati te lo ricorda. Se un importo non è valido, il modulo spiega perché accanto al campo e conserva gli altri.</p>
           </div>
           <figure class="shot">
             <a href="assets/app-2-inserimento.png"><img src="assets/app-2-inserimento.png" width="480" height="600"
-                 alt="Schermata di inserimento dati: l'elenco delle voci dell'attivo, ognuna con il numero di posizione, il campo per l'importo e la descrizione della voce."></a>
-            <figcaption>Inserimento delle voci: gli importi sono quelli dell'azienda di esempio. La schermata continua sotto.</figcaption>
+                 alt="Schermata di inserimento dati: alcune voci dell'attivo, ognuna con la descrizione, il numero di posizione e il campo con l'importo dell'azienda di esempio."></a>
+            <figcaption>Inserimento delle voci, con gli importi dell'azienda di esempio. La schermata comincia prima e continua sotto.</figcaption>
           </figure>
         </li>
         <li>
           <div class="text">
             <h3>Leggi i risultati</h3>
-            <p>Prima di tutto un controllo di quadratura: attività contro passività più patrimonio netto. Poi, per ogni indicatore, il valore calcolato e che cosa misura. Dal browser puoi stampare tutto in PDF.</p>
+            <p>Prima di tutto un controllo di quadratura, al centesimo: totale attivo contro passivo e patrimonio netto. Poi una tabella di riepilogo e, per ogni indicatore, il valore, la formula applicata, che cosa misura e una nota di lettura con le fonti. Quando un indice non si può calcolare o non ha significato, lo dice («n.d.», «n.s.») invece di mostrare un numero. Dal browser puoi stampare tutto in PDF.</p>
           </div>
           <figure class="shot">
             <a href="assets/app-3-risultati.png"><img src="assets/app-3-risultati.png" width="480" height="600"
-                 alt="Schermata dei risultati: l'esito della quadratura del bilancio in alto e, sotto, gli indici con i valori calcolati."></a>
-            <figcaption>Risultati: quadratura in alto, poi gli indicatori. La schermata continua sotto.</figcaption>
+                 alt="Schermata dei risultati: l'esito della quadratura del bilancio in alto e, sotto, la tabella di riepilogo con il nome, il valore e l'esito di ogni indice."></a>
+            <figcaption>Risultati: quadratura in alto, poi il riepilogo degli indicatori. La schermata continua sotto.</figcaption>
           </figure>
         </li>
       </ol>
@@ -228,7 +228,7 @@ footer p { margin-bottom: 0.4rem; }
       <h2 id="t-indicatori">Gli indicatori</h2>
       <!-- kpi:list:start -->
       <p class="intro">19 indicatori in 6 gruppi, calcolati dalle voci dello stato patrimoniale. Nomi e gruppi sono copiati dall'applicazione in esecuzione, insieme alle schermate.</p>
-      <p class="intro caution"><strong>Prima di citarne uno:</strong> le formule sono oggetto di una revisione, definizione per definizione. Prima di usare un indice in una relazione, ricontrolla la formula e rifai il conto.</p>
+      <p class="intro caution"><strong>Prima di citarne uno:</strong> per molti indici esistono più definizioni. Accanto a ogni risultato il programma mostra la formula che ha applicato: controlla che sia quella che ti serve.</p>
       <ul class="groups">
         <li class="group">
           <h3>Indici di Liquidità <span class="count">5</span></h3>
@@ -288,10 +288,11 @@ footer p { margin-bottom: 0.4rem; }
     <div class="wrap">
       <h2 id="t-avvio">Avvio</h2>
       <p class="intro">Il programma è un solo eseguibile: modelli di pagina e foglio di stile sono compilati al suo interno. Una volta avviato, risponde all'indirizzo <code>http://127.0.0.1:5001</code> del tuo computer.</p>
+      <p class="intro caution"><strong>Oggi si scarica ancora la versione precedente:</strong> finché quella mostrata qui non entra nel ramo principale, sia i binari (0.4.0) sia il sorgente clonato hanno formule, nomi e schermate diversi, leggono 1.234 come un decimale e prendono lo stile delle pagine da una CDN. Il numero di versione, per ora, è lo stesso.</p>
       <div class="ways">
         <div class="way">
           <h3>Con i binari già pronti</h3>
-          <p>Per Windows e Linux. Su macOS si parte dal sorgente. Gli archivi portano ancora il vecchio nome del progetto, <code>kpi_cee</code>: è lo stesso programma.</p>
+          <p>Per Windows e Linux. Su macOS si parte dal sorgente. Gli archivi portano ancora il vecchio nome del progetto, <code>kpi_cee</code>.</p>
           <ol>
             <li>Apri la <a href="https://github.com/xh74d82hl/italian-gaap-kpi-analyzer/releases">pagina dei rilasci</a> e scarica <code>kpi_cee-windows.zip</code> oppure <code>kpi_cee-linux.tar.gz</code>.</li>
             <li>Estrai l'archivio e avvia l'eseguibile che contiene.</li>
@@ -318,8 +319,9 @@ footer p { margin-bottom: 0.4rem; }
       <ul class="limits">
         <li><strong>Non legge il conto economico.</strong> Gli indicatori di oggi usano solo lo stato patrimoniale: niente redditività, niente margini.</li>
         <li><strong>Non importa file.</strong> Le voci si inseriscono a mano nel modulo; non c'è caricamento da XBRL, PDF o fogli di calcolo.</li>
-        <li><strong>Non sostituisce il tuo giudizio.</strong> Le formule sono oggetto di revisione: prima di mettere un indice in una relazione, ricontrollalo. Chi ha scritto questa pagina lo farebbe due volte.</li>
-        <li><strong>Non è del tutto scollegato.</strong> Il calcolo avviene nel programma locale, ma le pagine dell'applicazione prendono lo stile Bootstrap da una CDN: senza rete le pagine perdono lo stile.</li>
+        <li><strong>Non ha una modalità per i bilanci abbreviati e micro.</strong> Con quegli schemi alcuni indici risultano approssimati o «n.d.».</li>
+        <li><strong>Non sostituisce il tuo giudizio.</strong> Non dà voti né giudizi sull'impresa: prima di mettere un indice in una relazione, ricontrolla la formula. Chi ha scritto questa pagina lo farebbe due volte.</li>
+        <li><strong>Non salva e non trasmette nulla.</strong> Gli importi restano sul tuo computer: il programma non li scrive su disco e le pagine non caricano nulla da altri siti, quindi funziona anche senza rete. Per conservare un risultato, stampalo.</li>
         <li><strong>Non cambia porta.</strong> Usa sempre la 5001; se è occupata, te lo dice e si ferma.</li>
       </ul>
     </div>

@@ -13,7 +13,12 @@ import { launch } from './cdp.mjs';
 const [baseUrl = 'http://127.0.0.1:5001', outDir = '.'] = process.argv.slice(2);
 const here = dirname(fileURLToPath(import.meta.url));
 const demo = JSON.parse(readFileSync(join(here, 'demo-balance.json'), 'utf8'));
-const values = { ...demo.assets, ...demo.liabilities_equity };
+// Amounts as an Italian user types them: 180000 -> "180.000,00".
+const italian = (amount) =>
+  amount.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?=,))/g, '.');
+const values = Object.fromEntries(
+  Object.entries({ ...demo.assets, ...demo.liabilities_equity }).map(([position, amount]) => [position, italian(amount)]),
+);
 
 const sum = (group) => Object.values(group).reduce((total, amount) => total + amount, 0);
 if (sum(demo.assets) !== sum(demo.liabilities_equity)) {
@@ -56,12 +61,17 @@ try {
     const missing = [];
     for (const [position, amount] of Object.entries(values)) {
       const field = document.querySelector('input[name="pos_' + position + '"]');
-      if (field) field.value = String(amount);
+      if (field) field.value = amount;
       else missing.push(position);
     }
     return missing;
   })()`);
   if (missing.length) throw new Error(`positions not in the form: ${missing.join(', ')}`);
+  // Show amounts, not the introduction: start at the first group that has one.
+  await page.eval(`(() => {
+    const filled = [...document.querySelectorAll('input[name^="pos_"]')].find((field) => field.value);
+    (filled.closest('fieldset') || filled).scrollIntoView({ behavior: 'instant', block: 'start' });
+  })()`);
   await page.shot(join(outDir, 'app-2-inserimento.png'));
 
   // 3. Results.
@@ -86,7 +96,7 @@ try {
   });
 
   if (results !== kpiCount) throw new Error(`${kpiCount} KPI selected but ${results} result cards`);
-  if (!/Equilibrato/.test(balance)) throw new Error(`the demo balance sheet is not reported as balanced: "${balance}"`);
+  if (!/Il bilancio quadra\./.test(balance)) throw new Error(`the demo balance sheet is not reported as balanced: "${balance}"`);
 
   // Indicator list on the landing page, copied from the selection screen.
   const escapeHtml = (text) =>
@@ -101,7 +111,7 @@ try {
   const list = [
     '',
     `      <p class="intro">${kpiCount} indicatori in ${groups.length} gruppi, calcolati dalle voci dello stato patrimoniale. Nomi e gruppi sono copiati dall'applicazione in esecuzione, insieme alle schermate.</p>`,
-    '      <p class="intro caution"><strong>Prima di citarne uno:</strong> le formule sono oggetto di una revisione, definizione per definizione. Prima di usare un indice in una relazione, ricontrolla la formula e rifai il conto.</p>',
+    '      <p class="intro caution"><strong>Prima di citarne uno:</strong> per molti indici esistono più definizioni. Accanto a ogni risultato il programma mostra la formula che ha applicato: controlla che sia quella che ti serve.</p>',
     '      <ul class="groups">',
     ...groups.flatMap((group) => [
       '        <li class="group">',
