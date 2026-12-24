@@ -49,14 +49,12 @@ pub struct BalanceCheck {
 
 /// Verifica che il bilancio sia in equilibrio (Attivo = Passivo + Patrimonio).
 ///
-/// Uses the positions actually shown in the input form (assets 1-51,
-/// liabilities/equity 52-100) so what the user sees is what gets checked.
+/// One source of truth: the totals are exactly the ones the KPIs use
+/// ([`positions::TOTAL_ASSETS`]; signed equity + [`positions::TOTAL_LIABILITIES`]),
+/// so an amount cannot satisfy the check and be ignored by the KPIs.
 pub fn validate_balance_sheet(data: &BTreeMap<String, f64>) -> BalanceCheck {
-    let assets = get_sum(data, positions::ASSETS_FORM_ORDER);
-    // Position 66 (A.X) is subtracted in absolute value, as in the KPIs.
-    let treasury = get_value(data, positions::TREASURY_SHARES_RESERVE);
-    let liabilities_equity =
-        get_sum(data, positions::EQUITY_LIABILITIES_FORM_ORDER) - treasury - treasury.abs();
+    let assets = get_total_assets(data);
+    let liabilities_equity = get_total_equity(data) + get_sum(data, positions::TOTAL_LIABILITIES);
 
     BalanceCheck {
         valid: (assets - liabilities_equity).abs() < 0.01,
@@ -846,6 +844,18 @@ mod tests {
     fn ratios_are_displayed_with_four_decimals_and_amounts_with_two() {
         assert_eq!(format_kpi_value(0.037_649_88, true), "0.0376");
         assert_eq!(format_kpi_value(620_000.0, false), "620000.00");
+    }
+
+    #[test]
+    fn balance_check_ignores_what_the_kpis_ignore() {
+        // Position 36 was a form field ("Rimanenze 36") read by no KPI.
+        let mut data = empty_data();
+        data.insert("36".into(), 100.0);
+        data.insert("52".into(), 100.0);
+
+        let check = validate_balance_sheet(&data);
+        assert!(!check.valid);
+        assert_eq!(check.assets, 0.0);
     }
 
     #[test]

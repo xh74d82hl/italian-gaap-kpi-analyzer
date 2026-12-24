@@ -123,17 +123,18 @@ pub const SOCIAL_SECURITY_PAYABLES: &[&str] = &["86", "86.NCL"];
 /// Trattamento di fine rapporto.
 pub const TFR: &[&str] = &["100"];
 
-/// Asset positions in the order of the input form (art. 2424 layout).
+/// Asset positions in the order of the input form (art. 2424 layout). Same
+/// set as [`TOTAL_ASSETS`]: a field that no KPI reads cannot exist.
 pub const ASSETS_FORM_ORDER: &[&str] = &[
-    "A.RICH", "A.NRICH", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14",
-    "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "B3.1D",
-    "29", "B3.2", "B3.2.NCA", "30", "B3.4", "31", "32", "33", "34", "35", "36", "37", "38", "39",
-    "39.NCA", "40", "40.NCA", "41", "41.NCA", "42", "42.NCA", "C2.5", "C2.5.NCA", "43", "43.NCA",
-    "44", "44.NCA", "45", "45.NCA", "C3.1", "C3.2", "C3.3", "C3.3B", "46", "47", "48", "49", "50",
-    "51", "51.NCA",
+    "A.RICH", "A.NRICH", "1", "2", "3", "4", "5", "6", "7", "11", "12", "13", "14", "15", "26",
+    "27", "28", "B3.1D", "29", "B3.2", "B3.2.NCA", "30", "B3.4", "31", "32", "33", "34", "35",
+    "39", "39.NCA", "40", "40.NCA", "41", "41.NCA", "42", "42.NCA", "C2.5", "C2.5.NCA", "43",
+    "43.NCA", "44", "44.NCA", "45", "45.NCA", "C3.1", "C3.2", "C3.3", "C3.3B", "46", "47", "48",
+    "49", "50", "51", "51.NCA",
 ];
 
-/// Equity and liability positions in the order of the input form.
+/// Equity and liability positions in the order of the input form. Same set
+/// as [`TOTAL_EQUITY`] + [`TOTAL_LIABILITIES`].
 pub const EQUITY_LIABILITIES_FORM_ORDER: &[&str] = &[
     "52", "53", "54", "55", "56", "57", "58", "59", "64", "65", "66", "67", "68", "B.3", "69",
     "100", "70.CL", "70", "71.CL", "71", "72.CL", "72", "73", "74", "75", "76", "77", "78", "79",

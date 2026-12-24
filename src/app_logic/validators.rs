@@ -44,6 +44,23 @@ pub fn validate_financial_data(
     (validated_data, errors)
 }
 
+/// Submitted `pos_*` fields that are not positions of the form (crafted or
+/// stale requests). They must be rejected, not silently summed or dropped.
+pub fn unknown_position_fields(
+    form_data: &BTreeMap<String, String>,
+    known_positions: &BTreeMap<String, String>,
+) -> Vec<String> {
+    form_data
+        .keys()
+        .filter(|field| {
+            field
+                .strip_prefix("pos_")
+                .is_some_and(|position| !known_positions.contains_key(position))
+        })
+        .cloned()
+        .collect()
+}
+
 /// Positions that may legitimately be negative: A.VII (59), utili/perdite a
 /// nuovo (64), risultato d'esercizio (65), riserva negativa azioni proprie (66).
 pub const SIGNED_POSITIONS: &[&str] = &["59", "64", "65", "66"];
@@ -132,6 +149,18 @@ mod tests {
             .collect();
 
         assert_eq!(negative_value_warnings(&data), vec!["31".to_string()]);
+    }
+
+    #[test]
+    fn unknown_position_fields_are_listed() {
+        let known: BTreeMap<String, String> =
+            [("31".to_string(), "Materie prime".to_string())].into();
+        let unknown = unknown_position_fields(
+            &form(&[("pos_31", "1"), ("pos_36", "5"), ("pos_99", "abc")]),
+            &known,
+        );
+
+        assert_eq!(unknown, vec!["pos_36".to_string(), "pos_99".to_string()]);
     }
 
     #[test]

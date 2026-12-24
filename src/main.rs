@@ -18,7 +18,7 @@ use app_logic::{
     kpi_config::get_available_kpis,
     kpi_requirements_logic::get_kpi_requirements,
     positions,
-    validators::validate_financial_data,
+    validators::{unknown_position_fields, validate_financial_data},
 };
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -268,6 +268,15 @@ async fn calculate_kpis(RawForm(body): RawForm) -> Html<String> {
                 positions_to_validate.push(position.to_string());
             }
         }
+    }
+
+    // Fields that are not positions of the form are rejected (finding F5/F17).
+    let unknown_fields = unknown_position_fields(&form, &get_position_names());
+    if !unknown_fields.is_empty() {
+        return render_error(&format!(
+            "Campi non riconosciuti: {}. Torna al modulo e reinserisci i dati.",
+            unknown_fields.join(", ")
+        ));
     }
 
     let (validated_data, errors) = validate_financial_data(&form, &positions_to_validate);

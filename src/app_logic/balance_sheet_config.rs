@@ -180,9 +180,6 @@ pub fn get_position_names() -> BTreeMap<String, String> {
         "7".to_string(),
         "Altre immobilizzazioni immateriali".to_string(),
     );
-    for i in 8..11 {
-        names.insert(i.to_string(), format!("(Placeholder {} - Immateriali)", i));
-    }
     names.insert("11".to_string(), "Terreni e fabbricati".to_string());
     names.insert("12".to_string(), "Impianti e macchinario".to_string());
     names.insert(
@@ -194,9 +191,6 @@ pub fn get_position_names() -> BTreeMap<String, String> {
         "15".to_string(),
         "Immobilizzazioni in corso e acconti (Materiali)".to_string(),
     );
-    for i in 16..26 {
-        names.insert(i.to_string(), format!("(Placeholder {} - Materiali)", i));
-    }
     names.insert(
         "26".to_string(),
         "Partecipazioni in imprese controllate (Immobilizzate)".to_string(),
@@ -214,9 +208,20 @@ pub fn get_position_names() -> BTreeMap<String, String> {
         "Altre partecipazioni (Immobilizzate)".to_string(),
     );
     names.insert("30".to_string(), "Altri titoli immobilizzati".to_string());
-    for i in 31..39 {
-        names.insert(i.to_string(), format!("Rimanenze {}", i));
-    }
+    names.insert(
+        "31".to_string(),
+        "Materie prime, sussidiarie e di consumo".to_string(),
+    );
+    names.insert(
+        "32".to_string(),
+        "Prodotti in corso di lavorazione e semilavorati".to_string(),
+    );
+    names.insert(
+        "33".to_string(),
+        "Lavori in corso su ordinazione".to_string(),
+    );
+    names.insert("34".to_string(), "Prodotti finiti e merci".to_string());
+    names.insert("35".to_string(), "Acconti (Rimanenze)".to_string());
     names.insert(
         "39".to_string(),
         "Crediti verso clienti (entro 12 mesi)".to_string(),
@@ -296,7 +301,10 @@ pub fn get_position_names() -> BTreeMap<String, String> {
         "Ratei e risconti attivi (di cui oltre l'esercizio successivo, facoltativo)".to_string(),
     );
     names.insert("52".to_string(), "Capitale sociale".to_string());
-    names.insert("53".to_string(), "Fondo di dotazione".to_string());
+    names.insert(
+        "53".to_string(),
+        "Fondo di dotazione (enti non societari; non è una voce dell'art. 2424)".to_string(),
+    );
     names.insert(
         "54".to_string(),
         "Riserva da sovrapprezzo delle azioni".to_string(),
@@ -495,4 +503,47 @@ pub fn get_position_names() -> BTreeMap<String, String> {
         "Altri debiti (oltre 12 mesi)".to_string(),
     );
     names
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use super::get_position_names;
+    use crate::app_logic::positions;
+
+    fn set(groups: &[&[&str]]) -> BTreeSet<String> {
+        groups
+            .iter()
+            .flat_map(|group| group.iter().map(|p| (*p).to_string()))
+            .collect()
+    }
+
+    /// Finding F5: every field of the form feeds the KPI totals and the
+    /// balance check, and nothing else does.
+    #[test]
+    fn rendered_positions_are_exactly_the_union_of_the_aggregates() {
+        let labelled: BTreeSet<String> = get_position_names().into_keys().collect();
+        let aggregates = set(&[
+            positions::TOTAL_ASSETS,
+            positions::TOTAL_EQUITY,
+            positions::TOTAL_LIABILITIES,
+        ]);
+        let form = set(&[
+            positions::ASSETS_FORM_ORDER,
+            positions::EQUITY_LIABILITIES_FORM_ORDER,
+        ]);
+
+        assert_eq!(labelled, aggregates);
+        assert_eq!(form, aggregates);
+        assert_eq!(
+            set(&[positions::ASSETS_FORM_ORDER]),
+            set(&[positions::TOTAL_ASSETS])
+        );
+        assert_eq!(
+            positions::ASSETS_FORM_ORDER.len() + positions::EQUITY_LIABILITIES_FORM_ORDER.len(),
+            form.len(),
+            "a position is rendered twice"
+        );
+    }
 }
