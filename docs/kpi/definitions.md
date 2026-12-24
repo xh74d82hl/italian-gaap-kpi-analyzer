@@ -11,14 +11,14 @@ sessione. Va controllata prima di usarla come regola.
 
 | Id | Fonte | Stato |
 |---|---|---|
-| S1 | D.Lgs. 17 giugno 2022, n. 83, GU Serie Generale n. 152 del 1-7-2022, <https://www.gazzettaufficiale.it/eli/id/2022/07/01/22G00090/sg> | **Aperta**: letti titolo, estremi GU ed «Entrata in vigore del provvedimento: 15/07/2022». Articolato non letto. |
-| S2 | CNDCEC, «Crisi d'impresa – Gli indici dell'allerta», 20 ottobre 2019 (ex art. 13, co. 2, CCII), copia su <http://www.fisco7.it/wp-content/uploads/cndcec_DOC_ott_2019.pdf> (50 pagine; riporta al suo interno «bozza del 19 ottobre 2019») | **Aperta**: letti § 3.1 (gerarchia degli indici) e § 3.2 (modalita' di calcolo). La tabella delle soglie settoriali e' un'immagine nel PDF e non e' stata letta dal testo. |
+| S1 | D.Lgs. 17 giugno 2022, n. 83, GU Serie Generale n. 152 del 1-7-2022, <https://www.gazzettaufficiale.it/eli/id/2022/07/01/22G00090/sg> | **Aperta**: sulla pagina GU letti titolo, estremi ed «Entrata in vigore del provvedimento: 15/07/2022». Articolato letto su una copia della stampa «atto completo» di gazzettaufficiale.it, <https://www.cittametropolitana.bo.it/imprese/Engine/RAServeFile.php/f/allegati/D.lgs._17.06.22_n._83.pdf>: art. 2 (nuovo art. 3, co. 4, CCII), art. 6 (sostituzione del Titolo II, art. 25-novies). |
+| S2 | CNDCEC, «Crisi d'impresa – Gli indici dell'allerta», 20 ottobre 2019 (ex art. 13, co. 2, CCII), copia su <http://www.fisco7.it/wp-content/uploads/cndcec_DOC_ott_2019.pdf> (50 pagine; riporta al suo interno «bozza del 19 ottobre 2019») | **Aperta**: letti § 3.1 (gerarchia degli indici) e § 3.2 (modalita' di calcolo). La tabella delle soglie settoriali (pag. 18, immagine) e' stata letta visivamente dalla pagina renderizzata: tutti i valori riportati al KPI 10 sono confermati. |
 | S3 | Codice civile, R.D. 16 marzo 1942, n. 262, artt. 2423-ter, 2424, 2424-bis, 2425, 2435-bis, 2435-ter, 2357-ter, Normattiva <https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art2424> | **Aperta solo la pagina dell'atto** (ultimo aggiornamento 15/12/2026); il testo degli articoli non e' stato estratto. Contenuto degli articoli: `da verificare`. |
 | S4 | OIC 12, 15, 19, 20, 21, 24, 28, 31 (e OIC 25, 18), <https://www.fondazioneoic.eu> | **Non aperta**. Tutti i richiami agli OIC: `da verificare`. |
 | S5 | CNDCEC, documenti sulla relazione sulla gestione ex art. 2428 c.c. (indicatori finanziari, posizione finanziaria netta) | **Non aperta**: `da verificare`. |
 | S6 | Manualistica di analisi di bilancio (riclassificazione finanziaria, quozienti di struttura e di liquidita') | **Non aperta**: nessun titolo citato perche' non verificabile in sessione; le soglie di prassi sono tutte `da verificare`. |
-| S7 | D.Lgs. 12 gennaio 2019, n. 14 (CCII), artt. 3, 13 (testo originario), 25-novies; D.Lgs. 139/2015; D.Lgs. 125/2024 | **Non aperta**: `da verificare`. |
-| S8 | Fonti secondarie viste solo come estratti di ricerca web (non aperte): tesi LUISS e guida scudopmi.com sulle soglie CNDCEC | Estratti coerenti con le soglie riportate al KPI 10 per i settori indicati li'. |
+| S7 | D.Lgs. 12 gennaio 2019, n. 14 (CCII), artt. 3, 13 (testo originario), 25-novies; D.Lgs. 139/2015; D.Lgs. 125/2024 | Artt. 3, co. 4, e 25-novies CCII **letti nel testo introdotto dal D.Lgs. 83/2022** (S1). Modifiche successive a quel testo, D.Lgs. 139/2015 e D.Lgs. 125/2024: non aperti, `da verificare`. |
+| S8 | Fonti secondarie viste solo come estratti di ricerca web (non aperte): tesi LUISS e guida scudopmi.com sulle soglie CNDCEC | Solo riscontro: coerenti con S2. Non usate come fonte. |
 
 ## Schema art. 2424 c.c. e codici usati
 
@@ -81,6 +81,11 @@ Trattamenti comuni a tutti i KPI (richiamati sotto come «trattamenti comuni»):
   `LD`. **Nei casi golden `Att.A` e' sempre 0**, quindi i valori attesi non dipendono da questa scelta.
 - **Azioni proprie**: dal 2016 (D.Lgs. 139/2015, `da verificare`) non sono piu' un'attivita': riducono il PN
   con la riserva negativa A.X. Nessuna rettifica ulteriore: sottrarle di nuovo sarebbe un doppio conteggio.
+- **Patrimonio netto secondo CNDCEC** (S2 § 3.2.1, letto): voce A del passivo, meno i crediti verso soci
+  per versamenti ancora dovuti (voce A dell'attivo), meno i dividendi deliberati non ancora contabilizzati, e
+  senza tenere conto della riserva per operazioni di copertura dei flussi finanziari attesi (A.VII),
+  qualunque sia il suo saldo. E' una definizione prudenziale alternativa a `PN = A.I + … + A.X`; nei casi
+  golden `Att.A` e `A.VII` sono 0, quindi le due coincidono.
 - **Patrimonio netto ≤ 0**: i quozienti con PN al denominatore (KPI 4, 12, 13, 19) non hanno significato;
   mostrare «n.s.» e un avviso, non il numero negativo. Art. 2447/2482-ter c.c. sono il vero tema.
 - **Denominatore zero**: mostrare «n.d.», mai 0, mai infinito.
@@ -228,30 +233,47 @@ Trattamenti comuni a tutti i KPI (richiamati sotto come «trattamenti comuni»):
   (ii) DSCR a sei mesi < 1; (iii) solo se il DSCR non e' disponibile, superamento **congiunto di tutti e
   cinque** gli indici settoriali. Per questo indice il segnale scatta con valori ≥ soglia. Un solo indice
   oltre soglia non e' un segnale di crisi.
-- **Soglie settoriali CNDCEC 2019** (tabella in immagine nel PDF, non letta dal testo; valori a memoria,
-  confermati da estratti di fonti secondarie S8 solo per le righe marcate ✔; le altre `da verificare`):
+- **Soglie settoriali CNDCEC 2019** (S2, tabella «Soglie di allerta» a pag. 18, letta dalla pagina
+  renderizzata; valori in percentuale):
 
 | Settore | Oneri fin./ricavi | PN/debiti totali | Liquidita' a breve | Cash flow/attivo | Prev.+trib./attivo |
 |---|---:|---:|---:|---:|---:|
-| (A) Agricoltura, silvicoltura, pesca ✔ | 2,8% | 9,4% | 92,1% | 0,3% | 5,6% |
-| (B) Estrazione, (C) Manifattura, (D) Produzione energia/gas ✔ | 3,0% | 7,6% | 93,7% | 0,5% | 4,9% |
+| (A) Agricoltura, silvicoltura, pesca | 2,8% | 9,4% | 92,1% | 0,3% | 5,6% |
+| (B) Estrazione, (C) Manifattura, (D) Produzione energia/gas | 3,0% | 7,6% | 93,7% | 0,5% | 4,9% |
 | (E) Acqua, reti fognarie, rifiuti; (D) Trasmissione energia/gas | 2,6% | 6,7% | 84,2% | 1,9% | 6,5% |
-| (F41) Costruzione di edifici (✔ solo 3,8%) | 3,8% | 4,9% | 108,0% | 0,4% | 3,8% |
+| (F41) Costruzione di edifici | 3,8% | 4,9% | 108,0% | 0,4% | 3,8% |
 | (F42) Ingegneria civile, (F43) Costruzioni specializzate | 2,8% | 5,3% | 101,1% | 1,4% | 5,3% |
 | (G45) Autoveicoli, (G46) Ingrosso, (D) Distribuzione energia/gas | 2,1% | 6,3% | 101,4% | 0,6% | 2,9% |
 | (G47) Dettaglio, (I56) Bar e ristoranti | 1,5% | 4,2% | 89,8% | 1,0% | 7,8% |
 | (H) Trasporto e magazzinaggio, (I55) Hotel | 1,5% | 4,1% | 86,0% | 1,4% | 10,2% |
 | (JMN) Servizi alle imprese | 1,8% | 5,2% | 95,4% | 1,7% | 11,9% |
-| (PQRS) Servizi alle persone (✔ solo 14,6%) | 2,7% | 2,3% | 69,8% | 0,5% | 14,6% |
+| (PQRS) Servizi alle persone | 2,7% | 2,3% | 69,8% | 0,5% | 14,6% |
 
 - **Stato giuridico attuale**: gli indici CNDCEC erano previsti dall'art. 13, co. 2, del CCII (D.Lgs.
-  14/2019) nel testo originario. Il D.Lgs. 17 giugno 2022, n. 83 (GU n. 152 del 1-7-2022, **in vigore dal
-  15/07/2022**: S1, letto) ha modificato il codice. Che abbia sostituito il Titolo II (allerta, OCRI, art.
-  13) con la composizione negoziata, eliminando gli indici, e che il decreto ministeriale di approvazione
-  degli indici non sia mai stato emanato: `da verificare` sul testo (a memoria e da estratti S8, coerenti).
-  Oggi i riferimenti normativi sarebbero l'art. 3 CCII (assetti adeguati e segnali) e l'art. 25-novies
-  (segnalazioni di INPS, INAIL, Agenzia delle entrate, Agenzia delle entrate-Riscossione), fondati su
-  **debiti scaduti**, non su un rapporto di bilancio: `da verificare`.
+  14/2019) nel testo originario (cosi' il titolo di S2). Il D.Lgs. 17 giugno 2022, n. 83 (GU n. 152 del
+  1-7-2022, **in vigore dal 15/07/2022**, S1) con l'art. 6 ha **sostituito l'intero Titolo II della Parte
+  prima** del CCII con il nuovo «Titolo II (Composizione negoziata della crisi, piattaforma unica nazionale,
+  concordato semplificato e segnalazioni per la anticipata emersione della crisi)»: l'art. 13 oggi riguarda
+  la piattaforma telematica e il test pratico, non piu' gli indici. Il sistema di allerta con indici di
+  bilancio e OCRI non esiste piu' nel codice. Che il decreto ministeriale di approvazione degli indici non
+  sia mai stato emanato: `da verificare`.
+- **Che cosa prevede oggi il codice** (testo introdotto dal D.Lgs. 83/2022, letto in S1; modifiche
+  successive `da verificare`):
+  - art. 3, co. 4, CCII, segnali per la previsione della crisi: (a) debiti per retribuzioni scaduti da
+    almeno 30 giorni pari a oltre la meta' dell'ammontare complessivo mensile delle retribuzioni; (b) debiti
+    verso fornitori scaduti da almeno 90 giorni di ammontare superiore a quello dei debiti non scaduti;
+    (c) esposizioni verso banche e intermediari scadute da piu' di 60 giorni, o oltre il limite degli
+    affidamenti da almeno 60 giorni, pari ad almeno il 5% del totale delle esposizioni; (d) una o piu' delle
+    esposizioni dell'art. 25-novies, co. 1;
+  - art. 25-novies, co. 1, segnalazioni dei creditori pubblici qualificati: INPS, ritardo di oltre 90 giorni
+    nel versamento di contributi superiori al 30% di quelli dovuti nell'anno precedente e a 15.000 euro
+    (imprese con lavoratori subordinati e parasubordinati) o a 5.000 euro (imprese senza); INAIL, premi
+    scaduti da oltre 90 giorni superiori a 5.000 euro; Agenzia delle entrate, debito IVA scaduto e non versato
+    risultante dalle liquidazioni periodiche superiore a 5.000 euro; Agenzia delle entrate-Riscossione,
+    crediti affidati scaduti da oltre 90 giorni superiori a 100.000 euro (imprese individuali), 200.000 euro
+    (societa' di persone), 500.000 euro (altre societa').
+  Sono tutte soglie su **debiti scaduti**, in euro o in rapporto ad altre grandezze: nessuna e' un rapporto
+  sul totale attivo e nessuna e' calcolabile dallo stato patrimoniale.
 - **Conseguenza per l'app**: l'etichetta «KPI della legge sulla crisi» e' da correggere: e' un indice di
   un documento professionale del 2019 mai divenuto obbligo, non una soglia di legge vigente. D.12 e D.13
   comprendono anche debiti non scaduti, quindi l'indice non misura lo scaduto.
