@@ -5,7 +5,10 @@ use std::collections::BTreeMap;
 pub struct KpiTooltipInfo {
     pub full_explanation: String,
     pub formula_display: String,
-    pub optimal_range_cee: String,
+    /// UNSOURCED rule-of-thumb range, sector-dependent (finding F12). It has no
+    /// EU/"CEE" origin. Must not be rendered as a rule or threshold.
+    pub rule_of_thumb_unsourced: String,
+    /// UNSOURCED interpretation text (finding F12): not to be rendered as it is.
     pub interpretation_notes: String,
     pub required_inputs_display: String,
 }
@@ -38,7 +41,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Il Current Ratio confronta le attività che possono essere convertite in cassa entro un anno con le passività che devono essere pagate entro un anno. È un indicatore chiave della solvibilità a breve termine di un'azienda.".to_string(),
             formula_display: "Attività Correnti / Passività Correnti".to_string(),
-            optimal_range_cee: "1.2 - 2.0 (manifatturiero), 0.8 - 1.5 (servizi). Varia per settore.".to_string(),
+            rule_of_thumb_unsourced: "1.2 - 2.0 (manifatturiero), 0.8 - 1.5 (servizi). Varia per settore.".to_string(),
             interpretation_notes: "Un valore > 1 indica che l'azienda ha più attività correnti che passività correnti. Un valore troppo alto potrebbe indicare un uso inefficiente degli asset.".to_string(),
             required_inputs_display: "Attività Correnti (Rimanenze, Crediti, Titoli, Liquidità), Passività Correnti (Debiti a breve termine)".to_string(),
         },
@@ -53,7 +56,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Simile al Current Ratio, ma il numeratore comprende solo crediti esigibili entro 12 mesi (senza imposte anticipate), attività finanziarie non immobilizzate e disponibilità liquide. Restano fuori le rimanenze, i ratei e risconti attivi e le imposte anticipate, che non si trasformano in incassi. Fornisce una misura più stringente della liquidità.".to_string(),
             formula_display: "(Crediti + Titoli + Liquidità) / Passività Correnti".to_string(),
-            optimal_range_cee: "0.8 - 1.2. Soglia critica < 0.5 indica alto rischio.".to_string(),
+            rule_of_thumb_unsourced: "0.8 - 1.2. Soglia critica < 0.5 indica alto rischio.".to_string(),
             interpretation_notes: "Un valore > 0.5-1.0 è generalmente considerato sano. Indica la capacità di far fronte agli obblighi a breve senza vendere le scorte.".to_string(),
             required_inputs_display: "Crediti, Titoli, Liquidità, Passività Correnti".to_string(),
         },
@@ -68,7 +71,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Il Cash Ratio considera solo il denaro immediatamente disponibile (cassa e depositi bancari) per coprire le passività a breve. È l'indicatore più conservativo di liquidità.".to_string(),
             formula_display: "Disponibilità liquide (C.IV) / Passività correnti".to_string(),
-            optimal_range_cee: "0.2 - 0.5. Valori > 1 potrebbero indicare capitale inutilizzato.".to_string(),
+            rule_of_thumb_unsourced: "0.2 - 0.5. Valori > 1 potrebbero indicare capitale inutilizzato.".to_string(),
             interpretation_notes: "Un valore troppo basso indica rischio di illiquidità. Un valore troppo alto potrebbe indicare inefficiente gestione della cassa.".to_string(),
             required_inputs_display: "Disponibilità Liquide, Depositi Bancari, Passività Correnti".to_string(),
         },
@@ -83,7 +86,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Il Debt to Equity Ratio misura quanto l'azienda si finanzia attraverso il debito rispetto al patrimonio netto. Un valore alto indica maggiore dipendenza dal debito.".to_string(),
             formula_display: "(Fondi + TFR + Debiti + Ratei e risconti passivi) / Patrimonio Netto".to_string(),
-            optimal_range_cee: "< 1.0 (conservativo), < 2.0 (accettabile). Varia per settore.".to_string(),
+            rule_of_thumb_unsourced: "< 1.0 (conservativo), < 2.0 (accettabile). Varia per settore.".to_string(),
             interpretation_notes: "Valore > 2 indica alto rischio finanziario. Valore < 1 indica struttura finanziaria solida.".to_string(),
             required_inputs_display: "Debiti Totali (a breve + a lungo), Patrimonio Netto".to_string(),
         },
@@ -98,7 +101,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Il Debt Ratio indica quale percentuale delle attività totali è finanziata da debiti. Mostra il livello di leva finanziaria dell'azienda.".to_string(),
             formula_display: "Passività (Fondi + TFR + Debiti + Ratei e risconti passivi) / Totale Attivo".to_string(),
-            optimal_range_cee: "< 0.5 (conservativo), < 0.7 (accettabile).".to_string(),
+            rule_of_thumb_unsourced: "< 0.5 (conservativo), < 0.7 (accettabile).".to_string(),
             interpretation_notes: "Valore > 0.7 indica alta leva finanziaria e maggior rischio. Investitori preferiscono valori bassi.".to_string(),
             required_inputs_display: "Debiti Totali, Attività Totali".to_string(),
         },
@@ -113,7 +116,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Il Capitale Circolante Netto rappresenta la liquidità che l'azienda ha a disposizione per finanziare le operazioni quotidiane. È la differenza tra attività a breve e passività a breve.".to_string(),
             formula_display: "Attività Correnti - Passività Correnti".to_string(),
-            optimal_range_cee: "Positivo e stabile. Valore ottimale dipende dal ciclo operativo.".to_string(),
+            rule_of_thumb_unsourced: "Positivo e stabile. Valore ottimale dipende dal ciclo operativo.".to_string(),
             interpretation_notes: "Valore positivo indica liquidità sufficiente. Valore negativo può indicare dipendenza dal credito a breve termine.".to_string(),
             required_inputs_display: "Attività Correnti, Passività Correnti".to_string(),
         },
@@ -129,7 +132,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         tooltip_info: KpiTooltipInfo {
             full_explanation: "L'Indice di Rigidità misura quanto del totale attivo è immobilizzato in attività non correnti (lungo termine). Un valore alto indica minore flessibilità.".to_string(),
             formula_display: "Attività Non Correnti / Attività Totali".to_string(),
-            optimal_range_cee: "0.3 - 0.6 dipende dal settore.".to_string(),
+            rule_of_thumb_unsourced: "0.3 - 0.6 dipende dal settore.".to_string(),
             interpretation_notes: "Valore > 0.7 indica alta rigidità. Settori manifatturieri tendono ad avere valori più alti.".to_string(),
             required_inputs_display: "Attività Non Correnti, Attività Totali".to_string(),
         },
@@ -145,7 +148,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         tooltip_info: KpiTooltipInfo {
             full_explanation: "L'Indice di Elasticità misura quanto del totale attivo è in attività correnti (liquidità a breve). Un valore alto indica maggiore flessibilità.".to_string(),
             formula_display: "Attività Correnti / Attività Totali".to_string(),
-            optimal_range_cee: "0.4 - 0.7 dipende dal settore.".to_string(),
+            rule_of_thumb_unsourced: "0.4 - 0.7 dipende dal settore.".to_string(),
             interpretation_notes: "Valore > 0.8 indica possibile inefficienza nell'uso degli asset. Valore < 0.3 indica alta rigidità.".to_string(),
             required_inputs_display: "Attività Correnti, Attività Totali".to_string(),
         },
@@ -161,7 +164,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         tooltip_info: KpiTooltipInfo {
             full_explanation: "L'Indice di Copertura degli Immobilizzi misura quanto degli immobilizzi è coperto dal patrimonio netto. Un valore < 1 indica dipendenza da debiti per finanziare gli asset fissi.".to_string(),
             formula_display: "Patrimonio Netto / Attività Non Correnti".to_string(),
-            optimal_range_cee: "> 0.5 (solido), > 1.0 (eccellente).".to_string(),
+            rule_of_thumb_unsourced: "> 0.5 (solido), > 1.0 (eccellente).".to_string(),
             interpretation_notes: "Valore < 0.5 indica rischio. Valore > 2.0 può indicare capitale inutilizzato.".to_string(),
             required_inputs_display: "Patrimonio Netto, Attività Non Correnti".to_string(),
         },
@@ -177,7 +180,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Misura quale percentuale del totale attivo è assorbita da debiti verso l'erario e gli enti previdenziali. Un valore elevato può segnalare tensione finanziaria o difficoltà nel far fronte agli obblighi correnti.".to_string(),
             formula_display: "(Debiti Tributari + Debiti Previdenziali) / Attività Totali".to_string(),
-            optimal_range_cee: "Non esiste un range ottimale fisso; monitorare nel tempo e confrontare con le medie settoriali.".to_string(),
+            rule_of_thumb_unsourced: "Non esiste un range ottimale fisso; monitorare nel tempo e confrontare con le medie settoriali.".to_string(),
             interpretation_notes: "Valori in crescita o molto alti richiedono attenzione. Utile per il risk assessment.".to_string(),
             required_inputs_display: "Debiti Tributari (pos. 85), Debiti Previdenziali (pos. 86), Attività Totali".to_string(),
         },
@@ -193,7 +196,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Il Patrimonio Netto Tangibile rappresenta il valore reale del patrimonio netto escludendo le attività immateriali (avviamento, brevetti, etc.).".to_string(),
             formula_display: "Patrimonio Netto - Attività Immateriali".to_string(),
-            optimal_range_cee: "Positivo e stabile.".to_string(),
+            rule_of_thumb_unsourced: "Positivo e stabile.".to_string(),
             interpretation_notes: "Valore negativo indica che le attività immateriali superano il patrimonio netto. Critico per valutazioni M&A.".to_string(),
             required_inputs_display: "Patrimonio Netto, Attività Immateriali".to_string(),
         },
@@ -209,7 +212,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Il Moltiplicatore del Capitale Proprio misura quanta leva finanziaria viene utilizzata. Indica quante attività sono finanziate da ogni euro di patrimonio netto.".to_string(),
             formula_display: "Attività Totali / Patrimonio Netto".to_string(),
-            optimal_range_cee: "1.5 - 3.0 (accettabile).".to_string(),
+            rule_of_thumb_unsourced: "1.5 - 3.0 (accettabile).".to_string(),
             interpretation_notes: "Valore > 4 indica alta leva finanziaria e rischio. Valore = 1 indica nessun debito.".to_string(),
             required_inputs_display: "Attività Totali, Patrimonio Netto".to_string(),
         },
@@ -225,7 +228,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Misura quanto del patrimonio netto è impegnato per coprire debiti a lungo termine. Separato dai debiti a breve per analisi della struttura finanziaria.".to_string(),
             formula_display: "Debiti a Lungo Termine / Patrimonio Netto".to_string(),
-            optimal_range_cee: "< 1.0 (conservativo), < 2.0 (accettabile).".to_string(),
+            rule_of_thumb_unsourced: "< 1.0 (conservativo), < 2.0 (accettabile).".to_string(),
             interpretation_notes: "Valore > 2 indica alta dipendenza da debiti a lungo termine. Importante per valutazione stabilità.".to_string(),
             required_inputs_display: "Debiti a Lungo Termine, Patrimonio Netto".to_string(),
         },
@@ -241,7 +244,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Misura quanto del totale attivo è rappresentato da attività immateriali (avviamento, brevetti, concessioni). Alto in aziende tech/brand-intensive.".to_string(),
             formula_display: "Attività Immateriali / Attività Totali".to_string(),
-            optimal_range_cee: "< 0.2 (manifatturiero), < 0.5 (servizi/tech).".to_string(),
+            rule_of_thumb_unsourced: "< 0.2 (manifatturiero), < 0.5 (servizi/tech).".to_string(),
             interpretation_notes: "Valore > 0.5 indica forte dipendenza da asset intangibili. Rischioso se overvalued.".to_string(),
             required_inputs_display: "Attività Immateriali, Attività Totali".to_string(),
         },
@@ -257,7 +260,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Misura la proporzione del totale attivo investita in attività finanziarie, sia immobilizzate (partecipazioni a lungo termine, titoli) sia correnti (titoli a breve termine).".to_string(),
             formula_display: "(Immobilizzazioni Finanziarie + Attività Finanziarie Correnti) / Attività Totali".to_string(),
-            optimal_range_cee: "Dipende dalla strategia aziendale (holding vs. operativa).".to_string(),
+            rule_of_thumb_unsourced: "Dipende dalla strategia aziendale (holding vs. operativa).".to_string(),
             interpretation_notes: "Un valore elevato può indicare una strategia di investimento o una holding; basso per aziende fortemente operative.".to_string(),
             required_inputs_display: "Immobilizzazioni Finanziarie (26-30), Attività Finanziarie Correnti (46-48), Attività Totali".to_string(),
         },
@@ -273,7 +276,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Misura quanto delle attività non correnti è coperto da fonti stabili (patrimonio + debiti lungo termine). Indica solidità della struttura.".to_string(),
             formula_display: "(Patrimonio Netto + Debiti Lungo Termine) / Attività Non Correnti".to_string(),
-            optimal_range_cee: "> 1.0 (solido), < 1.0 indica rischio.".to_string(),
+            rule_of_thumb_unsourced: "> 1.0 (solido), < 1.0 indica rischio.".to_string(),
             interpretation_notes: "Valore < 1 indica che le attività non correnti non sono pienamente coperte da fonti stabili. Critico per bancabilità.".to_string(),
             required_inputs_display: "Patrimonio Netto, Debiti Lungo Termine, Attività Non Correnti".to_string(),
         },
@@ -289,7 +292,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Misura quanto del totale attivo è investito in capitale circolante netto. Indica efficienza nell'uso dei capitali a breve.".to_string(),
             formula_display: "Capitale Circolante Netto / Attività Totali".to_string(),
-            optimal_range_cee: "0.1 - 0.3 (ottimale). Dipende dal ciclo operativo.".to_string(),
+            rule_of_thumb_unsourced: "0.1 - 0.3 (ottimale). Dipende dal ciclo operativo.".to_string(),
             interpretation_notes: "Valore > 0.4 indica possibile inefficienza. Valore negativo indica dipendenza da fornitori/banche.".to_string(),
             required_inputs_display: "Capitale Circolante Netto, Attività Totali".to_string(),
         },
@@ -305,7 +308,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Il Debt to Equity escludendo il TFR misura l'indebitamento netto reale dell'azienda. TFR è una passività tecnica, non debito verso terzi.".to_string(),
             formula_display: "(Debiti Totali - TFR) / Patrimonio Netto".to_string(),
-            optimal_range_cee: "< 1.0 (conservativo), < 2.0 (accettabile).".to_string(),
+            rule_of_thumb_unsourced: "< 1.0 (conservativo), < 2.0 (accettabile).".to_string(),
             interpretation_notes: "Valore > 2 indica alto rischio finanziario. Escludere TFR dà quadro più realistico della leva finanziaria.".to_string(),
             required_inputs_display: "Debiti Totali, TFR, Patrimonio Netto".to_string(),
         },
@@ -321,7 +324,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Il Debt Ratio escludendo il TFR misura quanto del totale attivo è finanziato da debiti verso terzi (escludendo TFR). Dà quadro più realistico.".to_string(),
             formula_display: "(Debiti Totali - TFR) / Attività Totali".to_string(),
-            optimal_range_cee: "< 0.5 (conservativo), < 0.7 (accettabile).".to_string(),
+            rule_of_thumb_unsourced: "< 0.5 (conservativo), < 0.7 (accettabile).".to_string(),
             interpretation_notes: "Valore > 0.7 indica alta leva finanziaria. Escludere TFR evita sovrastima dell'indebitamento.".to_string(),
             required_inputs_display: "Debiti Totali, TFR, Attività Totali".to_string(),
         },
