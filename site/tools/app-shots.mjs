@@ -82,6 +82,9 @@ try {
   const results = await page.eval(`document.querySelectorAll('.kpi-result-card').length`);
   await page.shot(join(outDir, 'app-3-risultati.png'));
   // Hero image: the balance check and what follows it, up to HERO_MAX_HEIGHT.
+  // The buttons above it are removed: capturing beyond the viewport shifts the page a
+  // little, and their lower edge would end up in the image.
+  await page.eval(`document.querySelector('button[form="edit-data-form"]')?.parentElement.remove()`);
   const area = await page.eval(`(() => {
     const top = document.querySelector('.alert')?.getBoundingClientRect().top;
     const cards = document.querySelectorAll('.kpi-result-card');
