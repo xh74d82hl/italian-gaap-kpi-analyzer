@@ -14,7 +14,7 @@ sessione. Va controllata prima di usarla come regola.
 | S1 | D.Lgs. 17 giugno 2022, n. 83, GU Serie Generale n. 152 del 1-7-2022, <https://www.gazzettaufficiale.it/eli/id/2022/07/01/22G00090/sg> | **Aperta**: sulla pagina GU letti titolo, estremi ed «Entrata in vigore del provvedimento: 15/07/2022». Articolato letto su una copia della stampa «atto completo» di gazzettaufficiale.it, <https://www.cittametropolitana.bo.it/imprese/Engine/RAServeFile.php/f/allegati/D.lgs._17.06.22_n._83.pdf>: art. 2 (nuovo art. 3, co. 4, CCII), art. 6 (sostituzione del Titolo II, art. 25-novies). |
 | S2 | CNDCEC, «Crisi d'impresa – Gli indici dell'allerta», 20 ottobre 2019 (ex art. 13, co. 2, CCII), copia su <http://www.fisco7.it/wp-content/uploads/cndcec_DOC_ott_2019.pdf> (50 pagine; riporta al suo interno «bozza del 19 ottobre 2019») | **Aperta**: letti § 3.1 (gerarchia degli indici) e § 3.2 (modalita' di calcolo). La tabella delle soglie settoriali (pag. 18, immagine) e' stata letta visivamente dalla pagina renderizzata: tutti i valori riportati al KPI 10 sono confermati. |
 | S3 | Codice civile, R.D. 16 marzo 1942, n. 262, Normattiva (testo vigente, atto aggiornato al 15/12/2026), <https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262:2~art2424> (stesso schema di URL con `~art2424bis`, `~art2435bis`, `~art2435ter`) | **Aperta e letta**: art. 2424 (schema completo), art. 2424-bis co. 1–3, art. 2435-bis, art. 2435-ter. **Non letti**: artt. 2423-ter, 2425, 2357-ter, 2447, 2482-ter (`da verificare`). |
-| S4 | OIC 12, 15, 19, 20, 21, 24, 28, 31 (e OIC 25, 18), <https://www.fondazioneoic.eu> | **Non aperta**. Tutti i richiami agli OIC: `da verificare`. |
+| S4 | OIC 15 «Crediti» (testo dicembre 2016, aggiornato con gli emendamenti fino al 18 marzo 2024), par. 21, <https://fondazioneoic.eu/wp-content/uploads/2024/11/2024-03-OIC-15-Crediti.pdf>; altri OIC (12, 19, 20, 21, 24, 25, 28, 31) su <https://www.fondazioneoic.eu> | **OIC 15 par. 21 aperto e letto.** Gli altri OIC **non aperti**: ogni richiamo e' `da verificare`. |
 | S5 | CNDCEC, documenti sulla relazione sulla gestione ex art. 2428 c.c. (indicatori finanziari, posizione finanziaria netta) | **Non aperta**: `da verificare`. |
 | S6 | Manualistica di analisi di bilancio (riclassificazione finanziaria, quozienti di struttura e di liquidita') | **Non aperta**: nessun titolo citato perche' non verificabile in sessione; le soglie di prassi sono tutte `da verificare`. |
 | S7 | D.Lgs. 12 gennaio 2019, n. 14 (CCII), artt. 3, 13 (testo originario), 25-novies; D.Lgs. 139/2015; D.Lgs. 125/2024 | Artt. 3, co. 4, e 25-novies CCII **letti nel testo introdotto dal D.Lgs. 83/2022** (S1). Modifiche successive a quel testo, D.Lgs. 139/2015 e D.Lgs. 125/2024: non aperti, `da verificare`. |
@@ -51,7 +51,7 @@ Patrimonio netto `PN = A.I + … + A.X`. Totale passivo `= PN + B + C + D + E = 
 | Aggregato | Voci | Motivo |
 |---|---|---|
 | Liquidita' immediate `LI` | `C.IV` | solo denaro e depositi; `C.III` non e' garantito liquidabile a vista |
-| Liquidita' differite `LD` | `C.II.entro + C.III + D_att + B.III.entro + A_att (parte richiamata)` | il «di cui entro» di B.III esiste proprio per questo: la classificazione B.III/C.II segue la destinazione, non la scadenza (OIC 15, `da verificare`) |
+| Liquidita' differite `LD` | `C.II.entro + C.III + D_att + B.III.entro + A_att (parte richiamata)` | il «di cui entro» di B.III esiste proprio per questo: OIC 15 par. 21 (letto): la classificazione fra attivo circolante e immobilizzazioni finanziarie «prescinde dal principio dell'esigibilita'» e segue la destinazione; per questo la legge chiede il «di cui entro» in B.III.2 e il «di cui oltre» in C.II |
 | Rimanenze `RIM` | `C.I` | |
 | Attivo corrente `AC` | `LI + LD + RIM` | |
 | Attivo fisso `AF` | `B.I + B.II + (B.III − B.III.entro) + C.II.oltre` (+ parte non richiamata di A) | i crediti oltre 12 mesi di C.II non sono attivo corrente |
@@ -145,8 +145,8 @@ Trattamenti comuni a tutti i KPI (richiamati sotto come «trattamenti comuni»):
 
 ## 3. Indice di Liquidita' «Ciclica» (Cash Ratio)
 
-- **Nome**: «liquidita' ciclica» non e' un termine che io conosca in letteratura (`da verificare`: nessuna
-  fonte trovata). Il cash ratio si chiama «indice di liquidita' immediata» o «di cassa» / «liquidita'
+- **Nome**: «liquidita' ciclica» non e' un termine della letteratura a me nota; una ricerca web del 2026-12-24
+  non ha restituito alcuna fonte che lo usi per un indice di bilancio (assenza di riscontro, non prova). Il cash ratio si chiama «indice di liquidita' immediata» o «di cassa» / «liquidita'
   assoluta». Poiche' il KPI 2 usa gia' «immediata», proposta: KPI 3 = «Indice di Liquidita' di Cassa (Cash
   Ratio)».
 - **Misura**: quota delle passivita' a breve pagabile subito con la sola cassa.
