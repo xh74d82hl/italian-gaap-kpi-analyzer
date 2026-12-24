@@ -15,6 +15,10 @@
     </div>
   {% endif %}
 
+  {% for note in input_notes %}
+    <div class="alert alert-info"><strong>Nota:</strong> {{ note }}</div>
+  {% endfor %}
+
   <div class="row g-3">
     {% for result in results %}
       <div class="col-md-6">

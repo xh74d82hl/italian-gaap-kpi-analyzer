@@ -69,7 +69,6 @@ pub const SIGNED_POSITIONS: &[&str] = &["59", "64", "65", "66"];
 
 /// Positions with a negative amount where art. 2424 c.c. expects a positive
 /// one. Non-blocking: the caller shows them as a warning.
-#[allow(dead_code)] // Not rendered yet: the results page will list them.
 pub fn negative_value_warnings(data: &BTreeMap<String, f64>) -> Vec<String> {
     data.iter()
         .filter(|(position, value)| **value < 0.0 && !SIGNED_POSITIONS.contains(&position.as_str()))

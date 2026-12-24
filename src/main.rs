@@ -14,7 +14,7 @@ use axum::{
 
 use app_logic::{
     balance_sheet_config::get_position_names,
-    calculator::{calculate_selected_kpis, format_kpi_value, validate_balance_sheet},
+    calculator::{calculate_selected_kpis, format_kpi_value, input_notes, validate_balance_sheet},
     kpi_config::get_available_kpis,
     kpi_requirements_logic::get_kpi_requirements,
     positions,
@@ -71,6 +71,8 @@ struct ResultsTemplate {
     balance_check_valid: bool,
     balance_assets: String,
     balance_liabilities_equity: String,
+    /// Notes on how the input was read (sign normalised, negative amounts).
+    input_notes: Vec<String>,
     edit_url: String,
 }
 
@@ -333,6 +335,7 @@ async fn calculate_kpis(RawForm(body): RawForm) -> Html<String> {
         balance_check_valid: balance.valid,
         balance_assets: format!("{:.2}", balance.assets),
         balance_liabilities_equity: format!("{:.2}", balance.liabilities_equity),
+        input_notes: input_notes(&validated_data),
         edit_url: format!("/input?{edit_query}"),
     };
 

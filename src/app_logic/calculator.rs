@@ -89,6 +89,26 @@ pub fn get_total_equity(data: &BTreeMap<String, f64>) -> f64 {
         .sum()
 }
 
+/// Notes for the user about how the input was read (non-blocking). Today: the
+/// sign of A.X was normalised; amounts that should be positive are negative.
+pub fn input_notes(data: &BTreeMap<String, f64>) -> Vec<String> {
+    let mut notes = Vec::new();
+    if get_value(data, positions::TREASURY_SHARES_RESERVE) > 0.0 {
+        notes.push(
+            "La riserva negativa per azioni proprie in portafoglio (pos. 66, voce A.X) è stata inserita con segno positivo: il segno è stato normalizzato e l'importo è stato sottratto dal patrimonio netto, nei KPI e nella quadratura."
+                .to_string(),
+        );
+    }
+    let negatives = super::validators::negative_value_warnings(data);
+    if !negatives.is_empty() {
+        notes.push(format!(
+            "Importi negativi in posizioni che di norma sono positive: {}. Verificare i dati inseriti.",
+            negatives.join(", ")
+        ));
+    }
+    notes
+}
+
 fn get_total_assets(data: &BTreeMap<String, f64>) -> f64 {
     get_sum(data, positions::TOTAL_ASSETS)
 }
@@ -897,6 +917,21 @@ mod tests {
         let check = validate_balance_sheet(&data);
         assert!(!check.valid);
         assert_eq!(check.assets, 0.0);
+    }
+
+    #[test]
+    fn user_is_told_when_the_sign_of_the_treasury_reserve_is_normalised() {
+        let mut data = empty_data();
+        data.insert("66".into(), 40.0);
+        let notes = input_notes(&data);
+        assert_eq!(notes.len(), 1);
+        assert!(notes[0].contains("segno è stato normalizzato"));
+
+        data.insert("66".into(), -40.0);
+        assert!(input_notes(&data).is_empty());
+
+        data.insert("31".into(), -1.0);
+        assert!(input_notes(&data)[0].contains("31"));
     }
 
     #[test]

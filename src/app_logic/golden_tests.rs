@@ -291,8 +291,8 @@ fn quick_ratio_matches_documented_alternative() {
 }
 
 #[test]
-#[ignore = "open golden values: see the reason of each KNOWN_OPEN entry"]
-fn golden_known_open_values() {
+#[ignore = "KPI 2, cases a, b, d: the golden value puts ratei e risconti attivi in the quick-ratio numerator; the code keeps them out by documented decision (F9, fix 11). Expected to fail until the owner changes the decision or the golden value"]
+fn golden_quick_ratio_with_accruals_in_the_numerator_is_an_open_question() {
     let mut failures = Vec::new();
     for case in cases() {
         let actual = computed(&case);
