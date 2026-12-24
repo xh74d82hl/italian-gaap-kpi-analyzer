@@ -16,9 +16,15 @@ pub struct KpiDetails {
     pub description_short: String,
     pub is_ratio: bool,
     pub category_display: String,
-    pub is_crisis_law_kpi: bool,
+    /// True when the KPI is one of the indices of the CNDCEC document of
+    /// 20/10/2019. Historical reference only: see [`CNDCEC_2019_NOTE`].
+    pub cndcec_2019_index: bool,
     pub tooltip_info: KpiTooltipInfo,
 }
+
+/// Text to show next to a KPI flagged `cndcec_2019_index`. Never call it a
+/// legal obligation: the alert system it belonged to was repealed.
+pub const CNDCEC_2019_NOTE: &str = "Indice del documento CNDCEC 20/10/2019 (sistema di allerta abrogato dal D.Lgs. 83/2022): riferimento storico, non obbligo di legge.";
 
 pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
     let mut kpis = BTreeMap::new();
@@ -28,7 +34,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         description_short: "Misura la capacità di coprire le passività a breve termine con le attività correnti.".to_string(),
         is_ratio: true,
         category_display: "Indici di Liquidità".to_string(),
-        is_crisis_law_kpi: false,
+        cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Il Current Ratio confronta le attività che possono essere convertite in cassa entro un anno con le passività che devono essere pagate entro un anno. È un indicatore chiave della solvibilità a breve termine di un'azienda.".to_string(),
             formula_display: "Attività Correnti / Passività Correnti".to_string(),
@@ -43,7 +49,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         description_short: "Misura la capacità di coprire le passività a breve termine con le attività più liquide.".to_string(),
         is_ratio: true,
         category_display: "Indici di Liquidità".to_string(),
-        is_crisis_law_kpi: false,
+        cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Simile al Current Ratio, ma il numeratore comprende solo crediti esigibili entro 12 mesi (senza imposte anticipate), attività finanziarie non immobilizzate e disponibilità liquide. Restano fuori le rimanenze, i ratei e risconti attivi e le imposte anticipate, che non si trasformano in incassi. Fornisce una misura più stringente della liquidità.".to_string(),
             formula_display: "(Crediti + Titoli + Liquidità) / Passività Correnti".to_string(),
@@ -58,7 +64,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         description_short: "Misura la capacità di coprire le passività a breve termine con la liquidità immediata.".to_string(),
         is_ratio: true,
         category_display: "Indici di Liquidità".to_string(),
-        is_crisis_law_kpi: false,
+        cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Il Cash Ratio considera solo il denaro immediatamente disponibile (cassa e depositi bancari) per coprire le passività a breve. È l'indicatore più conservativo di liquidità.".to_string(),
             formula_display: "Disponibilità liquide (C.IV) / Passività correnti".to_string(),
@@ -73,7 +79,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         description_short: "Misura il rapporto tra mezzi di terzi (fondi, TFR, debiti, ratei e risconti passivi) e patrimonio netto.".to_string(),
         is_ratio: true,
         category_display: "Indici di Indebitamento".to_string(),
-        is_crisis_law_kpi: true,
+        cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Il Debt to Equity Ratio misura quanto l'azienda si finanzia attraverso il debito rispetto al patrimonio netto. Un valore alto indica maggiore dipendenza dal debito.".to_string(),
             formula_display: "(Fondi + TFR + Debiti + Ratei e risconti passivi) / Patrimonio Netto".to_string(),
@@ -88,7 +94,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         description_short: "Misura la percentuale di attività finanziate tramite debito.".to_string(),
         is_ratio: true,
         category_display: "Indici di Indebitamento".to_string(),
-        is_crisis_law_kpi: false,
+        cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Il Debt Ratio indica quale percentuale delle attività totali è finanziata da debiti. Mostra il livello di leva finanziaria dell'azienda.".to_string(),
             formula_display: "Passività (Fondi + TFR + Debiti + Ratei e risconti passivi) / Totale Attivo".to_string(),
@@ -103,7 +109,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         description_short: "Misura la differenza tra attività correnti e passività correnti.".to_string(),
         is_ratio: false,
         category_display: "Indici di Liquidità".to_string(),
-        is_crisis_law_kpi: false,
+        cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Il Capitale Circolante Netto rappresenta la liquidità che l'azienda ha a disposizione per finanziare le operazioni quotidiane. È la differenza tra attività a breve e passività a breve.".to_string(),
             formula_display: "Attività Correnti - Passività Correnti".to_string(),
@@ -119,7 +125,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         description_short: "Misura la quota di attività non correnti sul totale attivo.".to_string(),
         is_ratio: true,
         category_display: "Indici di Struttura".to_string(),
-        is_crisis_law_kpi: false,
+        cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "L'Indice di Rigidità misura quanto del totale attivo è immobilizzato in attività non correnti (lungo termine). Un valore alto indica minore flessibilità.".to_string(),
             formula_display: "Attività Non Correnti / Attività Totali".to_string(),
@@ -135,7 +141,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         description_short: "Misura la quota di attività correnti sul totale attivo.".to_string(),
         is_ratio: true,
         category_display: "Indici di Struttura".to_string(),
-        is_crisis_law_kpi: false,
+        cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "L'Indice di Elasticità misura quanto del totale attivo è in attività correnti (liquidità a breve). Un valore alto indica maggiore flessibilità.".to_string(),
             formula_display: "Attività Correnti / Attività Totali".to_string(),
@@ -151,7 +157,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         description_short: "Misura la copertura degli immobilizzi con il patrimonio netto.".to_string(),
         is_ratio: true,
         category_display: "Indici di Copertura".to_string(),
-        is_crisis_law_kpi: false,
+        cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "L'Indice di Copertura degli Immobilizzi misura quanto degli immobilizzi è coperto dal patrimonio netto. Un valore < 1 indica dipendenza da debiti per finanziare gli asset fissi.".to_string(),
             formula_display: "Patrimonio Netto / Attività Non Correnti".to_string(),
@@ -167,7 +173,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         description_short: "Rapporto tra debiti tributari/previdenziali e attività totali.".to_string(),
         is_ratio: true,
         category_display: "Indici di Indebitamento".to_string(),
-        is_crisis_law_kpi: true,
+        cndcec_2019_index: true,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Misura quale percentuale del totale attivo è assorbita da debiti verso l'erario e gli enti previdenziali. Un valore elevato può segnalare tensione finanziaria o difficoltà nel far fronte agli obblighi correnti.".to_string(),
             formula_display: "(Debiti Tributari + Debiti Previdenziali) / Attività Totali".to_string(),
@@ -183,7 +189,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         description_short: "Patrimonio netto meno le attività immateriali.".to_string(),
         is_ratio: false,
         category_display: "Indici di Patrimonio".to_string(),
-        is_crisis_law_kpi: false,
+        cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Il Patrimonio Netto Tangibile rappresenta il valore reale del patrimonio netto escludendo le attività immateriali (avviamento, brevetti, etc.).".to_string(),
             formula_display: "Patrimonio Netto - Attività Immateriali".to_string(),
@@ -199,7 +205,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         description_short: "Rapporto tra attività totali e patrimonio netto.".to_string(),
         is_ratio: true,
         category_display: "Indici di Leva Finanziaria".to_string(),
-        is_crisis_law_kpi: false,
+        cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Il Moltiplicatore del Capitale Proprio misura quanta leva finanziaria viene utilizzata. Indica quante attività sono finanziate da ogni euro di patrimonio netto.".to_string(),
             formula_display: "Attività Totali / Patrimonio Netto".to_string(),
@@ -215,7 +221,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         description_short: "Rapporto tra debiti a lungo termine e patrimonio netto.".to_string(),
         is_ratio: true,
         category_display: "Indici di Indebitamento".to_string(),
-        is_crisis_law_kpi: false,
+        cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Misura quanto del patrimonio netto è impegnato per coprire debiti a lungo termine. Separato dai debiti a breve per analisi della struttura finanziaria.".to_string(),
             formula_display: "Debiti a Lungo Termine / Patrimonio Netto".to_string(),
@@ -231,7 +237,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         description_short: "Quota di attività immateriali sul totale attivo.".to_string(),
         is_ratio: true,
         category_display: "Indici di Struttura".to_string(),
-        is_crisis_law_kpi: false,
+        cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Misura quanto del totale attivo è rappresentato da attività immateriali (avviamento, brevetti, concessioni). Alto in aziende tech/brand-intensive.".to_string(),
             formula_display: "Attività Immateriali / Attività Totali".to_string(),
@@ -247,7 +253,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         description_short: "Quota di attività finanziarie (immobilizzate e correnti) sul totale attivo.".to_string(),
         is_ratio: true,
         category_display: "Indici di Struttura".to_string(),
-        is_crisis_law_kpi: false,
+        cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Misura la proporzione del totale attivo investita in attività finanziarie, sia immobilizzate (partecipazioni a lungo termine, titoli) sia correnti (titoli a breve termine).".to_string(),
             formula_display: "(Immobilizzazioni Finanziarie + Attività Finanziarie Correnti) / Attività Totali".to_string(),
@@ -263,7 +269,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         description_short: "Patrimonio netto e debiti a lungo che coprono le attività non correnti.".to_string(),
         is_ratio: true,
         category_display: "Indici di Copertura".to_string(),
-        is_crisis_law_kpi: false,
+        cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Misura quanto delle attività non correnti è coperto da fonti stabili (patrimonio + debiti lungo termine). Indica solidità della struttura.".to_string(),
             formula_display: "(Patrimonio Netto + Debiti Lungo Termine) / Attività Non Correnti".to_string(),
@@ -279,7 +285,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         description_short: "Quota di capitale circolante netto sul totale attivo.".to_string(),
         is_ratio: true,
         category_display: "Indici di Liquidità".to_string(),
-        is_crisis_law_kpi: false,
+        cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Misura quanto del totale attivo è investito in capitale circolante netto. Indica efficienza nell'uso dei capitali a breve.".to_string(),
             formula_display: "Capitale Circolante Netto / Attività Totali".to_string(),
@@ -295,7 +301,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         description_short: "Rapporto tra debiti totali (escluso TFR) e patrimonio netto.".to_string(),
         is_ratio: true,
         category_display: "Indici di Indebitamento".to_string(),
-        is_crisis_law_kpi: true,
+        cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Il Debt to Equity escludendo il TFR misura l'indebitamento netto reale dell'azienda. TFR è una passività tecnica, non debito verso terzi.".to_string(),
             formula_display: "(Debiti Totali - TFR) / Patrimonio Netto".to_string(),
@@ -311,7 +317,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         description_short: "Percentuale di attività finanziate da debiti (escluso TFR).".to_string(),
         is_ratio: true,
         category_display: "Indici di Indebitamento".to_string(),
-        is_crisis_law_kpi: true,
+        cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Il Debt Ratio escludendo il TFR misura quanto del totale attivo è finanziato da debiti verso terzi (escludendo TFR). Dà quadro più realistico.".to_string(),
             formula_display: "(Debiti Totali - TFR) / Attività Totali".to_string(),
@@ -322,4 +328,22 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
     });
 
     kpis
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_tax_and_social_security_index_is_flagged_cndcec_2019() {
+        let flagged: Vec<String> = get_available_kpis()
+            .into_iter()
+            .filter(|(_, details)| details.cndcec_2019_index)
+            .map(|(key, _)| key)
+            .collect();
+        assert_eq!(flagged, vec!["tax_social_debt_on_assets_ratio".to_string()]);
+        assert!(!CNDCEC_2019_NOTE
+            .to_lowercase()
+            .contains("legge sulla crisi"));
+    }
 }
