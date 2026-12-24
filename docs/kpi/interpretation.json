@@ -91,7 +91,7 @@
       ]
     },
     "fixed_asset_coverage_ratio": {
-      "text_it": "Un valore più alto indica che una parte maggiore dell'attivo fisso è finanziata con capitale proprio; un valore più basso indica che gli immobilizzi sono coperti in misura maggiore da debiti. Da solo non segnala uno squilibrio: va letto con la copertura che comprende anche le passività oltre 12 mesi. Il denominatore è l'attivo fisso (immobilizzazioni nette più crediti oltre 12 mesi). Con patrimonio netto negativo il valore è mostrato con un avviso. La prassi CNDCEC non indica valori generalmente accettati: contano settore e dimensione.",
+      "text_it": "Un valore più alto indica che una parte maggiore dell'attivo fisso è finanziata con capitale proprio; un valore più basso indica che gli immobilizzi sono coperti in misura maggiore da debiti. Da solo non segnala uno squilibrio: va letto con la copertura che comprende anche le passività oltre 12 mesi. Il denominatore è l'attivo fisso (immobilizzazioni nette più crediti oltre 12 mesi). Con patrimonio netto negativo il valore è mostrato con un avviso. Secondo il CNDCEC (2009) non esistono valori generalmente accettati per dire se una società è sottocapitalizzata: contano settore e dimensione.",
       "sector_dependent": true,
       "sector_note_it": "Ragionamento, non dato: le imprese con pochi immobilizzi (servizi, commercio) mostrano valori alti anche con poco patrimonio; quelle ad alta intensità di capitale finanziano normalmente parte degli immobilizzi con debito a lungo termine.",
       "threshold": null,
@@ -148,7 +148,7 @@
       ]
     },
     "intangible_assets_ratio": {
-      "text_it": "Un valore più alto indica che una quota maggiore dell'attivo è fatta di immobilizzazioni immateriali (costi di sviluppo, brevetti, marchi, avviamento); un valore più basso indica un attivo più materiale o finanziario. Non misura il valore degli intangibili dell'impresa: quelli generati internamente in gran parte non sono iscritti in bilancio. Un aumento può derivare da acquisizioni, capitalizzazione di costi o rivalutazioni: verificare in nota integrativa recuperabilità e piani di ammortamento. Non esistono soglie di legge.",
+      "text_it": "Un valore più alto indica che una quota maggiore dell'attivo è fatta di immobilizzazioni immateriali (costi di sviluppo, brevetti, marchi, avviamento); un valore più basso indica un attivo più materiale o finanziario. Non misura il valore degli intangibili dell'impresa: quelli generati internamente spesso non sono iscritti in bilancio. Un aumento può derivare da acquisizioni, capitalizzazione di costi o rivalutazioni: verificare in nota integrativa recuperabilità e piani di ammortamento. Non esistono soglie di legge.",
       "sector_dependent": true,
       "sector_note_it": "Ragionamento, non dato: valori alti sono usuali in software, farmaceutica, marchi e in imprese cresciute per acquisizioni (avviamento); bassi in industria tradizionale, costruzioni e commercio.",
       "threshold": null,
@@ -218,38 +218,27 @@
     "S1": {
       "ref": "CNDCEC, «Crisi d'impresa. Gli indici dell'allerta», ex art. 13, co. 2, Codice della crisi e dell'insolvenza, documento del 20 ottobre 2019 (la copia aperta riporta «Bozza del 19 ottobre 2019»), 43 pagine: § 3.1.3 pag. 11, tabella «Soglie di allerta» pag. 12, § 3.2.3 pag. 14",
       "url": "https://cdn.fallcoweb.it/cespec/20250115/Gli_indici_dell_allerta-CNDCEC.pdf",
-      "consulted": "2026-12-24",
-      "status": "aperta"
+      "consulted": "2026-12-24"
     },
     "S2": {
       "ref": "Codice civile (R.D. 16 marzo 1942, n. 262), art. 2428 «Relazione sulla gestione», co. 2, testo vigente su Normattiva (atto aggiornato al 15/12/2026)",
       "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262:2~art2428",
-      "consulted": "2026-12-24",
-      "status": "aperta"
+      "consulted": "2026-12-24"
     },
     "S3": {
       "ref": "Codice civile (R.D. 16 marzo 1942, n. 262), art. 2086 «Gestione dell'impresa», co. 2, testo vigente su Normattiva",
       "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262:2~art2086",
-      "consulted": "2026-12-24",
-      "status": "aperta"
+      "consulted": "2026-12-24"
     },
     "S4": {
       "ref": "D.Lgs. 17 giugno 2022, n. 83, «Modifiche al codice della crisi d'impresa e dell'insolvenza di cui al decreto legislativo 12 gennaio 2019, n. 14», GU Serie Generale n. 152 del 01-07-2022",
       "url": "https://www.gazzettaufficiale.it/eli/id/2022/07/01/22G00090/sg",
-      "consulted": "2026-12-24",
-      "status": "aperta in parte"
+      "consulted": "2026-12-24"
     },
     "S5": {
       "ref": "CNDCEC, «La relazione sulla gestione dei bilanci d'esercizio alla luce delle novità introdotte dal D.Lgs. 32/2007», Roma, 14 gennaio 2009, 31 pagine: pagg. 18-20 (indicatori di solidita') e 24-25 (indicatori di solvibilita')",
       "url": "https://www.odcec.roma.it/storage/media/attachments/170_Relazione%20Bilancio1.pdf",
-      "consulted": "2026-12-24",
-      "status": "aperta"
-    },
-    "S6": {
-      "ref": "Non aperte in questa sessione: art. 3 CCII (D.Lgs. 14/2019) su Normattiva; principi contabili OIC; statistiche settoriali Banca d'Italia, Cerved, ISTAT; glossario Borsa Italiana; manuali e dispense universitarie di analisi di bilancio",
-      "url": "",
-      "consulted": "2026-12-24",
-      "status": "non aperta"
+      "consulted": "2026-12-24"
     }
   }
 }
