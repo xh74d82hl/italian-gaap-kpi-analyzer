@@ -19,3 +19,7 @@ anyhow = "1.0"
 url = "2"
 num-traits = "0.2"
 askama_axum = "0.4"
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
