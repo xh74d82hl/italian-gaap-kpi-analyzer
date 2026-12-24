@@ -1,6 +1,24 @@
 # Changelog
 
+All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
 ## [Unreleased]
+
+### Added
+
+- Rust unit tests for the KPI formulas, balance-sheet check, input validators and KPI requirements (31 tests, run with `cargo test`)
+- `src/app_logic/positions.rs`: one place for the balance-sheet position codes used by the calculator and the KPI requirements
+- Friendly error page (`templates/error.html`) for invalid or empty KPI selections
+- Continuous integration workflow (`.github/workflows/ci.yml`): `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --all` and `cargo build --release` on every pull request and on pushes to `main` and `xh74d82hl/dev`, with read-only token permissions, dependency caching and one run per branch or pull request
+- `.gitignore` entries for operating-system files, editor files, local environment files and the `_target/` build directory
+
+### Changed
+
+- Release workflow now runs for any `v*.*.*` tag instead of only `v0.4.*`
+- Release title is the tag name (it used to end with "- Rust port"), and a tag containing a hyphen (for example `v0.5.0-rc.1`) is published as a pre-release
+- Release notes now name the Windows executable that is really inside the archive (`italian-gaap-kpi-analyzer.exe`)
+- README, English README and docs: links point to `https://github.com/xh74d82hl/italian-gaap-kpi-analyzer` (the repository was previously named `kpi_cee`), the clone instructions use the new folder name, and the feature list, dependency list and CI section describe what the code does today
+- Removed the unused `tower` and `tower-http` dependencies
 
 ### Fixed
 
@@ -19,9 +37,24 @@
 - Busy port now prints a clear message and exits with status 1 instead of panicking
 - Updated README and docs for the Rust port
 
-### Added
+### Removed
 
-- Rust unit tests for the KPI formulas, balance-sheet check, input validators and KPI requirements
+- Tracked `.DS_Store` files
+- Python leftovers: `.python-version`, `tests/__init__.py` and the historical test suite `tests/test_calculator.py.legacy` (nothing ran them; they remain in the Git history)
+- `templates/partials/_input_field.html`, no longer used by the input form
+
+### Security
+
+- The release job runs only for a tag pushed to the original repository, never in a fork
+- Release build jobs get a read-only token; only the publishing job can write repository contents
+- The tag name reaches the release script through an environment variable instead of being expanded inside the script
+
+### Known issues
+
+- Cargo warns at build time that `anyhow`, `chrono`, `thiserror` and `validator` are declared in `Cargo.toml` but not used
+- The server always listens on `127.0.0.1:5001`; the address cannot be changed without rebuilding
+- The Linux archive ships the executable as `kpi_cee`, the Windows archive as `italian-gaap-kpi-analyzer.exe`
+- The results page shows a short description of each KPI; the interpretation notes stored in the KPI configuration are not displayed yet
 
 ## [0.4.0] - 2026-04-28
 
