@@ -606,3 +606,20 @@ async fn states_are_text_not_colour_alone() {
     assert!(body.contains("<strong>Nota:</strong>"));
     assert!(body.contains("Data di elaborazione:"));
 }
+
+#[tokio::test]
+async fn input_page_tags_the_fields_the_selected_kpis_use() {
+    let (_, _, body) = get("/input?kpis=cash_ratio").await;
+    let label = |pos: &str| {
+        let start = body.find(&format!("for=\"pos-{pos}\"")).unwrap();
+        let end = start + body[start..].find("</label>").unwrap();
+        body[start..end].to_string()
+    };
+
+    // Cash ratio = C.IV (49, 50) / current liabilities: 2 + 13 positions.
+    assert!(label("49").contains("Serve ai KPI scelti"));
+    assert!(label("79").contains("Serve ai KPI scelti"));
+    assert!(!label("1").contains("Serve ai KPI scelti"));
+    assert!(!label("52").contains("Serve ai KPI scelti"));
+    assert_eq!(count(&body, "class=\"required-tag\""), 15);
+}

@@ -753,6 +753,19 @@ fieldset.kpi-category > legend {
 .position-field {
     margin-bottom: 0.75rem;
 }
+/* Text tag on the positions the selected KPIs use: #084298 on #e7f1ff = 8.21:1 */
+.required-tag {
+    display: inline-block;
+    margin-left: 0.25rem;
+    padding: 0 0.4rem;
+    border: 1px solid #084298;
+    border-radius: 0.25rem;
+    background: #e7f1ff;
+    color: #084298;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
 .position-field .form-label {
     margin-bottom: 0.25rem;
     font-size: 0.9rem;

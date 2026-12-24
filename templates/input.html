@@ -8,7 +8,7 @@
     <legend>{{ group.legend }}</legend>
     {% for item in group.items %}
       <div class="position-field">
-        <label class="form-label" for="pos-{{ item.pos }}">{{ item.name }} <span class="visually-hidden">(posizione {{ item.pos }})</span></label>
+        <label class="form-label" for="pos-{{ item.pos }}">{{ item.name }} <span class="visually-hidden">(posizione {{ item.pos }})</span>{% if item.required %} <span class="required-tag">Serve ai KPI scelti</span>{% endif %}</label>
         <div class="input-group">
           <span class="input-group-text" aria-hidden="true">Pos. {{ item.pos }}</span>
           <input type="text" class="form-control{% if !item.error.is_empty() %} is-invalid{% endif %}"
@@ -47,6 +47,7 @@
   <p id="hint-importi" class="app-muted">
     Importi in euro, senza separatore delle migliaia; decimali con la virgola o con il punto (es. 1234,56).
     I campi lasciati vuoti valgono zero. Perdite e riserve negative vanno inserite con il segno meno.
+    Le voci con l'indicazione «Serve ai KPI scelti» entrano nel calcolo dei KPI selezionati; le altre servono solo alla quadratura del bilancio.
   </p>
 
   <form action="/calculate" method="post" id="input-data-form" novalidate>

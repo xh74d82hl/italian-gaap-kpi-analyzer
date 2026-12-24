@@ -73,6 +73,8 @@ struct PositionInput {
     name: String,
     value: String,
     error: String,
+    /// True when one of the selected KPIs uses this position.
+    required: bool,
 }
 
 #[derive(Template)]
@@ -445,6 +447,16 @@ fn build_input_template(
 ) -> InputTemplate {
     let position_names = get_position_names();
 
+    // Positions used by the selected KPIs: tagged in the form. The other
+    // positions stay, because the balance check needs the whole balance sheet.
+    let kpi_requirements = get_kpi_requirements();
+    let required: HashSet<&str> = selected_kpis
+        .iter()
+        .filter_map(|key| kpi_requirements.get(key))
+        .flatten()
+        .map(String::as_str)
+        .collect();
+
     let make_item = |pos: &str| -> Option<PositionInput> {
         let name = position_names.get(pos)?;
         let field_name = format!("pos_{pos}");
@@ -453,6 +465,7 @@ fn build_input_template(
             name: name.clone(),
             value: values.get(&field_name).cloned().unwrap_or_default(),
             error: errors.get(&field_name).cloned().unwrap_or_default(),
+            required: required.contains(pos),
         })
     };
 
