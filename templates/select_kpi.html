@@ -12,7 +12,16 @@
     </div>
   {% endif %}
 
+  {% if !typed_values.is_empty() %}
+    <div class="alert alert-info" id="importi-conservati">
+      <strong>Nota:</strong> gli importi già inseriti sono conservati: li ritrovi nel modulo dopo aver scelto i KPI.
+    </div>
+  {% endif %}
+
   <form action="/input" method="post" id="kpi-form">
+    {% for field in typed_values %}
+      <input type="hidden" name="{{ field.0 }}" value="{{ field.1 }}">
+    {% endfor %}
     <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
       <h2 class="h4 mb-0 me-auto">Seleziona i KPI da calcolare</h2>
       <button type="button" class="btn btn-outline-secondary app-btn" id="select-all">
@@ -36,7 +45,7 @@
                     <div class="form-check kpi-check">
                       <input class="form-check-input" type="checkbox" name="kpi_keys"
                              id="kpi-{{ kpi.key }}" value="{{ kpi.key }}"
-                             aria-describedby="desc-{{ kpi.key }}">
+                             aria-describedby="desc-{{ kpi.key }}"{% if kpi.checked %} checked{% endif %}>
                       <label class="form-check-label" for="kpi-{{ kpi.key }}">
                         <strong>{{ kpi.name }}</strong>
                       </label>
