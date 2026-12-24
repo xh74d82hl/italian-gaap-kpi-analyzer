@@ -81,6 +81,8 @@ struct KpiResultDisplay {
     message: String,
     is_ratio: bool,
     description: String,
+    /// Non-blocking warning shown under a computed value.
+    warning: String,
 }
 
 #[derive(Template)]
@@ -308,6 +310,7 @@ async fn calculate_kpis(RawForm(body): RawForm) -> Html<String> {
             },
             is_ratio: kpi_details.is_ratio,
             description: kpi_details.description_short.clone(),
+            warning: result.details.clone().unwrap_or_default(),
         });
     }
 

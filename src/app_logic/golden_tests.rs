@@ -98,13 +98,10 @@ const KNOWN_OPEN: &[(&str, usize, &str)] = &[
     ("a_ordinario_sano", 19, "F8: golden 19 describes another KPI (D / PN)"),
     ("b_crisi_pn_negativo", 1, "F1/F6: ratei e risconti attivi and B.III credits within 12 months are not current assets"),
     ("b_crisi_pn_negativo", 2, "F9 definitional choice: the quick ratio keeps ratei e risconti attivi out (golden alternative 'senza ratei e risconti attivi' is asserted in quick_ratio_matches_documented_alternative)"),
-    ("b_crisi_pn_negativo", 4, "F4: equity <= 0 must give n.s."),
     ("b_crisi_pn_negativo", 6, "F1/F6: current assets"),
     ("b_crisi_pn_negativo", 7, "F2: receivables beyond 12 months are not fixed assets"),
     ("b_crisi_pn_negativo", 8, "F1/F6: current assets"),
     ("b_crisi_pn_negativo", 9, "F2: fixed-asset aggregate"),
-    ("b_crisi_pn_negativo", 12, "F4: equity <= 0 must give n.s."),
-    ("b_crisi_pn_negativo", 13, "F4: equity <= 0 must give n.s."),
     ("b_crisi_pn_negativo", 16, "F3: stable sources leave out TFR, fondi and part of D oltre"),
     ("b_crisi_pn_negativo", 17, "F1/F6: current assets"),
     ("b_crisi_pn_negativo", 18, "F8: golden 18 describes another KPI (amount D - C.IV)"),
@@ -320,6 +317,27 @@ fn golden_cases_reproduce_expected_values() {
     println!("golden values reproduced: {reproduced} of 95");
     assert!(failures.is_empty(), "{}", failures.join("\n"));
     assert_eq!(reproduced + KNOWN_OPEN.len(), 95);
+}
+
+/// KPI 2 keeps ratei e risconti attivi out of the numerator (documented
+/// choice, finding F9): the code must equal the golden alternative "senza
+/// ratei e risconti attivi (D) al numeratore".
+#[test]
+fn quick_ratio_matches_documented_alternative() {
+    for case in cases() {
+        // Until B.III.entro has a position, case a differs by that amount.
+        let b_iii_entro = case.inputs["Att.B.III.entro"].unwrap_or(0.0);
+        if B_III_ENTRO_POSITION.is_none() && b_iii_entro != 0.0 {
+            continue;
+        }
+        let actual = computed(&case)[&2];
+        assert!(
+            matches(2, case.quick_ratio_without_accruals, actual),
+            "{}: expected {:?}, got {actual:?}",
+            case.id,
+            case.quick_ratio_without_accruals
+        );
+    }
 }
 
 #[test]

@@ -31,12 +31,7 @@ pub fn calculate_selected_kpis(
             "net_working_capital_ratio" => calculate_net_working_capital_ratio(data),
             "debt_to_equity_excl_tfr" => calculate_debt_to_equity_excl_tfr(data),
             "debt_ratio_excl_tfr" => calculate_debt_ratio_excl_tfr(data),
-            _ => KpiResult {
-                value: None,
-                status: "error".to_string(),
-                message: "KPI non definito.".to_string(),
-                details: None,
-            },
+            _ => error("KPI non definito."),
         };
         results.insert(kpi_key.clone(), result);
     }
@@ -84,10 +79,23 @@ fn get_total_assets(data: &BTreeMap<String, f64>) -> f64 {
     get_sum(data, positions::TOTAL_ASSETS)
 }
 
+/// Status of a computed KPI.
+pub const STATUS_OK: &str = "ok";
+/// "n.d.": the value cannot be computed (zero or inconsistent denominator,
+/// missing data).
+pub const STATUS_NOT_AVAILABLE: &str = "not_available";
+/// "n.s.": the arithmetic is possible but the result would mislead (equity
+/// negative or zero).
+pub const STATUS_NOT_MEANINGFUL: &str = "not_meaningful";
+
+const EQUITY_NOT_POSITIVE: &str = "Patrimonio netto negativo o nullo: indice non significativo.";
+const NEGATIVE_EQUITY_WARNING: &str = "Patrimonio netto negativo.";
+const NEGATIVE_DENOMINATOR: &str = "Dati incoerenti (denominatore negativo).";
+
 fn ok(value: f64) -> KpiResult {
     KpiResult {
         value: Some(value),
-        status: "ok".to_string(),
+        status: STATUS_OK.to_string(),
         message: String::new(),
         details: None,
     }
@@ -102,12 +110,53 @@ fn error(message: &str) -> KpiResult {
     }
 }
 
+fn not_available(message: &str) -> KpiResult {
+    KpiResult {
+        value: None,
+        status: STATUS_NOT_AVAILABLE.to_string(),
+        message: message.to_string(),
+        details: None,
+    }
+}
+
+fn not_meaningful(message: &str) -> KpiResult {
+    KpiResult {
+        value: None,
+        status: STATUS_NOT_MEANINGFUL.to_string(),
+        message: message.to_string(),
+        details: None,
+    }
+}
+
+/// Ratio with a denominator that must be positive: zero gives "n.d." with the
+/// given reason, a negative one (input error) gives "n.d." as well. Never 0,
+/// never infinity.
 fn ratio(numerator: f64, denominator: f64, zero_message: &str) -> KpiResult {
     if denominator == 0.0 {
-        error(zero_message)
+        not_available(zero_message)
+    } else if denominator < 0.0 {
+        not_available(NEGATIVE_DENOMINATOR)
     } else {
         ok(numerator / denominator)
     }
+}
+
+/// Ratio on equity: with equity negative or zero the quotient is not shown
+/// ("n.s."), because a negative debt/equity reads as "low debt".
+fn ratio_on_equity(numerator: f64, equity: f64) -> KpiResult {
+    if equity <= 0.0 {
+        not_meaningful(EQUITY_NOT_POSITIVE)
+    } else {
+        ok(numerator / equity)
+    }
+}
+
+/// Adds a non-blocking warning line (`details`) to a computed result.
+fn warn_if(mut result: KpiResult, condition: bool, warning: &str) -> KpiResult {
+    if condition && result.value.is_some() {
+        result.details = Some(warning.to_string());
+    }
+    result
 }
 
 fn calculate_current_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
@@ -140,18 +189,21 @@ fn calculate_cash_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
 }
 
 fn calculate_debt_to_equity(data: &BTreeMap<String, f64>) -> KpiResult {
-    ratio(
+    ratio_on_equity(
         get_sum(data, positions::TOTAL_LIABILITIES),
         get_sum(data, positions::TOTAL_EQUITY),
-        "Divisione per zero (Patrimonio Netto nullo).",
     )
 }
 
 fn calculate_debt_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
-    ratio(
-        get_sum(data, positions::TOTAL_LIABILITIES),
-        get_total_assets(data),
-        "Divisione per zero (Totale Attivo nullo).",
+    warn_if(
+        ratio(
+            get_sum(data, positions::TOTAL_LIABILITIES),
+            get_total_assets(data),
+            "Divisione per zero (Totale Attivo nullo).",
+        ),
+        get_sum(data, positions::TOTAL_EQUITY) < 0.0,
+        NEGATIVE_EQUITY_WARNING,
     )
 }
 
@@ -179,10 +231,14 @@ fn calculate_asset_elasticity_index(data: &BTreeMap<String, f64>) -> KpiResult {
 
 // Fixed Asset Coverage Ratio: Equity / Non-current assets
 fn calculate_fixed_asset_coverage_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
-    ratio(
-        get_sum(data, positions::TOTAL_EQUITY),
-        get_sum(data, positions::NET_FIXED_ASSETS),
-        "Divisione per zero (Immobilizzazioni Nette nulle).",
+    warn_if(
+        ratio(
+            get_sum(data, positions::TOTAL_EQUITY),
+            get_sum(data, positions::NET_FIXED_ASSETS),
+            "Divisione per zero (Immobilizzazioni Nette nulle).",
+        ),
+        get_sum(data, positions::TOTAL_EQUITY) < 0.0,
+        NEGATIVE_EQUITY_WARNING,
     )
 }
 
@@ -205,19 +261,17 @@ fn calculate_tangible_net_worth(data: &BTreeMap<String, f64>) -> KpiResult {
 
 // Equity Multiplier: Total Assets / Equity
 fn calculate_equity_multiplier(data: &BTreeMap<String, f64>) -> KpiResult {
-    ratio(
+    ratio_on_equity(
         get_total_assets(data),
         get_sum(data, positions::TOTAL_EQUITY),
-        "Divisione per zero (Patrimonio Netto nullo).",
     )
 }
 
 // Long-term Debt to Equity: Long-term debt / Equity
 fn calculate_long_term_debt_to_equity(data: &BTreeMap<String, f64>) -> KpiResult {
-    ratio(
+    ratio_on_equity(
         get_sum(data, positions::LONG_TERM_DEBT),
         get_sum(data, positions::TOTAL_EQUITY),
-        "Divisione per zero (Patrimonio Netto nullo).",
     )
 }
 
@@ -247,10 +301,14 @@ fn calculate_non_current_assets_coverage(data: &BTreeMap<String, f64>) -> KpiRes
     let stable_sources =
         get_sum(data, positions::TOTAL_EQUITY) + get_sum(data, positions::LONG_TERM_DEBT);
 
-    ratio(
-        stable_sources,
-        get_sum(data, positions::NET_FIXED_ASSETS),
-        "Divisione per zero (Immobilizzazioni Nette nulle).",
+    warn_if(
+        ratio(
+            stable_sources,
+            get_sum(data, positions::NET_FIXED_ASSETS),
+            "Divisione per zero (Immobilizzazioni Nette nulle).",
+        ),
+        get_sum(data, positions::TOTAL_EQUITY) < 0.0,
+        NEGATIVE_EQUITY_WARNING,
     )
 }
 
@@ -271,11 +329,7 @@ fn calculate_debt_to_equity_excl_tfr(data: &BTreeMap<String, f64>) -> KpiResult 
     let total_liabilities =
         get_sum(data, positions::TOTAL_LIABILITIES) - get_sum(data, positions::TFR);
 
-    ratio(
-        total_liabilities,
-        get_sum(data, positions::TOTAL_EQUITY),
-        "Divisione per zero (Patrimonio Netto nullo).",
-    )
+    ratio_on_equity(total_liabilities, get_sum(data, positions::TOTAL_EQUITY))
 }
 
 // Debt Ratio Excluding TFR: (Total Liabilities - TFR) / Total Assets
@@ -412,7 +466,57 @@ mod tests {
 
         let result = calculate("fixed_asset_coverage_ratio", &data);
         assert_eq!(result.value, None);
-        assert_eq!(result.status, "error");
+        assert_eq!(result.status, STATUS_NOT_AVAILABLE);
+    }
+
+    #[test]
+    fn negative_or_zero_equity_is_not_meaningful() {
+        for equity in [-100.0, 0.0] {
+            let mut data = empty_data();
+            data.insert("31".into(), 400.0);
+            data.insert("73".into(), 500.0);
+            data.insert("52".into(), equity);
+            for key in [
+                "debt_to_equity",
+                "equity_multiplier",
+                "long_term_debt_to_equity",
+                "debt_to_equity_excl_tfr",
+            ] {
+                let result = calculate(key, &data);
+                assert_eq!(result.value, None, "{key}");
+                assert_eq!(result.status, STATUS_NOT_MEANINGFUL, "{key}");
+            }
+        }
+    }
+
+    #[test]
+    fn negative_equity_adds_a_warning_where_the_value_is_still_shown() {
+        let mut data = empty_data();
+        data.insert("11".into(), 400.0);
+        data.insert("73".into(), 500.0);
+        data.insert("52".into(), -100.0);
+        for key in [
+            "debt_ratio",
+            "fixed_asset_coverage_ratio",
+            "non_current_assets_coverage",
+        ] {
+            let result = calculate(key, &data);
+            assert!(result.value.is_some(), "{key}");
+            assert_eq!(
+                result.details.as_deref(),
+                Some("Patrimonio netto negativo.")
+            );
+        }
+    }
+
+    #[test]
+    fn negative_denominator_is_not_available() {
+        let mut data = empty_data();
+        data.insert("31".into(), 100.0);
+        data.insert("79".into(), -50.0);
+        let result = calculate("current_ratio", &data);
+        assert_eq!(result.value, None);
+        assert_eq!(result.status, STATUS_NOT_AVAILABLE);
     }
 
     #[test]

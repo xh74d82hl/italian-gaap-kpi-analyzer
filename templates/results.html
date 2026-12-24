@@ -28,6 +28,15 @@
               {% if result.is_ratio %}
                 <small class="text-muted">Rapporto</small>
               {% endif %}
+              {% if !result.warning.is_empty() %}
+                <p class="text-warning mb-0">Attenzione: {{ result.warning }}</p>
+              {% endif %}
+            {% else if result.status == "not_meaningful" %}
+              <h3 class="kpi-value text-muted"><abbr title="non significativo">n.s.</abbr></h3>
+              <p class="text-muted mb-0">{{ result.message }}</p>
+            {% else if result.status == "not_available" %}
+              <h3 class="kpi-value text-muted"><abbr title="non determinabile">n.d.</abbr></h3>
+              <p class="text-muted mb-0">{{ result.message }}</p>
             {% else %}
               <h3 class="kpi-value text-danger">Errore</h3>
               <p class="text-danger mb-0">{{ result.message }}</p>
