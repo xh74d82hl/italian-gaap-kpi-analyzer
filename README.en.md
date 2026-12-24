@@ -140,6 +140,7 @@ The suite includes:
 
 - unit tests on the formulas, the balance check, the validators and the items each ratio requires;
 - "golden" tests: the five balance sheets of [docs/kpi/golden-cases.md](./docs/kpi/golden-cases.md), worked out without reading the code, compared with the program's results (`tests/golden/cases.json`);
+- property tests: accounting identities and invariants checked on generated balance sheets (`src/app_logic/property_tests.rs`);
 - HTTP flow tests run in memory, without opening a port (`tests/http_flow.rs`): pages, status codes, error messages, typed values kept, no third-party requests.
 
 Two tests are ignored on purpose and document open questions: the quick-ratio numerator and the input page showing every item.

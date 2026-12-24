@@ -18,6 +18,7 @@ italian-gaap-kpi-analyzer/
 │       ├── calculator.rs      # KPI formulas, balance check, value formatting, notes
 │       ├── validators.rs      # Form values and KPI selection validation
 │       ├── golden_tests.rs    # Tests against tests/golden/cases.json
+│       ├── property_tests.rs  # Identities and invariants on generated balance sheets
 │       ├── constants.rs       # Shared application state
 │       └── mappings_config.rs # Placeholder, no code yet
 ├── templates/                 # Askama templates, compiled into the executable

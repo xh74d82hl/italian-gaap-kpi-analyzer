@@ -140,6 +140,7 @@ La suite comprende:
 
 - test unitari sulle formule, sulla quadratura, sui validatori e sulle voci richieste da ciascun indice;
 - test «golden»: i cinque bilanci di [docs/kpi/golden-cases.md](./docs/kpi/golden-cases.md), calcolati senza leggere il codice, confrontati con i risultati del programma (`tests/golden/cases.json`);
+- test di proprietà: identità e invarianti contabili verificati su bilanci generati (`src/app_logic/property_tests.rs`);
 - test del flusso HTTP eseguiti in memoria, senza aprire porte (`tests/http_flow.rs`): pagine, codici di stato, messaggi di errore, conservazione dei valori digitati, assenza di richieste a terze parti.
 
 Due test sono ignorati di proposito e documentano questioni aperte: il numeratore del quick ratio e la pagina di inserimento che mostra tutte le voci.
