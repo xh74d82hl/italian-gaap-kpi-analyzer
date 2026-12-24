@@ -51,13 +51,15 @@ pub struct BalanceCheck {
 ///
 /// One source of truth: the totals are exactly the ones the KPIs use
 /// ([`positions::TOTAL_ASSETS`]; signed equity + [`positions::TOTAL_LIABILITIES`]),
-/// so an amount cannot satisfy the check and be ignored by the KPIs.
+/// so an amount cannot satisfy the check and be ignored by the KPIs. The two
+/// totals balance when they are equal to the cent: one cent apart is a
+/// difference, and the noise of `f64` sums, far below a cent, is not.
 pub fn validate_balance_sheet(data: &BTreeMap<String, f64>) -> BalanceCheck {
     let assets = get_total_assets(data);
     let liabilities_equity = get_total_equity(data) + get_sum(data, positions::TOTAL_LIABILITIES);
 
     BalanceCheck {
-        valid: (assets - liabilities_equity).abs() < 0.01,
+        valid: ((assets - liabilities_equity) * 100.0).round() == 0.0,
         assets,
         liabilities_equity,
     }
@@ -908,6 +910,34 @@ mod tests {
         assert_eq!(format_kpi_value(2.5, true), "2,5000");
         assert_eq!(format_kpi_value(620_000.0, false), "620.000,00");
         assert_eq!(format_kpi_value(-355_000.0, false), "-355.000,00");
+    }
+
+    #[test]
+    fn balance_check_compares_cents() {
+        for (assets, sources, valid) in [
+            (100.02, 100.01, false),
+            (100.01, 100.0, false),
+            (100.0, 100.01, false),
+            (100.01, 100.01, true),
+            (4_170_000.01, 4_170_000.02, false),
+        ] {
+            let data = BTreeMap::from([("49".to_string(), assets), ("79".to_string(), sources)]);
+            assert_eq!(
+                validate_balance_sheet(&data).valid,
+                valid,
+                "{assets} / {sources}"
+            );
+        }
+
+        // Binary noise of the sum is not a difference: 0.1 + 0.2 != 0.3.
+        let data = BTreeMap::from([
+            ("49".to_string(), 0.1),
+            ("50".to_string(), 0.2),
+            ("79".to_string(), 0.3),
+        ]);
+        let check = validate_balance_sheet(&data);
+        assert_ne!(check.assets, check.liabilities_equity);
+        assert!(check.valid);
     }
 
     #[test]

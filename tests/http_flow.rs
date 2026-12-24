@@ -1117,6 +1117,19 @@ async fn one_product_name_and_sentence_case_everywhere() {
     assert!(results.contains(">Nuova analisi</a>"));
 }
 
+// L6: one cent apart is not "quadra", whatever the binary representation.
+#[tokio::test]
+async fn totals_one_cent_apart_do_not_balance() {
+    for (assets, sources) in [("100,02", "100,01"), ("100,01", "100,00")] {
+        let fields = pairs(&[("pos_49", assets), ("pos_79", sources)]);
+        let (status, _, body) =
+            post_form("/calculate", calculate_body(&["cash_ratio"], &fields)).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(body.contains("il bilancio non quadra (differenza: 0,01)"));
+        assert!(!body.contains("Il bilancio quadra."), "{assets} {sources}");
+    }
+}
+
 // ------------------------------------------- italian notation (W2, W5)
 
 fn dot_request(typed: &str) -> String {
