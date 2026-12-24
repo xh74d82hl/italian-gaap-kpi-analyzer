@@ -91,6 +91,17 @@ struct ResultsTemplate {
     edit_url: String,
     /// Date of the calculation (dd/mm/yyyy), for the printed report.
     date: String,
+    /// Sources cited by the KPIs shown, listed once at the end of the page.
+    source_list: Vec<SourceDisplay>,
+    /// True when at least one card shows a sector note.
+    has_sector_notes: bool,
+}
+
+struct SourceDisplay {
+    id: String,
+    reference: String,
+    /// Date the source was consulted (dd/mm/yyyy).
+    consulted: String,
 }
 
 struct KpiResultDisplay {
@@ -111,7 +122,7 @@ struct KpiResultDisplay {
     /// Kind of historical reference ("prassi professionale"); empty = none.
     threshold_nature: String,
     threshold_text: String,
-    /// Plain-text references of the sources (no URLs in the page).
+    /// Ids of the sources: markers linked to the list at the end of the page.
     sources: Vec<String>,
     /// Non-blocking warning shown under a computed value.
     warning: String,
@@ -140,15 +151,6 @@ pub fn build_router() -> Router {
                 asset(
                     "text/css; charset=utf-8",
                     include_bytes!("../static/vendor/bootstrap-5.3.3/bootstrap.min.css"),
-                )
-            }),
-        )
-        .route(
-            "/static/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js",
-            get(|| async {
-                asset(
-                    "text/javascript; charset=utf-8",
-                    include_bytes!("../static/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js"),
                 )
             }),
         )
@@ -402,12 +404,12 @@ async fn calculate_kpis(RawForm(body): RawForm) -> Response {
         display_results.push(KpiResultDisplay {
             reading: reading.map_or_else(String::new, |(_, entry)| entry.text_it.clone()),
             sector_note: reading
-                .filter(|(_, entry)| entry.sector_dependent)
-                .and_then(|(_, entry)| entry.sector_note_it.clone())
-                .unwrap_or_default(),
+                .and_then(|(_, entry)| entry.sector_note_for_display())
+                .unwrap_or_default()
+                .to_string(),
             threshold_nature: threshold.map_or_else(String::new, |t| t.nature.clone()),
             threshold_text: threshold.map_or_else(String::new, |t| t.text_it.clone()),
-            sources: reading.map_or_else(Vec::new, |(all, _)| all.source_references(key)),
+            sources: reading.map_or_else(Vec::new, |(all, _)| all.source_ids(key)),
             name: kpi_details.name_display.clone(),
             value: value_str,
             status: result.status.clone(),
@@ -432,6 +434,28 @@ async fn calculate_kpis(RawForm(body): RawForm) -> Response {
         .append_pair("kpis", &selected_kpis.join(","))
         .finish();
 
+    // Only the sources cited by the KPIs on this page, in id order.
+    let cited: HashSet<&str> = display_results
+        .iter()
+        .flat_map(|result| result.sources.iter().map(String::as_str))
+        .collect();
+    let source_list: Vec<SourceDisplay> = interpretations::interpretations()
+        .map(|all| {
+            all.sources
+                .iter()
+                .filter(|(id, _)| cited.contains(id.as_str()))
+                .map(|(id, source)| SourceDisplay {
+                    id: id.clone(),
+                    reference: source.reference.clone(),
+                    consulted: italian_date(&source.consulted),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let has_sector_notes = display_results
+        .iter()
+        .any(|result| !result.sector_note.is_empty());
+
     let template = ResultsTemplate {
         version: VERSION,
         results: display_results,
@@ -441,9 +465,20 @@ async fn calculate_kpis(RawForm(body): RawForm) -> Response {
         input_notes: input_notes(&validated_data),
         edit_url: format!("/input?{edit_query}"),
         date: chrono::Local::now().format("%d/%m/%Y").to_string(),
+        source_list,
+        has_sector_notes,
     };
 
     Html(template.render().unwrap()).into_response()
+}
+
+/// "2026-12-24" -> "24/12/2026"; anything else is shown as it is.
+fn italian_date(iso: &str) -> String {
+    let parts: Vec<&str> = iso.split('-').collect();
+    match parts.as_slice() {
+        [year, month, day] if year.len() == 4 => format!("{day}/{month}/{year}"),
+        _ => iso.to_string(),
+    }
 }
 
 fn parse_selected_kpis(raw: Option<&String>) -> Vec<String> {

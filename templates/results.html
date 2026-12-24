@@ -60,6 +60,10 @@
 
   <section aria-labelledby="titolo-dettaglio">
     <h2 class="h4" id="titolo-dettaglio">Dettaglio</h2>
+    <p class="app-muted small">
+      I testi «Come leggerlo» sono un aiuto alla lettura, non un giudizio sull'impresa.
+      {% if has_sector_notes %}Le note sul settore sono ragionamento dell'autore, non dati: i valori di riferimento vanno cercati nei bilanci di imprese comparabili.{% endif %}
+    </p>
     <div class="row g-3">
       {% for result in results %}
         <div class="col-md-6">
@@ -115,7 +119,7 @@
                   {% endif %}
                   {% if !result.sources.is_empty() %}
                     <p class="kpi-sources mb-0"><strong>Fonti:</strong>
-                      {% for source in result.sources %}{{ source }}{% if !loop.last %}; {% else %}.{% endif %}{% endfor %}
+                      {% for source in result.sources %}<a href="#fonte-{{ source }}">[{{ source }}]</a>{% if !loop.last %}, {% endif %}{% endfor %}
                     </p>
                   {% endif %}
                 </div>
@@ -125,11 +129,21 @@
         </div>
       {% endfor %}
     </div>
-    <p class="app-muted small mt-3 mb-0">
-      I testi «Come leggerlo» sono un aiuto alla lettura, non un giudizio sull'impresa.
-      I riferimenti completi delle fonti, con i collegamenti, sono nel file docs/kpi/interpretation.md del progetto.
-    </p>
   </section>
+
+  {% if !source_list.is_empty() %}
+    <section aria-labelledby="titolo-fonti" class="kpi-source-list mt-4">
+      <h2 class="h4" id="titolo-fonti">Fonti dei testi interpretativi</h2>
+      <ul class="list-unstyled">
+        {% for source in source_list %}
+          <li id="fonte-{{ source.id }}" tabindex="-1"><strong>[{{ source.id }}]</strong> {{ source.reference }} (consultata il {{ source.consulted }})</li>
+        {% endfor %}
+      </ul>
+      <p class="app-muted small mb-0">
+        I riferimenti completi delle fonti, con i collegamenti, sono nel file docs/kpi/interpretation.md del progetto.
+      </p>
+    </section>
+  {% endif %}
 
   <div class="mt-4 mb-4 d-flex flex-wrap gap-2 d-print-none">
     <button type="button" class="btn btn-secondary app-btn" onclick="history.back()">Modifica Dati</button>
