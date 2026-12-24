@@ -3,49 +3,113 @@
 {% block title %}Risultati KPI - KPI CEE Analyzer{% endblock %}
 
 {% block content %}
+  <p class="print-header d-none d-print-block">Analisi KPI di bilancio – stato patrimoniale art. 2424 c.c.</p>
   <h1>Risultati KPI</h1>
+  <p class="app-muted">Data di elaborazione: {{ date }}</p>
 
   {% if balance_check_valid %}
-    <div class="alert alert-success">
-      <strong>Bilancio:</strong> Equilibrato (Attività: {{ balance_assets }}, Passività+Patrimonio: {{ balance_liabilities_equity }})
+    <div class="alert alert-success" role="status">
+      <strong>Quadratura del bilancio:</strong> Equilibrato (Attività: {{ balance_assets }}, Passività+Patrimonio: {{ balance_liabilities_equity }})
     </div>
   {% else %}
-    <div class="alert alert-warning">
-      <strong>Bilancio:</strong> Non equilibrato (Attività: {{ balance_assets }}, Passività+Patrimonio: {{ balance_liabilities_equity }})
+    <div class="alert alert-warning" role="status">
+      <strong>Quadratura del bilancio – Attenzione:</strong> Non equilibrato (Attività: {{ balance_assets }}, Passività+Patrimonio: {{ balance_liabilities_equity }}).
+      I KPI sono calcolati sui dati inseriti: verifica gli importi prima di usarli.
     </div>
   {% endif %}
 
-  <div class="row g-3">
-    {% for result in results %}
-      <div class="col-md-6">
-        <div class="card kpi-result-card h-100 shadow-sm">
-          <div class="card-header">
-            <h5 class="mb-0">{{ result.name }}</h5>
-          </div>
-          <div class="card-body">
-            {% if result.status == "ok" %}
-              <h3 class="kpi-value">{{ result.value }}</h3>
-              {% if result.is_ratio %}
-                <small class="text-muted">Rapporto</small>
+  {% for note in input_notes %}
+    <div class="alert alert-info"><strong>Nota:</strong> {{ note }}</div>
+  {% endfor %}
+
+  <section aria-labelledby="titolo-riepilogo" class="mb-4">
+    <h2 class="h4" id="titolo-riepilogo">Riepilogo</h2>
+    <div class="table-responsive">
+      <table class="table table-sm table-bordered align-middle bg-white kpi-summary">
+        <caption class="app-muted">n.d. = non determinabile; n.s. = non significativo.</caption>
+        <thead>
+          <tr>
+            <th scope="col">KPI</th>
+            <th scope="col" class="text-end">Valore</th>
+            <th scope="col">Esito</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for result in results %}
+            <tr>
+              <th scope="row">{{ result.name }}</th>
+              {% if result.status == "ok" %}
+                <td class="text-end kpi-number">{{ result.value }}</td>
+                <td>{% if result.warning.is_empty() %}Calcolato{% else %}Calcolato, con avvertenza{% endif %}</td>
+              {% else if result.status == "not_meaningful" %}
+                <td class="text-end">n.s.</td>
+                <td>Non significativo</td>
+              {% else if result.status == "not_available" %}
+                <td class="text-end">n.d.</td>
+                <td>Non determinabile</td>
+              {% else %}
+                <td class="text-end">Errore</td>
+                <td>Errore di calcolo</td>
               {% endif %}
-            {% else %}
-              <h3 class="kpi-value text-danger">Errore</h3>
-              <p class="text-danger mb-0">{{ result.message }}</p>
-            {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
 
-            <div class="kpi-details mt-2">
-              <small class="text-muted">{{ result.description }}</small>
+  <section aria-labelledby="titolo-dettaglio">
+    <h2 class="h4" id="titolo-dettaglio">Dettaglio</h2>
+    <div class="row g-3">
+      {% for result in results %}
+        <div class="col-md-6">
+          <article class="card kpi-result-card h-100 shadow-sm">
+            <div class="card-header">
+              <h3 class="h5 mb-0">{{ result.name }}</h3>
             </div>
-          </div>
-        </div>
-      </div>
-    {% endfor %}
-  </div>
+            <div class="card-body">
+              {% if result.status == "ok" %}
+                <p class="kpi-value h3">{{ result.value }}</p>
+                {% if result.is_ratio %}
+                  <p class="app-muted small mb-1">Rapporto</p>
+                {% else %}
+                  <p class="app-muted small mb-1">Importo in euro</p>
+                {% endif %}
+                {% if !result.warning.is_empty() %}
+                  <p class="kpi-warning"><strong>Attenzione:</strong> {{ result.warning }}</p>
+                {% endif %}
+              {% else if result.status == "not_meaningful" %}
+                <p class="kpi-value kpi-value-missing h3"><abbr title="non significativo">n.s.</abbr></p>
+                <p class="kpi-warning"><strong>Non significativo:</strong> {{ result.message }}</p>
+              {% else if result.status == "not_available" %}
+                <p class="kpi-value kpi-value-missing h3"><abbr title="non determinabile">n.d.</abbr></p>
+                <p class="kpi-warning"><strong>Non determinabile:</strong> {{ result.message }}</p>
+              {% else %}
+                <p class="kpi-value kpi-value-missing h3">Errore</p>
+                <p class="field-error"><strong>Errore:</strong> {{ result.message }}</p>
+              {% endif %}
 
-  <div class="mt-4 d-flex flex-wrap gap-2">
-    <button type="button" class="btn btn-secondary" onclick="history.back()">Modifica Dati</button>
-    <a href="{{ edit_url }}" class="btn btn-secondary">Cambia selezione KPI</a>
-    <button type="button" onclick="window.print()" class="btn btn-primary">Stampa PDF</button>
-    <a href="/" class="btn btn-outline-secondary">Nuova Analisi</a>
+              <dl class="kpi-details mb-0">
+                <dt>Formula</dt>
+                <dd>{{ result.formula }}</dd>
+                <dt>Che cosa misura</dt>
+                <dd>{{ result.description }}</dd>
+                {% if !result.note.is_empty() %}
+                  <dt>Nota</dt>
+                  <dd>{{ result.note }}</dd>
+                {% endif %}
+              </dl>
+            </div>
+          </article>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="mt-4 mb-4 d-flex flex-wrap gap-2 d-print-none">
+    <button type="button" class="btn btn-secondary app-btn" onclick="history.back()">Modifica Dati</button>
+    <a href="{{ edit_url }}" class="btn btn-secondary app-btn">Cambia selezione KPI</a>
+    <button type="button" onclick="window.print()" class="btn btn-primary app-btn">Stampa PDF</button>
+    <a href="/" class="btn btn-outline-secondary app-btn">Nuova Analisi</a>
   </div>
 {% endblock %}

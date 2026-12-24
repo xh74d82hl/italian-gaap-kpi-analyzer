@@ -31,12 +31,7 @@ pub fn calculate_selected_kpis(
             "net_working_capital_ratio" => calculate_net_working_capital_ratio(data),
             "debt_to_equity_excl_tfr" => calculate_debt_to_equity_excl_tfr(data),
             "debt_ratio_excl_tfr" => calculate_debt_ratio_excl_tfr(data),
-            _ => KpiResult {
-                value: None,
-                status: "error".to_string(),
-                message: "KPI non definito.".to_string(),
-                details: None,
-            },
+            _ => error("KPI non definito."),
         };
         results.insert(kpi_key.clone(), result);
     }
@@ -54,16 +49,12 @@ pub struct BalanceCheck {
 
 /// Verifica che il bilancio sia in equilibrio (Attivo = Passivo + Patrimonio).
 ///
-/// Uses the positions actually shown in the input form (assets 1-51,
-/// liabilities/equity 52-100) so what the user sees is what gets checked.
+/// One source of truth: the totals are exactly the ones the KPIs use
+/// ([`positions::TOTAL_ASSETS`]; signed equity + [`positions::TOTAL_LIABILITIES`]),
+/// so an amount cannot satisfy the check and be ignored by the KPIs.
 pub fn validate_balance_sheet(data: &BTreeMap<String, f64>) -> BalanceCheck {
-    let assets: f64 = (1..=51)
-        .map(|pos| get_value(data, &pos.to_string()))
-        .sum::<f64>()
-        + get_sum(data, positions::NON_CURRENT_RECEIVABLES);
-    let liabilities_equity: f64 = (52..=100)
-        .map(|pos| get_value(data, &pos.to_string()))
-        .sum();
+    let assets = get_total_assets(data);
+    let liabilities_equity = get_total_equity(data) + get_sum(data, positions::TOTAL_LIABILITIES);
 
     BalanceCheck {
         valid: (assets - liabilities_equity).abs() < 0.01,
@@ -80,14 +71,65 @@ fn get_sum(data: &BTreeMap<String, f64>, positions: &[&str]) -> f64 {
     positions.iter().map(|p| get_value(data, p)).sum()
 }
 
+/// Patrimonio netto: A.I–A.IX are summed with the sign typed by the user;
+/// A.X "Riserva negativa per azioni proprie in portafoglio" is always
+/// subtracted in absolute value, whatever sign was typed (statements print it
+/// both as -40.000 and as (40.000)).
+pub fn get_total_equity(data: &BTreeMap<String, f64>) -> f64 {
+    positions::TOTAL_EQUITY
+        .iter()
+        .map(|position| {
+            let value = get_value(data, position);
+            if *position == positions::TREASURY_SHARES_RESERVE {
+                -value.abs()
+            } else {
+                value
+            }
+        })
+        .sum()
+}
+
+/// Notes for the user about how the input was read (non-blocking). Today: the
+/// sign of A.X was normalised; amounts that should be positive are negative.
+pub fn input_notes(data: &BTreeMap<String, f64>) -> Vec<String> {
+    let mut notes = Vec::new();
+    if get_value(data, positions::TREASURY_SHARES_RESERVE) > 0.0 {
+        notes.push(
+            "La riserva negativa per azioni proprie in portafoglio (pos. 66, voce A.X) è stata inserita con segno positivo: il segno è stato normalizzato e l'importo è stato sottratto dal patrimonio netto, nei KPI e nella quadratura."
+                .to_string(),
+        );
+    }
+    let negatives = super::validators::negative_value_warnings(data);
+    if !negatives.is_empty() {
+        notes.push(format!(
+            "Importi negativi in posizioni che di norma sono positive: {}. Verificare i dati inseriti.",
+            negatives.join(", ")
+        ));
+    }
+    notes
+}
+
 fn get_total_assets(data: &BTreeMap<String, f64>) -> f64 {
     get_sum(data, positions::TOTAL_ASSETS)
 }
 
+/// Status of a computed KPI.
+pub const STATUS_OK: &str = "ok";
+/// "n.d.": the value cannot be computed (zero or inconsistent denominator,
+/// missing data).
+pub const STATUS_NOT_AVAILABLE: &str = "not_available";
+/// "n.s.": the arithmetic is possible but the result would mislead (equity
+/// negative or zero).
+pub const STATUS_NOT_MEANINGFUL: &str = "not_meaningful";
+
+const EQUITY_NOT_POSITIVE: &str = "Patrimonio netto negativo o nullo: indice non significativo.";
+const NEGATIVE_EQUITY_WARNING: &str = "Patrimonio netto negativo.";
+const NEGATIVE_DENOMINATOR: &str = "Dati incoerenti (denominatore negativo).";
+
 fn ok(value: f64) -> KpiResult {
     KpiResult {
         value: Some(value),
-        status: "ok".to_string(),
+        status: STATUS_OK.to_string(),
         message: String::new(),
         details: None,
     }
@@ -102,12 +144,53 @@ fn error(message: &str) -> KpiResult {
     }
 }
 
+fn not_available(message: &str) -> KpiResult {
+    KpiResult {
+        value: None,
+        status: STATUS_NOT_AVAILABLE.to_string(),
+        message: message.to_string(),
+        details: None,
+    }
+}
+
+fn not_meaningful(message: &str) -> KpiResult {
+    KpiResult {
+        value: None,
+        status: STATUS_NOT_MEANINGFUL.to_string(),
+        message: message.to_string(),
+        details: None,
+    }
+}
+
+/// Ratio with a denominator that must be positive: zero gives "n.d." with the
+/// given reason, a negative one (input error) gives "n.d." as well. Never 0,
+/// never infinity.
 fn ratio(numerator: f64, denominator: f64, zero_message: &str) -> KpiResult {
     if denominator == 0.0 {
-        error(zero_message)
+        not_available(zero_message)
+    } else if denominator < 0.0 {
+        not_available(NEGATIVE_DENOMINATOR)
     } else {
         ok(numerator / denominator)
     }
+}
+
+/// Ratio on equity: with equity negative or zero the quotient is not shown
+/// ("n.s."), because a negative debt/equity reads as "low debt".
+fn ratio_on_equity(numerator: f64, equity: f64) -> KpiResult {
+    if equity <= 0.0 {
+        not_meaningful(EQUITY_NOT_POSITIVE)
+    } else {
+        ok(numerator / equity)
+    }
+}
+
+/// Adds a non-blocking warning line (`details`) to a computed result.
+fn warn_if(mut result: KpiResult, condition: bool, warning: &str) -> KpiResult {
+    if condition && result.value.is_some() {
+        result.details = Some(warning.to_string());
+    }
+    result
 }
 
 fn calculate_current_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
@@ -140,18 +223,21 @@ fn calculate_cash_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
 }
 
 fn calculate_debt_to_equity(data: &BTreeMap<String, f64>) -> KpiResult {
-    ratio(
+    ratio_on_equity(
         get_sum(data, positions::TOTAL_LIABILITIES),
-        get_sum(data, positions::TOTAL_EQUITY),
-        "Divisione per zero (Patrimonio Netto nullo).",
+        get_total_equity(data),
     )
 }
 
 fn calculate_debt_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
-    ratio(
-        get_sum(data, positions::TOTAL_LIABILITIES),
-        get_total_assets(data),
-        "Divisione per zero (Totale Attivo nullo).",
+    warn_if(
+        ratio(
+            get_sum(data, positions::TOTAL_LIABILITIES),
+            get_total_assets(data),
+            "Divisione per zero (Totale Attivo nullo).",
+        ),
+        get_total_equity(data) < 0.0,
+        NEGATIVE_EQUITY_WARNING,
     )
 }
 
@@ -162,7 +248,7 @@ fn calculate_working_capital(data: &BTreeMap<String, f64>) -> KpiResult {
 // Asset Rigidity Index: Non-current assets / Total assets
 fn calculate_asset_rigidity_index(data: &BTreeMap<String, f64>) -> KpiResult {
     ratio(
-        get_sum(data, positions::NET_FIXED_ASSETS),
+        get_sum(data, positions::FIXED_ASSETS),
         get_total_assets(data),
         "Divisione per zero (Totale Attivo nullo).",
     )
@@ -177,17 +263,34 @@ fn calculate_asset_elasticity_index(data: &BTreeMap<String, f64>) -> KpiResult {
     )
 }
 
-// Fixed Asset Coverage Ratio: Equity / Non-current assets
+// Fixed Asset Coverage Ratio: Equity / Fixed assets (AF)
 fn calculate_fixed_asset_coverage_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
-    ratio(
-        get_sum(data, positions::TOTAL_EQUITY),
-        get_sum(data, positions::NET_FIXED_ASSETS),
-        "Divisione per zero (Immobilizzazioni Nette nulle).",
+    let equity = get_total_equity(data);
+    warn_if(
+        ratio(
+            equity,
+            get_sum(data, positions::FIXED_ASSETS),
+            "Divisione per zero (Attivo fisso nullo).",
+        ),
+        equity < 0.0,
+        NEGATIVE_EQUITY_WARNING,
     )
 }
 
 // Tax/Social Debt on Assets Ratio: (Tax payables + Social security) / Total Assets
 fn calculate_tax_social_debt_on_assets_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
+    // Abbreviated statements (art. 2435-bis) do not show D.12 and D.13: when
+    // none of the four fields is filled in the index is "n.d.", not 0.
+    let filled_in = positions::TAX_PAYABLES
+        .iter()
+        .chain(positions::SOCIAL_SECURITY_PAYABLES)
+        .any(|position| data.contains_key(*position));
+    if !filled_in {
+        return not_available(
+            "Debiti tributari (D.12) e previdenziali (D.13) non indicati: nel bilancio abbreviato non sono esposti. Inserire 0 se sono nulli.",
+        );
+    }
+
     let tax_and_social =
         get_sum(data, positions::TAX_PAYABLES) + get_sum(data, positions::SOCIAL_SECURITY_PAYABLES);
 
@@ -200,24 +303,19 @@ fn calculate_tax_social_debt_on_assets_ratio(data: &BTreeMap<String, f64>) -> Kp
 
 // Tangible Net Worth: Equity - Intangible Assets
 fn calculate_tangible_net_worth(data: &BTreeMap<String, f64>) -> KpiResult {
-    ok(get_sum(data, positions::TOTAL_EQUITY) - get_sum(data, positions::INTANGIBLE_ASSETS))
+    ok(get_total_equity(data) - get_sum(data, positions::INTANGIBLE_ASSETS))
 }
 
 // Equity Multiplier: Total Assets / Equity
 fn calculate_equity_multiplier(data: &BTreeMap<String, f64>) -> KpiResult {
-    ratio(
-        get_total_assets(data),
-        get_sum(data, positions::TOTAL_EQUITY),
-        "Divisione per zero (Patrimonio Netto nullo).",
-    )
+    ratio_on_equity(get_total_assets(data), get_total_equity(data))
 }
 
 // Long-term Debt to Equity: Long-term debt / Equity
 fn calculate_long_term_debt_to_equity(data: &BTreeMap<String, f64>) -> KpiResult {
-    ratio(
+    ratio_on_equity(
         get_sum(data, positions::LONG_TERM_DEBT),
-        get_sum(data, positions::TOTAL_EQUITY),
-        "Divisione per zero (Patrimonio Netto nullo).",
+        get_total_equity(data),
     )
 }
 
@@ -242,15 +340,21 @@ fn calculate_financial_assets_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
     )
 }
 
-// Non-current Assets Coverage: (Equity + Long-term debt) / Non-current assets
+// Non-current Assets Coverage: (Equity + consolidated liabilities) / Fixed assets (AF)
 fn calculate_non_current_assets_coverage(data: &BTreeMap<String, f64>) -> KpiResult {
-    let stable_sources =
-        get_sum(data, positions::TOTAL_EQUITY) + get_sum(data, positions::LONG_TERM_DEBT);
+    // Fonti stabili = patrimonio netto + passività consolidate (fondi e TFR
+    // considerati interamente oltre 12 mesi + tutti i debiti oltre 12 mesi).
+    let equity = get_total_equity(data);
+    let stable_sources = equity + get_sum(data, positions::CONSOLIDATED_LIABILITIES);
 
-    ratio(
-        stable_sources,
-        get_sum(data, positions::NET_FIXED_ASSETS),
-        "Divisione per zero (Immobilizzazioni Nette nulle).",
+    warn_if(
+        ratio(
+            stable_sources,
+            get_sum(data, positions::FIXED_ASSETS),
+            "Divisione per zero (Attivo fisso nullo).",
+        ),
+        equity < 0.0,
+        NEGATIVE_EQUITY_WARNING,
     )
 }
 
@@ -266,28 +370,31 @@ fn calculate_net_working_capital_ratio(data: &BTreeMap<String, f64>) -> KpiResul
     )
 }
 
-// Debt to Equity Excluding TFR: (Total Liabilities - TFR) / Equity
+// KPI 18: (D + E) / Equity. Debts and accrued expenses; fondi and TFR excluded.
 fn calculate_debt_to_equity_excl_tfr(data: &BTreeMap<String, f64>) -> KpiResult {
-    let total_liabilities =
-        get_sum(data, positions::TOTAL_LIABILITIES) - get_sum(data, positions::TFR);
-
-    ratio(
-        total_liabilities,
-        get_sum(data, positions::TOTAL_EQUITY),
-        "Divisione per zero (Patrimonio Netto nullo).",
+    ratio_on_equity(
+        get_sum(data, positions::DEBTS_AND_ACCRUALS),
+        get_total_equity(data),
     )
 }
 
-// Debt Ratio Excluding TFR: (Total Liabilities - TFR) / Total Assets
+// KPI 19: (D + E) / Total assets. Debts and accrued expenses; fondi and TFR excluded.
 fn calculate_debt_ratio_excl_tfr(data: &BTreeMap<String, f64>) -> KpiResult {
-    let total_liabilities =
-        get_sum(data, positions::TOTAL_LIABILITIES) - get_sum(data, positions::TFR);
-
     ratio(
-        total_liabilities,
+        get_sum(data, positions::DEBTS_AND_ACCRUALS),
         get_total_assets(data),
         "Divisione per zero (Totale Attivo nullo).",
     )
+}
+
+/// Display form of a KPI value: ratios with 4 decimals (0.0376 must not read
+/// "0.04"), amounts in euro with 2. Tests compare the raw `f64`, never this.
+pub fn format_kpi_value(value: f64, is_ratio: bool) -> String {
+    if is_ratio {
+        format!("{value:.4}")
+    } else {
+        format!("{value:.2}")
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -412,7 +519,57 @@ mod tests {
 
         let result = calculate("fixed_asset_coverage_ratio", &data);
         assert_eq!(result.value, None);
-        assert_eq!(result.status, "error");
+        assert_eq!(result.status, STATUS_NOT_AVAILABLE);
+    }
+
+    #[test]
+    fn negative_or_zero_equity_is_not_meaningful() {
+        for equity in [-100.0, 0.0] {
+            let mut data = empty_data();
+            data.insert("31".into(), 400.0);
+            data.insert("73".into(), 500.0);
+            data.insert("52".into(), equity);
+            for key in [
+                "debt_to_equity",
+                "equity_multiplier",
+                "long_term_debt_to_equity",
+                "debt_to_equity_excl_tfr",
+            ] {
+                let result = calculate(key, &data);
+                assert_eq!(result.value, None, "{key}");
+                assert_eq!(result.status, STATUS_NOT_MEANINGFUL, "{key}");
+            }
+        }
+    }
+
+    #[test]
+    fn negative_equity_adds_a_warning_where_the_value_is_still_shown() {
+        let mut data = empty_data();
+        data.insert("11".into(), 400.0);
+        data.insert("73".into(), 500.0);
+        data.insert("52".into(), -100.0);
+        for key in [
+            "debt_ratio",
+            "fixed_asset_coverage_ratio",
+            "non_current_assets_coverage",
+        ] {
+            let result = calculate(key, &data);
+            assert!(result.value.is_some(), "{key}");
+            assert_eq!(
+                result.details.as_deref(),
+                Some("Patrimonio netto negativo.")
+            );
+        }
+    }
+
+    #[test]
+    fn negative_denominator_is_not_available() {
+        let mut data = empty_data();
+        data.insert("31".into(), 100.0);
+        data.insert("79".into(), -50.0);
+        let result = calculate("current_ratio", &data);
+        assert_eq!(result.value, None);
+        assert_eq!(result.status, STATUS_NOT_AVAILABLE);
     }
 
     #[test]
@@ -427,6 +584,23 @@ mod tests {
         assert_eq!(
             calculate("tax_social_debt_on_assets_ratio", &data).value,
             Some(30.0 / 500.0)
+        );
+    }
+
+    #[test]
+    fn tax_social_debt_is_not_available_when_d12_and_d13_are_not_filled_in() {
+        let mut data = BTreeMap::new();
+        data.insert("31".to_string(), 500.0);
+
+        let result = calculate("tax_social_debt_on_assets_ratio", &data);
+        assert_eq!(result.value, None);
+        assert_eq!(result.status, STATUS_NOT_AVAILABLE);
+
+        // An explicit zero is a value.
+        data.insert("85".to_string(), 0.0);
+        assert_eq!(
+            calculate("tax_social_debt_on_assets_ratio", &data).value,
+            Some(0.0)
         );
     }
 
@@ -511,6 +685,111 @@ mod tests {
     }
 
     #[test]
+    fn stable_sources_include_provisions_tfr_and_every_debt_beyond_twelve_months() {
+        let mut data = empty_data();
+        data.insert("52".into(), 1000.0);
+        data.insert("69".into(), 100.0); // fondi
+        data.insert("100".into(), 200.0); // TFR
+        data.insert("73".into(), 300.0); // banche oltre
+        data.insert("76".into(), 400.0); // fornitori oltre
+        data.insert("79".into(), 999.0); // current: out
+        data.insert("11".into(), 1500.0);
+        data.insert("39.NCA".into(), 500.0);
+
+        assert_eq!(
+            calculate("non_current_assets_coverage", &data).value,
+            Some(2000.0 / 2000.0)
+        );
+    }
+
+    #[test]
+    fn receivables_beyond_twelve_months_are_fixed_assets() {
+        let mut data = empty_data();
+        data.insert("11".into(), 300.0);
+        data.insert("39.NCA".into(), 100.0);
+        data.insert("31".into(), 600.0);
+        data.insert("52".into(), 200.0);
+
+        assert_eq!(calculate("asset_rigidity_index", &data).value, Some(0.4));
+        assert_eq!(
+            calculate("fixed_asset_coverage_ratio", &data).value,
+            Some(0.5)
+        );
+    }
+
+    #[test]
+    fn accrued_income_and_prepayments_are_current_except_the_part_beyond_twelve_months() {
+        let mut data = empty_data();
+        data.insert("31".into(), 100.0);
+        data.insert("51".into(), 50.0);
+        data.insert("51.NCA".into(), 30.0);
+        data.insert("79".into(), 60.0);
+        data.insert("88".into(), 15.0);
+        data.insert("88.NCA".into(), 25.0);
+
+        // (100 + 50) / (60 + 15): the parts beyond 12 months stay out.
+        assert_eq!(calculate("current_ratio", &data).value, Some(2.0));
+        assert_eq!(calculate("working_capital", &data).value, Some(75.0));
+        assert_eq!(
+            calculate("asset_rigidity_index", &data).value,
+            Some(30.0 / 180.0)
+        );
+        // 88.NCA is a stable source.
+        assert_eq!(
+            calculate("non_current_assets_coverage", &data).value,
+            Some(25.0 / 30.0)
+        );
+    }
+
+    #[test]
+    fn fixed_financial_receivables_within_twelve_months_are_current_but_stay_financial() {
+        let mut data = empty_data();
+        data.insert("B3.2".into(), 30.0);
+        data.insert("B3.2.NCA".into(), 70.0);
+        data.insert("26".into(), 100.0);
+        data.insert("31".into(), 200.0);
+        data.insert("79".into(), 115.0);
+
+        // Current assets = 200 + 30; fixed = 100 + 70; financial = 100 + 30 + 70.
+        assert_eq!(calculate("current_ratio", &data).value, Some(2.0));
+        assert_eq!(calculate("quick_ratio", &data).value, Some(30.0 / 115.0));
+        assert_eq!(
+            calculate("asset_rigidity_index", &data).value,
+            Some(170.0 / 400.0)
+        );
+        assert_eq!(calculate("financial_assets_ratio", &data).value, Some(0.5));
+    }
+
+    #[test]
+    fn called_shareholder_credits_are_current_and_uncalled_are_fixed() {
+        let mut data = empty_data();
+        data.insert("A.RICH".into(), 40.0);
+        data.insert("A.NRICH".into(), 60.0);
+        data.insert("79".into(), 20.0);
+
+        assert_eq!(calculate("current_ratio", &data).value, Some(2.0));
+        assert_eq!(calculate("asset_rigidity_index", &data).value, Some(0.6));
+    }
+
+    #[test]
+    fn tax_debts_beyond_twelve_months_count_for_kpi_10_but_are_not_current() {
+        let mut data = empty_data();
+        data.insert("85".into(), 60.0);
+        data.insert("85.NCL".into(), 40.0);
+        data.insert("86.NCL".into(), 50.0);
+        data.insert("70.CL".into(), 40.0);
+        data.insert("31".into(), 1000.0);
+
+        assert_eq!(
+            calculate("tax_social_debt_on_assets_ratio", &data).value,
+            Some(0.15)
+        );
+        // Current liabilities = 60 + 40 (bond due within 12 months).
+        assert_eq!(calculate("current_ratio", &data).value, Some(10.0));
+        assert_eq!(calculate("debt_ratio", &data).value, Some(0.19));
+    }
+
+    #[test]
     fn net_working_capital_ratio_calculation() {
         let mut data = empty_data();
         data.insert("31".into(), 1500.0);
@@ -545,6 +824,21 @@ mod tests {
         data.insert("31".into(), 1000.0);
 
         assert_eq!(calculate("debt_ratio_excl_tfr", &data).value, Some(0.6));
+    }
+
+    #[test]
+    fn kpi_18_and_19_use_debts_and_accruals_without_provisions_and_tfr() {
+        let mut data = empty_data();
+        data.insert("73".into(), 300.0); // D oltre
+        data.insert("79".into(), 250.0); // D entro
+        data.insert("88".into(), 50.0); // E
+        data.insert("69".into(), 999.0); // fondi: out
+        data.insert("100".into(), 999.0); // TFR: out
+        data.insert("52".into(), 500.0);
+        data.insert("31".into(), 2000.0);
+
+        assert_eq!(calculate("debt_to_equity_excl_tfr", &data).value, Some(1.2));
+        assert_eq!(calculate("debt_ratio_excl_tfr", &data).value, Some(0.3));
     }
 
     #[test]
@@ -590,6 +884,54 @@ mod tests {
 
         data.insert("52".into(), 50.0);
         assert!(!validate_balance_sheet(&data).valid);
+    }
+
+    #[test]
+    fn treasury_shares_reserve_is_subtracted_whatever_sign_is_typed() {
+        for typed in [40.0, -40.0] {
+            let mut data = empty_data();
+            data.insert("31".into(), 160.0);
+            data.insert("52".into(), 200.0);
+            data.insert("66".into(), typed);
+
+            assert_eq!(get_total_equity(&data), 160.0);
+            assert_eq!(calculate("tangible_net_worth", &data).value, Some(160.0));
+            let check = validate_balance_sheet(&data);
+            assert!(check.valid, "{check:?}");
+        }
+    }
+
+    #[test]
+    fn ratios_are_displayed_with_four_decimals_and_amounts_with_two() {
+        assert_eq!(format_kpi_value(0.037_649_88, true), "0.0376");
+        assert_eq!(format_kpi_value(620_000.0, false), "620000.00");
+    }
+
+    #[test]
+    fn balance_check_ignores_what_the_kpis_ignore() {
+        // Position 36 was a form field ("Rimanenze 36") read by no KPI.
+        let mut data = empty_data();
+        data.insert("36".into(), 100.0);
+        data.insert("52".into(), 100.0);
+
+        let check = validate_balance_sheet(&data);
+        assert!(!check.valid);
+        assert_eq!(check.assets, 0.0);
+    }
+
+    #[test]
+    fn user_is_told_when_the_sign_of_the_treasury_reserve_is_normalised() {
+        let mut data = empty_data();
+        data.insert("66".into(), 40.0);
+        let notes = input_notes(&data);
+        assert_eq!(notes.len(), 1);
+        assert!(notes[0].contains("segno è stato normalizzato"));
+
+        data.insert("66".into(), -40.0);
+        assert!(input_notes(&data).is_empty());
+
+        data.insert("31".into(), -1.0);
+        assert!(input_notes(&data)[0].contains("31"));
     }
 
     #[test]

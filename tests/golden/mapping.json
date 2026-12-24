@@ -1,0 +1,306 @@
+{
+  "_meta": {
+    "purpose": "Map every art. 2424 c.c. line code used in tests/golden/cases.json to the position ids / form field names of the code. Kept in sync with LINE_TO_POSITION and build_input in src/app_logic/golden_tests.rs.",
+    "form_field_rule": "form field name = \"pos_\" + position id (e.g. pos_39, pos_39.NCA, pos_B3.2, pos_100); POST /calculate, urlencoded. Unknown pos_* fields are rejected.",
+    "how_to_use": "For a golden input that is an aggregate, put the whole amount in `load_into` and leave the other positions of `positions` empty. A null input is left out (field not filled in).",
+    "sign_rule": "Pas.A.VII, Pas.A.VIII and Pas.A.IX are summed with the sign typed (losses with minus). Pas.A.X (position 66) is always subtracted in absolute value, whatever sign is typed.",
+    "kpi_18_19": "expected[\"18\"] and expected[\"19\"] were recomputed by tests/golden/recompute_18_19.py for the decided definitions (D + E over equity; D + E over total assets)."
+  },
+  "lines": {
+    "Att.A": {
+      "positions": [
+        "A.RICH",
+        "A.NRICH"
+      ],
+      "load_into": "A.RICH",
+      "note": "Crediti verso soci: parte richiamata (current assets, quick ratio) / non richiamata (fixed assets). The golden cases follow the deriver default (all current); always 0 in the five cases."
+    },
+    "Att.B.I": {
+      "positions": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ],
+      "load_into": "7",
+      "note": "INTANGIBLE_ASSETS."
+    },
+    "Att.B.II": {
+      "positions": [
+        "11",
+        "12",
+        "13",
+        "14",
+        "15"
+      ],
+      "load_into": "11",
+      "note": ""
+    },
+    "Att.B.III": {
+      "positions": [
+        "26",
+        "27",
+        "28",
+        "B3.1D",
+        "29",
+        "B3.2",
+        "B3.2.NCA",
+        "30",
+        "B3.4"
+      ],
+      "load_into": "30",
+      "amount_rule": "pos_30 = Att.B.III - Att.B.III.entro",
+      "note": "Total of B.III; the part 'entro' goes to B3.2."
+    },
+    "Att.B.III.entro": {
+      "positions": [
+        "B3.2"
+      ],
+      "load_into": "B3.2",
+      "note": "Crediti immobilizzati due within 12 months: current assets and quick-ratio numerator, still in the KPI 15 numerator. null (case d) = 0."
+    },
+    "Att.C.I": {
+      "positions": [
+        "31",
+        "32",
+        "33",
+        "34",
+        "35"
+      ],
+      "load_into": "31",
+      "note": "C.I.1-5."
+    },
+    "Att.C.II.entro": {
+      "positions": [
+        "39",
+        "40",
+        "41",
+        "42",
+        "C2.5",
+        "43",
+        "44",
+        "45"
+      ],
+      "load_into": "39",
+      "note": "Position 44 (imposte anticipate) is current but excluded from the quick-ratio numerator."
+    },
+    "Att.C.II.oltre": {
+      "positions": [
+        "39.NCA",
+        "40.NCA",
+        "41.NCA",
+        "42.NCA",
+        "C2.5.NCA",
+        "43.NCA",
+        "44.NCA",
+        "45.NCA"
+      ],
+      "load_into": "39.NCA",
+      "note": "Fixed assets (AF)."
+    },
+    "Att.C.III": {
+      "positions": [
+        "C3.1",
+        "C3.2",
+        "C3.3",
+        "C3.3B",
+        "46",
+        "47",
+        "48"
+      ],
+      "load_into": "47",
+      "note": ""
+    },
+    "Att.C.IV": {
+      "positions": [
+        "49",
+        "50"
+      ],
+      "load_into": "49",
+      "note": "CASH."
+    },
+    "Att.D": {
+      "positions": [
+        "51",
+        "51.NCA"
+      ],
+      "load_into": "51",
+      "note": "51 = current assets (not in the quick ratio); 51.NCA = optional part beyond 12 months, fixed assets. The golden cases have no such part."
+    },
+    "Pas.A.I": {
+      "positions": [
+        "52"
+      ],
+      "load_into": "52",
+      "note": "Position 53 'Fondo di dotazione' is not an art. 2424 line; leave empty."
+    },
+    "Pas.A.II": {
+      "positions": [
+        "54"
+      ],
+      "load_into": "54",
+      "note": ""
+    },
+    "Pas.A.III": {
+      "positions": [
+        "55"
+      ],
+      "load_into": "55",
+      "note": ""
+    },
+    "Pas.A.IV": {
+      "positions": [
+        "56"
+      ],
+      "load_into": "56",
+      "note": ""
+    },
+    "Pas.A.V": {
+      "positions": [
+        "57"
+      ],
+      "load_into": "57",
+      "note": ""
+    },
+    "Pas.A.VI": {
+      "positions": [
+        "58"
+      ],
+      "load_into": "58",
+      "note": ""
+    },
+    "Pas.A.VII": {
+      "positions": [
+        "59"
+      ],
+      "load_into": "59",
+      "note": "Signed. Always 0 in the golden cases."
+    },
+    "Pas.A.VIII": {
+      "positions": [
+        "64"
+      ],
+      "load_into": "64",
+      "note": "Signed: losses with minus."
+    },
+    "Pas.A.IX": {
+      "positions": [
+        "65"
+      ],
+      "load_into": "65",
+      "note": "Signed: loss with minus."
+    },
+    "Pas.A.X": {
+      "positions": [
+        "66"
+      ],
+      "load_into": "66",
+      "note": "Always subtracted in absolute value (case a: -40000 and 40000 give the same equity)."
+    },
+    "Pas.B": {
+      "positions": [
+        "67",
+        "68",
+        "B.3",
+        "69"
+      ],
+      "load_into": "69",
+      "note": "Consolidated liabilities (taken as entirely beyond 12 months)."
+    },
+    "Pas.C": {
+      "positions": [
+        "100"
+      ],
+      "load_into": "100",
+      "note": "TFR. Consolidated liabilities."
+    },
+    "Pas.D.entro": {
+      "positions": [
+        "70.CL",
+        "71.CL",
+        "72.CL",
+        "79",
+        "80",
+        "81",
+        "82",
+        "83",
+        "84",
+        "85",
+        "86",
+        "87"
+      ],
+      "load_into": "79",
+      "amount_rule": "pos_79 = Pas.D.entro - pos_85 - pos_86",
+      "note": "85 (D.12) and 86 (D.13) are part of this total."
+    },
+    "Pas.D.oltre": {
+      "positions": [
+        "70",
+        "71",
+        "72",
+        "73",
+        "74",
+        "75",
+        "76",
+        "77",
+        "78",
+        "85.NCL",
+        "86.NCL",
+        "87.NCL"
+      ],
+      "load_into": "73",
+      "note": "73 (banche oltre) is in LONG_TERM_DEBT (KPI 13). 75, 76 and the .NCL positions are consolidated liabilities (KPI 16) but not in the KPI 13 numerator, on purpose.",
+      "amount_rule": "pos_73 = Pas.D.oltre - pos_85.NCL - pos_86.NCL"
+    },
+    "Pas.D.12": {
+      "positions": [
+        "85",
+        "85.NCL"
+      ],
+      "load_into": "85",
+      "amount_rule": "pos_85.NCL = part beyond 12 months stated in the case description (case b: 40000; 0 elsewhere); pos_85 = Pas.D.12 - pos_85.NCL",
+      "note": "'Di cui' of class D (entro + oltre). cases.json gives only the total; the split of case b is in its description and in TAX_SOCIAL_BEYOND_12_MONTHS (golden_tests.rs). null (case d) = fields left empty -> KPI 10 n.d."
+    },
+    "Pas.D.13": {
+      "positions": [
+        "86",
+        "86.NCL"
+      ],
+      "load_into": "86",
+      "amount_rule": "pos_86.NCL = part beyond 12 months stated in the case description (0 in every case); pos_86 = Pas.D.13 - pos_86.NCL",
+      "note": "Same as Pas.D.12."
+    },
+    "Pas.E": {
+      "positions": [
+        "88",
+        "88.NCA"
+      ],
+      "load_into": "88",
+      "note": "88 = current liabilities; 88.NCA = optional part beyond 12 months, consolidated liabilities."
+    }
+  },
+  "kpi_number_to_code_key": {
+    "1": "current_ratio",
+    "2": "quick_ratio",
+    "3": "cash_ratio",
+    "4": "debt_to_equity",
+    "5": "debt_ratio",
+    "6": "working_capital",
+    "7": "asset_rigidity_index",
+    "8": "asset_elasticity_index",
+    "9": "fixed_asset_coverage_ratio",
+    "10": "tax_social_debt_on_assets_ratio",
+    "11": "tangible_net_worth",
+    "12": "equity_multiplier",
+    "13": "long_term_debt_to_equity",
+    "14": "intangible_assets_ratio",
+    "15": "financial_assets_ratio",
+    "16": "non_current_assets_coverage",
+    "17": "net_working_capital_ratio",
+    "18": "debt_to_equity_excl_tfr",
+    "19": "debt_ratio_excl_tfr"
+  }
+}
