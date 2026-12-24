@@ -16,7 +16,9 @@ Formula audit and new web layer. Nothing in this section has been released: the 
 - "n.s." (not meaningful) for KPIs that have no meaning when equity is zero or negative, and "n.d." (cannot be determined) when a denominator is zero, each with its reason
 - Warnings when an amount is unexpectedly negative and when the sign of the negative reserve for treasury shares has been normalised
 - Results page: the formula applied and the warnings for each KPI
-- Sourced reading notes for each KPI (`docs/kpi/interpretation.md`), shown on the results page under "Come leggerlo"; three KPIs carry a historical CNDCEC 2019 sector reference, the other sixteen carry no threshold
+- Sourced reading notes for each KPI (`docs/kpi/interpretation.md`), shown on the results page under "Come leggerlo"; three KPIs carry a historical CNDCEC 2019 sector reference, the other sixteen carry no threshold. The sources are listed once, at the end of the page
+- Notice on the results page that lists every amount whose single dot was read as a thousands separator, with the text typed and the value used
+- "Cambia selezione KPI" on the results page: goes back to the selection with the current KPIs ticked and keeps the amounts typed so far
 - Input errors: a summary at the top with a link to each field, a message at each invalid field, and the typed values kept
 - Accessibility: a label for every input, fieldsets that follow art. 2424, page landmarks, a skip link, and states written as text instead of colour alone
 - Layout usable at 390 px wide, and a print stylesheet for the results page
@@ -36,9 +38,12 @@ Formula audit and new web layer. Nothing in this section has been released: the 
   - KPI 10 uses tax payables and social-security payables (D.12 + D.13) and is "n.d." when none of those fields is filled in
   - the negative reserve for treasury shares always reduces equity, whatever sign is typed
 - The balance check uses the same totals as the KPIs and shows them; fields that no KPI read were removed from the form
-- Ratios are shown with four decimals
+- **Amounts are read in Italian notation: `1.234` now means 1234.** Version 0.4.0 read it as a decimal (just over one). A single dot followed by exactly three digits is a thousands separator, and the results page reports each amount read this way; `1.234,56` and `1.234.567` are accepted; `1234.56` and `0.500` are still decimals. The full grammar is documented in `src/app_logic/amounts.rs`
+- Text that version 0.4.0 accepted as a number is now rejected with a message that names the problem: exponent notation (`1e5`), `inf` and `nan`, a `+` sign, a missing digit before or after the separator (`.5`, `5.`), and amounts of 10^15 euro or more
+- Amounts and ratios are shown in Italian notation: ratios with four decimals (`1,4697`), amounts with two decimals and thousands dots (`4.170.000,00`)
 - An empty field counts as zero in the sums but is no longer stored as a typed zero, so a KPI can tell "not filled in" from "zero" (used by KPI 10)
-- Form fields that are not balance-sheet positions are rejected (status 400) instead of ignored; an invalid value returns the form with status 422; an unknown path returns 404
+- Form fields that are not balance-sheet positions are rejected (status 400) instead of ignored; the same position sent twice is rejected too (400); an invalid value returns the form with status 422; a request body that is too large (413) or not a form (415) and an unknown path (404) show the Italian error page
+- The message on the selection page is chosen by a code in the address (`/?error=no_kpi`); free text in the address is never shown
 - Bootstrap and Bootstrap Icons are vendored under `static/vendor/` and compiled into the executable instead of being loaded from a CDN
 - Thresholds and interpretation texts without a source are no longer shown; a test fails if a template uses them
 - Release workflow runs for any `v*.*.*` tag instead of only `v0.4.*`; the release title is the tag name; a tag with a hyphen (for example `v0.5.0-rc.1`) is published as a pre-release; the release notes name the Windows executable that is really in the archive
@@ -49,13 +54,15 @@ Formula audit and new web layer. Nothing in this section has been released: the 
 - Balance check computed and displayed `0 / 0` instead of the real totals
 - Total assets left out accrued income/prepayments and receivables due beyond 12 months
 - Results of `inf` or `0` when a denominator was zero
-- Decimal commas were not accepted in the input form
+- Amounts with thousands dots and a decimal comma (`1.234,56`) were refused
+- "Modifica dati" on the results page opened an empty form; it now returns the amounts as typed
 - An empty or invalid KPI selection and `GET /calculate` returned bare HTML or placeholders; they now redirect or show an error page
 - The stylesheet was read from disk, so release executables failed outside the repository folder; it is now embedded
 - A busy port caused a panic; the program now prints a message and exits with status 1
 
 ### Removed
 
+- Bootstrap's JavaScript bundle: the pages use only its stylesheet and icons. One small script of the application (`static/js/app.js`) handles select all, print and the focus on the error summary; selecting, entering data and reading results work without JavaScript
 - Unused dependencies: `anyhow`, `thiserror`, `validator`, `tower-http` (`tower` is now a development dependency only)
 - The four screenshots of the old interface (`selezione kpi.png`, `selezione kpi_1.png`, `inserimento dati.png`, `risultati.png`)
 - Tracked `.DS_Store` files
@@ -65,6 +72,8 @@ Formula audit and new web layer. Nothing in this section has been released: the 
 ### Security
 
 - Pages make no request to third-party hosts: all styles, scripts and fonts are served by the application itself, and a test checks it
+- Every response carries `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and a Content Security Policy that allows only the application's own files, with no inline script or style; pages are sent with `Cache-Control: no-store`
+- Amounts travel only in request bodies, never in an address, so they do not reach the browser history
 - The release job runs only for a tag pushed to the original repository, never in a fork
 - Release build jobs get a read-only token; only the publishing job can write repository contents
 - The tag name reaches the release script through an environment variable instead of being expanded inside the script
@@ -73,7 +82,7 @@ Formula audit and new web layer. Nothing in this section has been released: the 
 
 - Abbreviated (art. 2435-bis) and micro (art. 2435-ter) statements are not fully supported: there is no dedicated mode, and some KPIs are approximate or "n.d." (see the end of `docs/kpi/definitions.md`)
 - Quick ratio: the code keeps accrued income and prepayments out of the numerator, while three golden values include them; one ignored test documents the open question
-- The input page shows every balance-sheet position, not only those the selected KPIs need (one ignored test)
+- The input page shows every balance-sheet position, not only those the selected KPIs need
 - Some classifications are decisions the owner may reverse; they are listed in the "Decisioni" table of `docs/kpi/definitions.md`
 - Amounts are not shown with Italian number formatting
 - The interface is in Italian only
