@@ -45,7 +45,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         category_display: "Indici di Liquidità".to_string(),
         is_crisis_law_kpi: false,
         tooltip_info: KpiTooltipInfo {
-            full_explanation: "Simile al Current Ratio, ma esclude le rimanenze (considerate meno liquide) e i risconti attivi. Fornisce una misura più stringente della liquidità.".to_string(),
+            full_explanation: "Simile al Current Ratio, ma il numeratore comprende solo crediti esigibili entro 12 mesi (senza imposte anticipate), attività finanziarie non immobilizzate e disponibilità liquide. Restano fuori le rimanenze, i ratei e risconti attivi e le imposte anticipate, che non si trasformano in incassi. Fornisce una misura più stringente della liquidità.".to_string(),
             formula_display: "(Crediti + Titoli + Liquidità) / Passività Correnti".to_string(),
             optimal_range_cee: "0.8 - 1.2. Soglia critica < 0.5 indica alto rischio.".to_string(),
             interpretation_notes: "Un valore > 0.5-1.0 è generalmente considerato sano. Indica la capacità di far fronte agli obblighi a breve senza vendere le scorte.".to_string(),
@@ -54,14 +54,14 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
     });
 
     kpis.insert("cash_ratio".to_string(), KpiDetails {
-        name_display: "Indice di Liquidità Ciclica (Cash Ratio)".to_string(),
+        name_display: "Indice di Liquidità di Cassa (Cash Ratio)".to_string(),
         description_short: "Misura la capacità di coprire le passività a breve termine con la liquidità immediata.".to_string(),
         is_ratio: true,
         category_display: "Indici di Liquidità".to_string(),
         is_crisis_law_kpi: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Il Cash Ratio considera solo il denaro immediatamente disponibile (cassa e depositi bancari) per coprire le passività a breve. È l'indicatore più conservativo di liquidità.".to_string(),
-            formula_display: "(Disponibilità Liquide + Depositi Bancari) / Passività Correnti".to_string(),
+            formula_display: "Disponibilità liquide (C.IV) / Passività correnti".to_string(),
             optimal_range_cee: "0.2 - 0.5. Valori > 1 potrebbero indicare capitale inutilizzato.".to_string(),
             interpretation_notes: "Un valore troppo basso indica rischio di illiquidità. Un valore troppo alto potrebbe indicare inefficiente gestione della cassa.".to_string(),
             required_inputs_display: "Disponibilità Liquide, Depositi Bancari, Passività Correnti".to_string(),
@@ -69,14 +69,14 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
     });
 
     kpis.insert("debt_to_equity".to_string(), KpiDetails {
-        name_display: "Indice di Indebitamento Netto (Debt to Equity)".to_string(),
-        description_short: "Misura il rapporto tra debiti totali e patrimonio netto.".to_string(),
+        name_display: "Indice di Indebitamento Complessivo (Mezzi di terzi / Patrimonio netto)".to_string(),
+        description_short: "Misura il rapporto tra mezzi di terzi (fondi, TFR, debiti, ratei e risconti passivi) e patrimonio netto.".to_string(),
         is_ratio: true,
         category_display: "Indici di Indebitamento".to_string(),
         is_crisis_law_kpi: true,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Il Debt to Equity Ratio misura quanto l'azienda si finanzia attraverso il debito rispetto al patrimonio netto. Un valore alto indica maggiore dipendenza dal debito.".to_string(),
-            formula_display: "Debiti Totali / Patrimonio Netto".to_string(),
+            formula_display: "(Fondi + TFR + Debiti + Ratei e risconti passivi) / Patrimonio Netto".to_string(),
             optimal_range_cee: "< 1.0 (conservativo), < 2.0 (accettabile). Varia per settore.".to_string(),
             interpretation_notes: "Valore > 2 indica alto rischio finanziario. Valore < 1 indica struttura finanziaria solida.".to_string(),
             required_inputs_display: "Debiti Totali (a breve + a lungo), Patrimonio Netto".to_string(),
@@ -91,7 +91,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         is_crisis_law_kpi: false,
         tooltip_info: KpiTooltipInfo {
             full_explanation: "Il Debt Ratio indica quale percentuale delle attività totali è finanziata da debiti. Mostra il livello di leva finanziaria dell'azienda.".to_string(),
-            formula_display: "Debiti Totali / Attività Totali".to_string(),
+            formula_display: "Passività (Fondi + TFR + Debiti + Ratei e risconti passivi) / Totale Attivo".to_string(),
             optimal_range_cee: "< 0.5 (conservativo), < 0.7 (accettabile).".to_string(),
             interpretation_notes: "Valore > 0.7 indica alta leva finanziaria e maggior rischio. Investitori preferiscono valori bassi.".to_string(),
             required_inputs_display: "Debiti Totali, Attività Totali".to_string(),
@@ -195,13 +195,13 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
 
     // Equity Multiplier
     kpis.insert("equity_multiplier".to_string(), KpiDetails {
-        name_display: "Moltiplicatore di Equità".to_string(),
+        name_display: "Moltiplicatore del Capitale Proprio (Leva finanziaria, Totale attivo / PN)".to_string(),
         description_short: "Rapporto tra attività totali e patrimonio netto.".to_string(),
         is_ratio: true,
         category_display: "Indici di Leva Finanziaria".to_string(),
         is_crisis_law_kpi: false,
         tooltip_info: KpiTooltipInfo {
-            full_explanation: "Il Moltiplicatore di Equità misura quanta leva finanziaria viene utilizzata. Indica quante attività sono finanziate da ogni euro di patrimonio netto.".to_string(),
+            full_explanation: "Il Moltiplicatore del Capitale Proprio misura quanta leva finanziaria viene utilizzata. Indica quante attività sono finanziate da ogni euro di patrimonio netto.".to_string(),
             formula_display: "Attività Totali / Patrimonio Netto".to_string(),
             optimal_range_cee: "1.5 - 3.0 (accettabile).".to_string(),
             interpretation_notes: "Valore > 4 indica alta leva finanziaria e rischio. Valore = 1 indica nessun debito.".to_string(),
