@@ -728,11 +728,16 @@ main:focus,
 }
 
 /* Groups of the input form (art. 2424 c.c.) */
+/* Floated so the legend sits inside the card: a legend in normal flow is drawn
+   across the top border of its fieldset. */
 fieldset.kpi-category > legend {
-    float: none;
+    float: left;
     width: 100%;
     margin: 0;
     font-size: 1rem;
+}
+fieldset.kpi-category > .card-body {
+    clear: both;
 }
 .position-group {
     margin: 0 0 1.25rem;
@@ -900,6 +905,17 @@ fieldset.kpi-category > legend {
     }
     .card-body {
         overflow-wrap: anywhere;
+    }
+    /* The three columns of the summary fit at 390 px: long words may break in
+       the name column, amounts never do. */
+    .kpi-summary {
+        font-size: 0.85rem;
+    }
+    .kpi-summary th[scope="row"] {
+        overflow-wrap: anywhere;
+    }
+    .kpi-summary .kpi-number {
+        white-space: nowrap;
     }
 }
 
