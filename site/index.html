@@ -125,8 +125,7 @@ section { padding: 3.2rem 0; border-top: 1px solid var(--border); }
 .way ol { padding-left: 1.2rem; margin: 0.4rem 0 0; }
 .way li { margin-bottom: 0.4rem; }
 .term { background: var(--term-bg); color: var(--term-text); border-radius: 10px; border: 1px solid #2a3344; margin: 0.9rem 0 0; overflow: hidden; }
-.term pre { margin: 0; padding: 0.9rem 1rem; overflow-x: auto; font-size: 0.85rem; line-height: 1.55; }
-@media (max-width: 47.99rem) { .term pre { white-space: pre-wrap; overflow-wrap: anywhere; } }
+.term pre { margin: 0; padding: 0.9rem 1rem; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.85rem; line-height: 1.55; }
 .term pre:focus-visible { outline: 3px solid var(--term-prompt); outline-offset: -3px; }
 .term .prompt { color: var(--term-prompt); }
 .term .dim { color: var(--term-dim); }
