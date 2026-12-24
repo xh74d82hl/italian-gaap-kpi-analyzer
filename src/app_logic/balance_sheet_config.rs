@@ -303,15 +303,15 @@ pub fn get_position_names() -> BTreeMap<String, String> {
     );
     names.insert(
         "64".to_string(),
-        "Utili (perdite) portati a nuovo".to_string(),
+        "Utili (perdite) portati a nuovo (perdite con segno meno)".to_string(),
     );
     names.insert(
         "65".to_string(),
-        "Utile (perdita) dell'esercizio".to_string(),
+        "Utile (perdita) dell'esercizio (perdita con segno meno)".to_string(),
     );
     names.insert(
         "66".to_string(),
-        "Riserva negativa per azioni proprie in portafoglio".to_string(),
+        "Riserva negativa per azioni proprie in portafoglio (sempre sottratta, con o senza segno meno)".to_string(),
     );
     names.insert(
         "67".to_string(),

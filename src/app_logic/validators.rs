@@ -44,6 +44,20 @@ pub fn validate_financial_data(
     (validated_data, errors)
 }
 
+/// Positions that may legitimately be negative: A.VII (59), utili/perdite a
+/// nuovo (64), risultato d'esercizio (65), riserva negativa azioni proprie (66).
+pub const SIGNED_POSITIONS: &[&str] = &["59", "64", "65", "66"];
+
+/// Positions with a negative amount where art. 2424 c.c. expects a positive
+/// one. Non-blocking: the caller shows them as a warning.
+#[allow(dead_code)] // Not rendered yet: the results page will list them.
+pub fn negative_value_warnings(data: &BTreeMap<String, f64>) -> Vec<String> {
+    data.iter()
+        .filter(|(position, value)| **value < 0.0 && !SIGNED_POSITIONS.contains(&position.as_str()))
+        .map(|(position, _)| position.clone())
+        .collect()
+}
+
 #[allow(dead_code)]
 pub fn validate_kpi_selection(
     selected_kpi_keys: &[String],
@@ -108,6 +122,16 @@ mod tests {
 
         assert_eq!(data["31"], 0.0);
         assert!(errors.contains_key("pos_31"));
+    }
+
+    #[test]
+    fn negative_amounts_are_reported_except_for_signed_equity_lines() {
+        let data: BTreeMap<String, f64> = [("31", -5.0), ("65", -10.0), ("66", -3.0), ("79", 4.0)]
+            .iter()
+            .map(|(position, value)| ((*position).to_string(), *value))
+            .collect();
+
+        assert_eq!(negative_value_warnings(&data), vec!["31".to_string()]);
     }
 
     #[test]

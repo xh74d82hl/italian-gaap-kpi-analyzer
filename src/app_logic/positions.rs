@@ -31,6 +31,10 @@ pub const TOTAL_EQUITY: &[&str] = &[
     "52", "53", "54", "55", "56", "57", "58", "59", "64", "65", "66",
 ];
 
+/// A.X Riserva negativa per azioni proprie in portafoglio: always subtracted
+/// in absolute value (see `calculator::get_total_equity`).
+pub const TREASURY_SHARES_RESERVE: &str = "66";
+
 /// B.I Immobilizzazioni immateriali (esclusi i placeholder 8-10).
 pub const INTANGIBLE_ASSETS: &[&str] = &["1", "2", "3", "4", "5", "6", "7"];
 

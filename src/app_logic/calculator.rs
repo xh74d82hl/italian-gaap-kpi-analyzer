@@ -56,9 +56,13 @@ pub fn validate_balance_sheet(data: &BTreeMap<String, f64>) -> BalanceCheck {
         .map(|pos| get_value(data, &pos.to_string()))
         .sum::<f64>()
         + get_sum(data, positions::NON_CURRENT_RECEIVABLES);
+    // Position 66 (A.X) is subtracted in absolute value, as in the KPIs.
+    let treasury = get_value(data, positions::TREASURY_SHARES_RESERVE);
     let liabilities_equity: f64 = (52..=100)
         .map(|pos| get_value(data, &pos.to_string()))
-        .sum();
+        .sum::<f64>()
+        - treasury
+        - treasury.abs();
 
     BalanceCheck {
         valid: (assets - liabilities_equity).abs() < 0.01,
@@ -73,6 +77,24 @@ fn get_value(data: &BTreeMap<String, f64>, position: &str) -> f64 {
 
 fn get_sum(data: &BTreeMap<String, f64>, positions: &[&str]) -> f64 {
     positions.iter().map(|p| get_value(data, p)).sum()
+}
+
+/// Patrimonio netto: A.I–A.IX are summed with the sign typed by the user;
+/// A.X "Riserva negativa per azioni proprie in portafoglio" is always
+/// subtracted in absolute value, whatever sign was typed (statements print it
+/// both as -40.000 and as (40.000)).
+pub fn get_total_equity(data: &BTreeMap<String, f64>) -> f64 {
+    positions::TOTAL_EQUITY
+        .iter()
+        .map(|position| {
+            let value = get_value(data, position);
+            if *position == positions::TREASURY_SHARES_RESERVE {
+                -value.abs()
+            } else {
+                value
+            }
+        })
+        .sum()
 }
 
 fn get_total_assets(data: &BTreeMap<String, f64>) -> f64 {
@@ -191,7 +213,7 @@ fn calculate_cash_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
 fn calculate_debt_to_equity(data: &BTreeMap<String, f64>) -> KpiResult {
     ratio_on_equity(
         get_sum(data, positions::TOTAL_LIABILITIES),
-        get_sum(data, positions::TOTAL_EQUITY),
+        get_total_equity(data),
     )
 }
 
@@ -202,7 +224,7 @@ fn calculate_debt_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
             get_total_assets(data),
             "Divisione per zero (Totale Attivo nullo).",
         ),
-        get_sum(data, positions::TOTAL_EQUITY) < 0.0,
+        get_total_equity(data) < 0.0,
         NEGATIVE_EQUITY_WARNING,
     )
 }
@@ -233,11 +255,11 @@ fn calculate_asset_elasticity_index(data: &BTreeMap<String, f64>) -> KpiResult {
 fn calculate_fixed_asset_coverage_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
     warn_if(
         ratio(
-            get_sum(data, positions::TOTAL_EQUITY),
+            get_total_equity(data),
             get_sum(data, positions::NET_FIXED_ASSETS),
             "Divisione per zero (Immobilizzazioni Nette nulle).",
         ),
-        get_sum(data, positions::TOTAL_EQUITY) < 0.0,
+        get_total_equity(data) < 0.0,
         NEGATIVE_EQUITY_WARNING,
     )
 }
@@ -256,22 +278,19 @@ fn calculate_tax_social_debt_on_assets_ratio(data: &BTreeMap<String, f64>) -> Kp
 
 // Tangible Net Worth: Equity - Intangible Assets
 fn calculate_tangible_net_worth(data: &BTreeMap<String, f64>) -> KpiResult {
-    ok(get_sum(data, positions::TOTAL_EQUITY) - get_sum(data, positions::INTANGIBLE_ASSETS))
+    ok(get_total_equity(data) - get_sum(data, positions::INTANGIBLE_ASSETS))
 }
 
 // Equity Multiplier: Total Assets / Equity
 fn calculate_equity_multiplier(data: &BTreeMap<String, f64>) -> KpiResult {
-    ratio_on_equity(
-        get_total_assets(data),
-        get_sum(data, positions::TOTAL_EQUITY),
-    )
+    ratio_on_equity(get_total_assets(data), get_total_equity(data))
 }
 
 // Long-term Debt to Equity: Long-term debt / Equity
 fn calculate_long_term_debt_to_equity(data: &BTreeMap<String, f64>) -> KpiResult {
     ratio_on_equity(
         get_sum(data, positions::LONG_TERM_DEBT),
-        get_sum(data, positions::TOTAL_EQUITY),
+        get_total_equity(data),
     )
 }
 
@@ -298,8 +317,7 @@ fn calculate_financial_assets_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
 
 // Non-current Assets Coverage: (Equity + Long-term debt) / Non-current assets
 fn calculate_non_current_assets_coverage(data: &BTreeMap<String, f64>) -> KpiResult {
-    let stable_sources =
-        get_sum(data, positions::TOTAL_EQUITY) + get_sum(data, positions::LONG_TERM_DEBT);
+    let stable_sources = get_total_equity(data) + get_sum(data, positions::LONG_TERM_DEBT);
 
     warn_if(
         ratio(
@@ -307,7 +325,7 @@ fn calculate_non_current_assets_coverage(data: &BTreeMap<String, f64>) -> KpiRes
             get_sum(data, positions::NET_FIXED_ASSETS),
             "Divisione per zero (Immobilizzazioni Nette nulle).",
         ),
-        get_sum(data, positions::TOTAL_EQUITY) < 0.0,
+        get_total_equity(data) < 0.0,
         NEGATIVE_EQUITY_WARNING,
     )
 }
@@ -329,7 +347,7 @@ fn calculate_debt_to_equity_excl_tfr(data: &BTreeMap<String, f64>) -> KpiResult 
     let total_liabilities =
         get_sum(data, positions::TOTAL_LIABILITIES) - get_sum(data, positions::TFR);
 
-    ratio_on_equity(total_liabilities, get_sum(data, positions::TOTAL_EQUITY))
+    ratio_on_equity(total_liabilities, get_total_equity(data))
 }
 
 // Debt Ratio Excluding TFR: (Total Liabilities - TFR) / Total Assets
@@ -694,6 +712,21 @@ mod tests {
 
         data.insert("52".into(), 50.0);
         assert!(!validate_balance_sheet(&data).valid);
+    }
+
+    #[test]
+    fn treasury_shares_reserve_is_subtracted_whatever_sign_is_typed() {
+        for typed in [40.0, -40.0] {
+            let mut data = empty_data();
+            data.insert("31".into(), 160.0);
+            data.insert("52".into(), 200.0);
+            data.insert("66".into(), typed);
+
+            assert_eq!(get_total_equity(&data), 160.0);
+            assert_eq!(calculate("tangible_net_worth", &data).value, Some(160.0));
+            let check = validate_balance_sheet(&data);
+            assert!(check.valid, "{check:?}");
+        }
     }
 
     #[test]
