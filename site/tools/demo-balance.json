@@ -1,6 +1,6 @@
 {
-  "_note": "Synthetic balance sheet of an invented company (Meccanica Valdoro S.p.A.). Amounts in euro. Keys are the position numbers used by the input form. Assets and liabilities + equity both total 13,470,000.",
-  "company": "Meccanica Valdoro S.p.A.",
+  "_note": "Synthetic balance sheet of an invented company (Officine Esempio S.p.A.). Amounts in euro. Keys are the position numbers used by the input form. Assets and liabilities + equity both total 13,470,000.",
+  "company": "Officine Esempio S.p.A.",
   "assets": {
     "2": 180000,
     "4": 95000,
