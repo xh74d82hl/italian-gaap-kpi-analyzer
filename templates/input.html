@@ -1,74 +1,90 @@
 {% extends "base.html" %}
 
-{% block title %}Dati Bilancio - KPI CEE Analyzer{% endblock %}
+{% block title %}{% if !errors.is_empty() %}Errore: {% endif %}Dati di bilancio – italian-gaap-kpi-analyzer{% endblock %}
+
+{% macro side(groups) %}
+{% for group in groups %}
+  <fieldset class="position-group">
+    <legend>{{ group.legend }}</legend>
+    {% for item in group.items %}
+      <div class="position-field">
+        <label class="form-label" for="pos-{{ item.pos }}">{{ item.name }} <span class="visually-hidden">(posizione {{ item.pos }})</span>{% if item.required %} <span class="required-tag">Serve ai KPI scelti</span>{% endif %}</label>
+        <div class="input-group">
+          <span class="input-group-text" aria-hidden="true">Pos. {{ item.pos }}</span>
+          <input type="text" class="form-control{% if !item.error.is_empty() %} is-invalid{% endif %}"
+                 id="pos-{{ item.pos }}" name="pos_{{ item.pos }}" value="{{ item.value }}"
+                 inputmode="decimal" autocomplete="off" placeholder="0,00"
+                 {% if !item.error.is_empty() %}aria-invalid="true" aria-describedby="err-pos-{{ item.pos }} hint-importi"{% else %}aria-describedby="hint-importi"{% endif %}>
+        </div>
+        {% if !item.error.is_empty() %}
+          <p class="field-error" id="err-pos-{{ item.pos }}"><strong>Errore:</strong> {{ item.error }}</p>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </fieldset>
+{% endfor %}
+{% endmacro %}
 
 {% block content %}
-  <h1><strong>Inserisci</strong> i Dati di bilancio</h1>
+  <h1>Inserisci i dati di bilancio</h1>
 
-  {% if !error.is_empty() %}
-    <div class="alert alert-danger" role="alert">
-      {{ error }} ({{ error_count }} campi da correggere)
-    </div>
-  {% endif %}
+  <div id="riepilogo-errori" role="alert" aria-live="assertive" tabindex="-1"{% if !errors.is_empty() %} data-focus-on-load{% endif %}>
+    {% if !errors.is_empty() %}
+      <div class="alert alert-danger error-summary">
+        <h2 class="h5 alert-heading">
+          {% if errors.len() == 1 %}C'è 1 valore da correggere{% else %}Ci sono {{ errors.len() }} valori da correggere{% endif %}
+        </h2>
+        <p>I KPI non sono stati calcolati. Correggi i campi elencati qui sotto e premi di nuovo «Calcola KPI». Gli importi che hai inserito sono stati conservati.</p>
+        <ul class="mb-0">
+          {% for error in errors %}
+            <li><a href="#pos-{{ error.pos }}">Pos. {{ error.pos }} – {{ error.name }}</a>{{ error.message }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+  </div>
 
-  <form action="/calculate" method="post" id="input-data-form">
+  <p class="app-muted">
+    Importi in euro: i decimali, al massimo due, si scrivono con la virgola; i punti delle migliaia sono accettati (es. 1234,56 oppure 1.234,56).
+    Un importo con un solo punto seguito da tre cifre (es. 1.234) è letto come migliaia e segnalato nella pagina dei risultati.
+    I campi lasciati vuoti valgono zero. Perdite e riserve negative vanno inserite con il segno meno.
+    Le voci con l'indicazione «Serve ai KPI scelti» entrano nel calcolo dei KPI selezionati; le altre servono solo alla quadratura del bilancio.
+  </p>
+
+  <!-- Short hint read with each field; the paragraph above is plain text. -->
+  <p id="hint-importi" class="visually-hidden">Importo in euro, es. 1234,56 oppure 1.234,56</p>
+
+  <form action="/calculate" method="post" id="input-data-form" novalidate>
     {% for kpi in selected_kpis %}
       <input type="hidden" name="kpi_keys[]" value="{{ kpi }}">
     {% endfor %}
 
     <div class="row g-4">
       <div class="col-md-6">
-        <div class="card h-100 shadow-sm">
-          <div class="card-header fw-bold">ATTIVO</div>
+        <section class="card h-100 shadow-sm" aria-labelledby="titolo-attivo">
+          <h2 class="card-header fw-bold h6 mb-0" id="titolo-attivo">Attivo</h2>
           <div class="card-body p-3">
-            {% for item in assets %}
-              <div class="mb-2">
-                <div class="input-group input-group-sm">
-                  <span class="input-group-text" style="width: 70px;">Pos. {{ item.pos }}</span>
-                  <input type="text" class="form-control{% if !item.error.is_empty() %} is-invalid{% endif %}"
-                         name="pos_{{ item.pos }}" value="{{ item.value }}"
-                         inputmode="decimal" placeholder="0.00"
-                         aria-label="Posizione {{ item.pos }}">
-                </div>
-                <small class="text-muted d-block mb-1 ms-1">{{ item.name }}</small>
-                {% if !item.error.is_empty() %}
-                  <div class="invalid-feedback d-block">{{ item.error }}</div>
-                {% endif %}
-              </div>
-            {% endfor %}
+            {% call side(assets) %}
           </div>
-        </div>
+        </section>
       </div>
 
       <div class="col-md-6">
-        <div class="card h-100 shadow-sm">
-          <div class="card-header fw-bold">PASSIVO E PATRIMONIO NETTO</div>
+        <section class="card h-100 shadow-sm" aria-labelledby="titolo-passivo">
+          <h2 class="card-header fw-bold h6 mb-0" id="titolo-passivo">Passivo e patrimonio netto</h2>
           <div class="card-body p-3">
-            {% for item in liabilities_equity %}
-              <div class="mb-2">
-                <div class="input-group input-group-sm">
-                  <span class="input-group-text" style="width: 70px;">Pos. {{ item.pos }}</span>
-                  <input type="text" class="form-control{% if !item.error.is_empty() %} is-invalid{% endif %}"
-                         name="pos_{{ item.pos }}" value="{{ item.value }}"
-                         inputmode="decimal" placeholder="0.00"
-                         aria-label="Posizione {{ item.pos }}">
-                </div>
-                <small class="text-muted d-block mb-1 ms-1">{{ item.name }}</small>
-                {% if !item.error.is_empty() %}
-                  <div class="invalid-feedback d-block">{{ item.error }}</div>
-                {% endif %}
-              </div>
-            {% endfor %}
+            {% call side(liabilities_equity) %}
           </div>
-        </div>
+        </section>
       </div>
     </div>
 
-    <div class="mt-4 d-flex justify-content-end">
-      <a href="/" class="btn btn-secondary me-2">Indietro</a>
-      <button type="submit" class="btn btn-primary">
-        <i class="bi bi-calculator-fill"></i> Calcola KPI
+    <div class="mt-4 mb-4 d-flex flex-wrap justify-content-end gap-2">
+      <!-- Keep "Calcola KPI" first: Enter in a field presses the first submit button. -->
+      <button type="submit" class="btn btn-primary app-btn">
+        <i class="bi bi-calculator-fill" aria-hidden="true"></i> Calcola KPI
       </button>
+      <button type="submit" formaction="/select" class="btn btn-secondary app-btn">Indietro</button>
     </div>
   </form>
 {% endblock %}

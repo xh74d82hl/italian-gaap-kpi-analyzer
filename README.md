@@ -1,212 +1,192 @@
-<!-- An English version of this README is available here: [README.en.md](./README.en.md) -->
+# italian-gaap-kpi-analyzer — indici di bilancio dallo stato patrimoniale art. 2424 c.c.
 
-# italian-gaap-kpi-analyzer (Calcolatore KPI per Bilanci Italiani) - Versione 0.4.0
+English version: [README.en.md](./README.en.md)
 
-An English version of this README is available here: [README.en.md](./README.en.md)
-
-<!-- Badge: Licenza, Versione Rust, Framework Axum -->
-![Licenza](https://img.shields.io/github/license/VincenzoRocchi/kpi_cee)
-![Versione Rust](https://img.shields.io/badge/rust-2021%20edition-orange)
+![Licenza](https://img.shields.io/github/license/xh74d82hl/italian-gaap-kpi-analyzer)
+![Edizione Rust](https://img.shields.io/badge/rust-2021%20edition-orange)
 ![Axum](https://img.shields.io/badge/axum-0.7-blue)
 
-**Un'applicazione web per calcolare gli Indicatori Chiave di Prestazione (KPI) da bilanci conformi ai principi contabili italiani (OIC, formato CEE).**
+Un'applicazione web locale, scritta in Rust (Axum + Askama), che calcola 19 indici patrimoniali e finanziari a partire dalle voci dello stato patrimoniale nello schema dell'art. 2424 del codice civile.
 
 ## Indice
-- [Informazioni sul Progetto](#informazioni-sul-progetto)
-- [Funzionalità](#funzionalità)
-- [Screenshot Dimostrativi](#screenshot-dimostrativi)
-- [Guida all'Installazione](#guida-allinstallazione)
-- [Come si Usa](#come-si-usa)
-- [Creare il Proprio Eseguibile](#creare-il-proprio-eseguibile)
+
+- [Che cos'è e a chi serve](#che-cosè-e-a-chi-serve)
+- [Limiti e problemi noti](#limiti-e-problemi-noti)
+- [Che cosa calcola](#che-cosa-calcola)
+- [Schermate](#schermate)
+- [Installazione e avvio](#installazione-e-avvio)
+- [Come si usa](#come-si-usa)
+- [Riservatezza](#riservatezza)
+- [Test](#test)
 - [Documentazione](#documentazione)
-- [Dipendenze](#dipendenze)
-- [Licenza](#licenza)
+- [Roadmap](#roadmap)
 - [Contribuire](#contribuire)
-- [Sviluppo](#sviluppo)
-- [CI/CD Pipeline (Rilasci Automatici)](#cicd-pipeline-rilasci-automatici)
-- [Roadmap / Sviluppi Futuri](#roadmap--sviluppi-futuri)
-- [Contatti](#contatti)
+- [Licenza](#licenza)
 
-## Informazioni sul Progetto
+## Che cos'è e a chi serve
 
-KPI CEE è uno strumento web scritto in Rust (Axum + Askama) pensato per analisti finanziari, commercialisti, studenti e imprenditori. Semplifica l'analisi dei bilanci calcolando automaticamente i principali indicatori finanziari (KPI) secondo la struttura definita dal Codice Civile Italiano (Art. 2424 - formato CEE).
+Si scelgono gli indici, si digitano le voci dello stato patrimoniale e si ottiene, per ogni indice, il valore, la formula applicata con le voci di bilancio che la compongono e gli eventuali avvisi. È pensata per chi legge bilanci italiani redatti in forma ordinaria: commercialisti, revisori, analisti, studenti, imprenditori.
 
-Il progetto è open source, gratuito da usare, modificare e distribuire. Usalo come strumento di apprendimento, calcolatore rapido o adattalo alle tue esigenze!
+È uno strumento di calcolo, non un giudizio sull'impresa: non assegna voti e non applica soglie prive di fonte.
 
-## Funzionalità
+## Limiti e problemi noti
 
-- **Conformità ai Principi Contabili Italiani (OIC):** Strutturato secondo il formato CEE ufficiale.
-- **19 KPI disponibili:** Current Ratio, Quick Ratio, Cash Ratio, Debt to Equity, Debt Ratio, Working Capital, indici di rigidità ed elasticità, copertura delle immobilizzazioni, patrimonio netto tangibile e altri ancora.
-- **Interfaccia Web Intuitiva:** Seleziona facilmente i KPI e inserisci i dati di bilancio.
-- **Risultati Dettagliati:** Visualizza i KPI calcolati con interpretazioni.
-- **Esportazione PDF:** Stampa i risultati (sintesi o report completo) direttamente dal browser.
-- **Binario autonomo:** CSS e template sono compilati dentro l'eseguibile, che non richiede file esterni.
+**Verifica la formula prima di citare un risultato.** Per ogni indice esistono più definizioni in dottrina e nella prassi: quella applicata qui, con le fonti e le alternative scartate, è in [docs/kpi/definitions.md](./docs/kpi/definitions.md).
 
-## Screenshot Dimostrativi
+- **Solo stato patrimoniale.** Nessun indice usa il conto economico (art. 2425 c.c.): niente ROE, ROI, EBITDA, posizione finanziaria netta, DSCR.
+- **Bilancio abbreviato (art. 2435-bis) e micro (art. 2435-ter) non pienamente supportati.** Non c'è una modalità dedicata; alcuni indici risultano approssimati o «n.d.». I casi sono elencati alla fine di [docs/kpi/definitions.md](./docs/kpi/definitions.md).
+- **Quick ratio.** I ratei e risconti attivi restano fuori dal numeratore, per scelta documentata. Tre dei 95 valori di riferimento (i casi golden) usano la lettura opposta e non sono riprodotti: un test ignorato tiene aperta la questione.
+- **Scelte reversibili.** Alcune classificazioni (fondi e TFR considerati interamente oltre 12 mesi, trattamento dei crediti verso soci, numeratore degli indici «debiti e ratei») sono decisioni motivate ma discutibili: sono elencate nella tabella «Decisioni» di [docs/kpi/definitions.md](./docs/kpi/definitions.md), con il modo per tornare indietro.
+- **I binari della versione 0.4.0 contengono le formule vecchie.** Nomi e risultati di diversi indici sono cambiati dopo quella versione (vedi [CHANGELOG.md](./CHANGELOG.md)). Per avere le formule descritte qui occorre compilare dal sorgente.
+- **La pagina di inserimento mostra tutte le voci** dello schema, non solo quelle richieste dagli indici scelti.
+- **Attenzione se incolli importi con il punto: `1.234` qui vale 1234.** Un solo punto seguito da esattamente tre cifre è letto come separatore delle migliaia; la versione 0.4.0 lo leggeva come decimale (poco più di uno). La pagina dei risultati lo segnala in alto ed elenca, dopo il riepilogo, ogni importo letto così. Il contrario, `1,234`, è ambiguo e viene rifiutato. Le regole complete sono in [Come si usa](#come-si-usa).
+- **Indirizzo fisso.** Il server ascolta sempre su `127.0.0.1:5001`; per cambiarlo occorre ricompilare.
+- **Interfaccia solo in italiano.**
+- **Nessun salvataggio.** I dati non sono conservati tra una sessione e l'altra e non c'è importazione o esportazione di file. Il pulsante «Stampa PDF» apre la stampa del browser.
 
-Di seguito alcuni screenshot che illustrano le principali funzionalità e il flusso di lavoro dell'applicazione:
+## Che cosa calcola
 
-*I dati utilizzati negli screenshot sono disponibili nella cartella `demo-screenshots/data`.*
+Diciannove indici, tutti dallo stato patrimoniale riclassificato secondo il criterio finanziario:
 
-### Selezione KPI
+- **Liquidità:** liquidità corrente, liquidità immediata (quick ratio), liquidità di cassa, capitale circolante netto e sua incidenza sull'attivo.
+- **Indebitamento:** indebitamento complessivo (mezzi di terzi / patrimonio netto), indebitamento sul totale attivo, moltiplicatore del capitale proprio, debiti finanziari oltre 12 mesi su patrimonio netto, i due indici «debiti e ratei» (esclusi fondi e TFR) su patrimonio netto e su totale attivo, debiti tributari e previdenziali su attivo.
+- **Struttura e copertura:** rigidità ed elasticità degli attivi, copertura degli immobilizzi, copertura delle attività non correnti, patrimonio netto tangibile, incidenza delle attività immateriali e di quelle finanziarie.
 
-![Screenshot della pagina di selezione KPI, con l'elenco degli indicatori disponibili](demo-screenshots/selezione%20kpi.png)
-*Scegli quali KPI calcolare dall'elenco disponibile.*
+Definizioni, formule sui codici di voce e fonti: [docs/kpi/definitions.md](./docs/kpi/definitions.md). Cinque bilanci di fantasia calcolati passo per passo, in modo indipendente dal codice: [docs/kpi/golden-cases.md](./docs/kpi/golden-cases.md).
 
-### Selezione KPI (Scorrimento)
+In più:
 
-![Screenshot della pagina di selezione KPI dopo lo scorrimento, con più opzioni visibili](demo-screenshots/selezione%20kpi_1.png)
-*Vista della pagina di selezione KPI dopo aver effettuato lo scroll per vedere più opzioni.*
+- **Controllo di quadratura** al centesimo (attivo = passivo e patrimonio netto) sugli stessi totali usati dagli indici.
+- **Stati espliciti:** «n.s.» (non significativo) quando il patrimonio netto è negativo o nullo, «n.d.» (non determinabile) quando il denominatore è nullo. Mai zero o infinito al posto di un valore che non esiste.
+- **Avvisi** sui valori negativi e sul segno della riserva negativa per azioni proprie, che viene normalizzato.
+- **Note di lettura con fonte:** i testi di [docs/kpi/interpretation.md](./docs/kpi/interpretation.md) sono mostrati nella pagina dei risultati, nella sezione «Come leggerlo» di ogni indice. Tre indici riportano un riferimento settoriale storico (CNDCEC 2019); gli altri sedici non hanno alcuna soglia.
 
-### Inserimento Dati
+## Schermate
 
-![Screenshot della pagina di inserimento dati, dove l'utente inserisce i dati di bilancio](demo-screenshots/inserimento%20dati.png)
-*Inserisci i dati di bilancio richiesti per il calcolo dei KPI.*
+Larghezza 1280 px e 390 px.
+
+### Selezione degli indici
+
+![Pagina di selezione: elenco degli indici raggruppati per categoria, con casella di spunta e descrizione](demo-screenshots/select-kpi-1280.png)
+
+![La stessa pagina di selezione a 390 px](demo-screenshots/select-kpi-390.png)
+
+### Inserimento dei dati
+
+![Pagina di inserimento: voci dello stato patrimoniale raggruppate secondo l'art. 2424 c.c.](demo-screenshots/input-data-1280.png)
+
+![La stessa pagina di inserimento a 390 px](demo-screenshots/input-data-390.png)
+
+### Errori di inserimento
+
+![Pagina di inserimento con il riepilogo degli errori in alto e il messaggio accanto a ogni campo errato](demo-screenshots/input-errors-1280.png)
+
+![Gli stessi errori di inserimento a 390 px](demo-screenshots/input-errors-390.png)
 
 ### Risultati
 
-![Screenshot della pagina dei risultati, con i KPI calcolati e le relative interpretazioni](demo-screenshots/risultati.png)
-*Visualizza i KPI calcolati e le relative interpretazioni.*
+![Pagina dei risultati: valore, formula e avvisi di ogni indice, con l'esito del controllo di quadratura](demo-screenshots/results-1280.png)
 
-## Guida all'Installazione
+![La stessa pagina dei risultati a 390 px](demo-screenshots/results-390.png)
 
-Ci sono due modi principali per utilizzare KPI CEE:
+![Risultati a 390 px con indici negli stati «n.s.» e «n.d.»](demo-screenshots/results-states-390.png)
 
-### 1. Utilizzo dei Rilasci Precompilati (Windows & Linux)
+## Installazione e avvio
 
-Scarica i binari già pronti per Windows e Linux. Il workflow di rilascio attuale produce solo build native per questi due sistemi: non sono disponibili binari precompilati per macOS, per cui su macOS occorre eseguire dal codice sorgente (vedi sotto).
+### Dal sorgente (consigliato)
 
-1. Vai alla **[pagina dei rilasci](https://github.com/VincenzoRocchi/kpi_cee/releases)**.
-2. Scarica l'archivio per il tuo sistema operativo (es. `kpi_cee-windows.zip` o `kpi_cee-linux.tar.gz`).
-3. Estrai l'archivio.
-4. Avvia l'eseguibile `kpi_cee` (su Windows `kpi_cee.exe`) presente nella cartella estratta. Non servono altri file: template e CSS sono inclusi nel binario.
-5. Apri il browser su `http://127.0.0.1:5001`.
-
-Per istruzioni dettagliate e specifiche per il sistema operativo, consulta la **[Guida all'Installazione nei Docs](./docs/01_installation.md)**.
-
-### 2. Esecuzione dal Codice Sorgente (Consigliato per macOS, valido anche per Windows/Linux)
-
-Questo metodo offre maggiore flessibilità, permette di ricevere gli ultimi aggiornamenti ed è ideale se vuoi vedere o modificare il codice.
-
-#### Installazione di Rust
-
-Il progetto richiede un toolchain Rust stabile. Il modo consigliato per installarlo è [`rustup`](https://rustup.rs):
-
-- **macOS/Linux:**
-
-    ```bash
-    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-    ```
-
-- **Windows:** scarica ed esegui `rustup-init.exe` dalla pagina [rustup.rs](https://rustup.rs).
-
-Dopo l'installazione verifica che tutto funzioni:
+Servono [Git](https://git-scm.com/) e una toolchain Rust stabile installata con [rustup](https://rustup.rs).
 
 ```bash
-rustc --version
-cargo --version
+git clone https://github.com/xh74d82hl/italian-gaap-kpi-analyzer.git
+cd italian-gaap-kpi-analyzer
+cargo run --release
 ```
 
-Non sono richiesti Python, ambienti virtuali, `pip`, `uv` o variabili d'ambiente come `SECRET_KEY`.
+Quando compare `Server running on http://127.0.0.1:5001`, apri quell'indirizzo nel browser. Se la porta 5001 è occupata il programma lo dice ed esce con stato 1.
 
-#### Passaggi di Setup
-
-1. **Prerequisiti:**
-    - **Rust stabile** installato tramite [rustup](https://rustup.rs).
-    - **Git:** Per clonare il repository ([Guida all'installazione di Git](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git)).
-
-2. **Clona il repository:**
-
-    ```bash
-    git clone https://github.com/VincenzoRocchi/kpi_cee.git
-    cd kpi_cee
-    ```
-
-3. **Avvia l'applicazione:**
-
-    ```bash
-    cargo run
-    ```
-
-    Cargo scarica e compila automaticamente le dipendenze dichiarate in `Cargo.toml`. Al termine il server si mette in ascolto su `http://127.0.0.1:5001`: apri il browser su quell'indirizzo.
-
-    Se la porta 5001 è già occupata, il processo mostra un messaggio esplicativo e termina con stato 1 invece di andare in panic.
-
-Per ulteriori dettagli, consulta la **[Guida all'Installazione per l'Esecuzione dal Sorgente](./docs/01_installation.md#option-2-running-from-source-code)**.
-
-## Come si Usa
-
-1. Dopo aver avviato l'applicazione, apri il browser e vai su `http://127.0.0.1:5001`.
-2. Seleziona i KPI che vuoi calcolare dall'elenco (19 disponibili).
-3. Inserisci i dati di bilancio richiesti nella pagina `/input`.
-4. Invia il modulo: i KPI calcolati e le relative interpretazioni vengono mostrati nella pagina dei risultati.
-5. Opzionalmente, esporta i risultati in PDF.
-
-Il flusso delle pagine è: `/` (selezione KPI) → `POST /input` → `/input` (dati di bilancio) → `POST /calculate` → pagina dei risultati. Una richiesta `GET /calculate` reindirizza alla home. Se non viene selezionato alcun KPI viene mostrata una pagina di errore con un messaggio esplicativo.
-
-## Creare il Proprio Eseguibile
-
-Se hai modificato il codice o vuoi creare un binario personalizzato, compila in modalità release:
+Per ottenere solo l'eseguibile:
 
 ```bash
 cargo build --release
+./target/release/italian-gaap-kpi-analyzer
 ```
 
-Il binario viene prodotto in `target/release/italian-gaap-kpi-analyzer` (su Windows `target/release/italian-gaap-kpi-analyzer.exe`). È autocontenuto: può essere copiato e avviato da qualsiasi directory.
+L'eseguibile è autonomo: template, fogli di stile, Bootstrap e icone sono compilati al suo interno, quindi si può copiare e avviare da qualsiasi cartella.
 
-Istruzioni dettagliate sono disponibili nella **[Guida alla compilazione dai sorgenti](./docs/02_building_from_source.md)**.
+### Binari precompilati (versione 0.4.0, formule vecchie)
+
+Nella [pagina dei rilasci](https://github.com/xh74d82hl/italian-gaap-kpi-analyzer/releases) ci sono i binari della 0.4.0 per Linux e Windows (non per macOS). **Contengono le formule e l'interfaccia precedenti alla revisione descritta in questo README**: usali solo sapendo che nomi e risultati di diversi indici differiscono. Dettagli in [docs/01_installation.md](./docs/01_installation.md).
+
+## Come si usa
+
+1. Apri `http://127.0.0.1:5001` e scegli gli indici.
+2. Inserisci le voci dello stato patrimoniale. Un campo lasciato vuoto vale zero nelle somme; fa eccezione l'indice dei debiti tributari e previdenziali, che risulta «n.d.» se nessuno dei suoi campi è compilato.
+   Gli importi si scrivono in notazione italiana:
+   - `1234,56`, `1.234,56` e `1.234.567` sono letti come ci si aspetta;
+   - `1.234` (un solo punto seguito da esattamente tre cifre) vale 1234 ed è segnalato nella pagina dei risultati;
+   - `1234.56` resta un decimale: lì il punto non può separare le migliaia;
+   - i decimali sono al massimo due: `1,234`, `150,000`, `0.500` e `1234.567` sono rifiutati, con il modo giusto di scriverli;
+   - un importo negativo si scrive con il segno meno davanti (`-1.234,56`), non tra parentesi;
+   - sono rifiutati anche la notazione anglosassone (`1,234.56`), più di una virgola, i punti fuori posto (`1.23.456`), la notazione esponenziale (`1e5`), il segno `+`, i simboli di valuta, le lettere, gli spazi e gli apostrofi dentro il numero, e gli importi da 10<sup>15</sup> euro in su.
+3. Se un valore non è valido, la pagina torna con un riepilogo degli errori in alto, un messaggio accanto a ogni campo e i valori già digitati.
+4. Leggi i risultati: valore, formula, avvisi e controllo di quadratura.
+5. Per correggere un importo usa «Modifica dati», per calcolare altri indici «Cambia selezione KPI»: in entrambi i casi gli importi restano come li hai scritti. «Nuova analisi» riparte da zero.
+6. Per conservare il risultato usa «Stampa PDF»: apre la stampa del browser, con un foglio di stile dedicato.
+
+## Riservatezza
+
+Il server ascolta solo su `127.0.0.1`, cioè sul tuo computer. Le pagine non caricano nulla da terze parti: Bootstrap e le icone sono dentro l'eseguibile. I dati inseriti non vengono scritti su disco né inviati altrove. Gli importi non compaiono mai negli indirizzi delle pagine, quindi non finiscono nella cronologia, e il browser riceve l'istruzione di non conservare le pagine in cache.
+
+## Test
+
+```bash
+cargo test
+```
+
+La suite comprende:
+
+- un test che ricalcola ogni indice dalla formula stampata nella pagina e lo confronta con il risultato del programma, così testo e calcolo non possono divergere (`src/app_logic/formulas.rs`);
+- test unitari sulle formule, sulla quadratura, sulla lettura degli importi, sui validatori e sulle voci richieste da ciascun indice;
+- test «golden»: i cinque bilanci di [docs/kpi/golden-cases.md](./docs/kpi/golden-cases.md), calcolati senza leggere il codice, confrontati con i risultati del programma (`tests/golden/cases.json`);
+- test di proprietà: identità e invarianti contabili verificati su bilanci generati (`src/app_logic/property_tests.rs`);
+- test del flusso HTTP eseguiti in memoria, senza aprire porte (`tests/http_flow.rs`): pagine, codici di stato, messaggi di errore, conservazione dei valori digitati, assenza di richieste a terze parti.
+
+Un test è ignorato di proposito e documenta una questione aperta: il numeratore del quick ratio.
+
+I controlli eseguiti dalla CI a ogni pull request sono:
+
+```bash
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
+cargo test --all
+cargo build --release
+```
 
 ## Documentazione
 
-Per informazioni più approfondite, inclusa la struttura del progetto e le linee guida per contribuire, visita la nostra **[Documentazione](./docs/README.md)**.
+- [docs/README.md](./docs/README.md): indice della documentazione (in inglese).
+- [docs/kpi/definitions.md](./docs/kpi/definitions.md): definizioni, fonti e decisioni reversibili.
+- [docs/kpi/golden-cases.md](./docs/kpi/golden-cases.md): casi di riferimento.
+- [CHANGELOG.md](./CHANGELOG.md): che cosa è cambiato rispetto alla 0.4.0.
 
-## Dipendenze
+## Roadmap
 
-- Rust (edizione 2021) con toolchain stabile via [rustup](https://rustup.rs)
-- [Axum](https://github.com/tokio-rs/axum) 0.7 (server HTTP)
-- [Askama](https://github.com/djc/askama) 0.12 (template compilati)
-- Altre dipendenze elencate in `Cargo.toml` (`tokio`, `serde`, `chrono`, `validator`, ...)
+Non ancora realizzato:
 
-## Licenza
-
-Questo progetto è distribuito secondo i termini descritti nel file [LICENSE](./LICENSE).
+- interfaccia in italiano e in inglese;
+- mapping personalizzabili delle voci;
+- indici dal conto economico (art. 2425 c.c.);
+- posizione finanziaria netta e indici di sostenibilità del debito;
+- varianti dello Z-score di Altman;
+- importazione ed esportazione XBRL, CSV e JSON;
+- modalità per il bilancio abbreviato;
+- altri principi contabili (per esempio IFRS).
 
 ## Contribuire
 
-Contributi, suggerimenti e segnalazioni di bug sono benvenuti! Consulta la nostra **[Guida per i contributori](./docs/04_contributing.md)** per maggiori dettagli.
+Segnalazioni e proposte: [GitHub Issues](https://github.com/xh74d82hl/italian-gaap-kpi-analyzer/issues). Regole per i contributi, compreso come aggiungere un indice: [docs/04_contributing.md](./docs/04_contributing.md).
 
-## Sviluppo
+## Licenza
 
-Se vuoi contribuire o modificare il codice:
-
-- Segui i passaggi della sezione "Esecuzione dal Codice Sorgente" per installare il toolchain Rust.
-- Esegui i test con Cargo:
-
-    ```bash
-    cargo test
-    ```
-
-    La suite copre il calcolatore KPI, il controllo di quadratura del bilancio, i validatori e i requisiti dei KPI. Il vecchio file `tests/test_calculator.py.legacy` è la suite Python storica: non viene eseguita da `cargo test` ed è mantenuto solo come riferimento.
-
-- Prima di inviare una modifica, formatta e verifica il codice:
-
-    ```bash
-    cargo fmt
-    cargo clippy --all-targets -- -D warnings
-    ```
-
-## CI/CD Pipeline (Rilasci Automatici)
-
-Questo progetto utilizza GitHub Actions per compilare automaticamente i binari nativi per Windows e Linux e creare un nuovo rilascio GitHub quando viene pubblicato un tag di versione corrispondente a `v0.4.*` (es. `v0.4.0`). Gli archivi pubblicati contengono il solo eseguibile, senza template o file statici esterni. Consulta il [workflow](./.github/workflows/release.yml) per i dettagli.
-
-## Roadmap / Sviluppi Futuri
-
-Funzionalità e miglioramenti previsti:
-- Supporto multilingua (italiano/inglese)
-- Possibile supporto per altri standard di bilancio (es. IFRS)
-- Più mapping e possibilità di standardizzarli per vari casi d'uso
-- Mapping personalizzabili dall'utente (l'utente può implementare la propria logica di mapping se necessario)
-
-## Contatti
-
-Per domande, supporto o suggerimenti, apri una issue sulla [pagina GitHub Issues](https://github.com/VincenzoRocchi/kpi_cee/issues) o contatta il maintainer tramite l'email indicata nel profilo del repository.
+MIT: vedi [LICENSE](./LICENSE). Bootstrap e Bootstrap Icons, inclusi in `static/vendor/`, sono distribuiti con le rispettive licenze MIT, presenti nelle loro cartelle.
