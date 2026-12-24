@@ -1,52 +1,71 @@
-# Project Structure (Version 0.3.x Beta)
+# Project Structure (Version 0.4.0)
 
-This document outlines the main directories and files in the KPI CEE project.
+This document outlines the main directories and files in the KPI CEE project. The application is written in Rust (edition 2021) using Axum 0.7 for HTTP and Askama for server-side templates.
 
 ```
-kpi_cee/
-├── app.py                     # Main Flask application runner and routes
-├── app_logic/                 # Core application logic and data
-│   ├── __init__.py            # Makes app_logic a Python package
-│   ├── calculator.py          # KPI calculation functions
-│   ├── constants.py           # Data definitions (balance sheet, KPIs, etc.)
-│   └── validators.py          # Input validation functions
-├── static/                    # Static assets (CSS, JS, images)
+italian-gaap-kpi-analyzer/
+├── Cargo.toml                 # Package metadata and dependencies
+├── Cargo.lock                 # Locked dependency versions
+├── src/
+│   ├── main.rs                # Axum router, handlers, and template structs
+│   └── app_logic/             # Core application logic
+│       ├── mod.rs             # Module declarations
+│       ├── calculator.rs      # KPI calculation and balance-sheet check
+│       ├── positions.rs       # Balance-sheet position definitions
+│       ├── kpi_config.rs      # KPI definitions and the 19 available KPIs
+│       ├── kpi_requirements_logic.rs # Which positions each KPI requires
+│       ├── balance_sheet_config.rs   # Balance-sheet layout data
+│       ├── validators.rs      # Financial data and KPI selection validation
+│       ├── constants.rs       # Shared constants
+│       └── mappings_config.rs # Mapping definitions
+├── templates/                 # Askama templates, compiled into the binary
+│   ├── base.html              # Common layout
+│   ├── select_kpi.html        # KPI selection page (/)
+│   ├── input.html             # Financial data input form (/input)
+│   ├── results.html           # KPI results display (/calculate)
+│   └── error.html             # Friendly error page
+├── static/
 │   └── css/
-│       └── custom.css
-├── templates/                 # HTML templates for the web interface
-│   ├── base.html              # Base template with common layout
-│   ├── input.html             # Financial data input form
-│   ├── results.html           # KPI results display
-│   ├── select_kpi.html        # KPI selection page
-│   └── partials/              # (If you add partial templates)
-├── tests/                     # Test suite for the application
-│   ├── __init__.py            # Makes tests a Python package
-│   └── test_calculator.py     # Tests for KPI calculations
-├── .github/                   # GitHub Actions workflows
+│       └── custom.css         # Stylesheet, embedded via include_str!
+├── tests/
+│   └── test_calculator.py.legacy  # Legacy Python test suite (reference only, not run by Cargo)
+├── .github/
 │   └── workflows/
-│       └── release.yml        # Workflow for building and releasing executables
+│       └── release.yml        # Builds Linux/Windows binaries and publishes releases
 ├── docs/                      # Project documentation
-│   ├── README.md              # Overview of documentation
+│   ├── README.md              # Documentation overview
 │   ├── 01_installation.md     # How to install and run
-│   ├── 02_building_from_source.md # How to build executables
+│   ├── 02_building_from_source.md # How to build the release binary
 │   ├── 03_project_structure.md# This file
-│   └── 04_contributing.md     # Guidelines for contributors (placeholder)
-├── pyproject.toml             # Project metadata and dependencies (PEP 517/518)
-├── requirements.txt           # Pinned dependencies for deployment/reproducibility
-├── README.md                  # Main project README
-├── .gitignore                 # Specifies intentionally untracked files that Git should ignore
+│   └── 04_contributing.md     # Guidelines for contributors
+├── demo-screenshots/          # Screenshots (and sample data) used in the READMEs
+├── README.md                  # Main project README (Italian)
+├── README.en.md               # English README
+├── CHANGELOG.md               # Release history
+├── .gitignore                 # Intentionally untracked files
 └── LICENSE                    # Project license information
 ```
 
-## Key Components:
+## Key Components
 
-*   **`app.py`**: The entry point for the Flask web application. It handles routing, request processing, and interactions with the `app_logic` components.
-*   **`app_logic/`**: This directory is the heart of the application's business logic.
-    *   `constants.py`: Defines all fixed data structures, such as the balance sheet format, KPI definitions, available KPIs, position names, etc.
-    *   `calculator.py`: Contains functions for performing the actual KPI calculations and validating the overall balance sheet data.
-    *   `validators.py`: Provides functions to validate user inputs, such as financial data and KPI selections.
-*   **`templates/`**: Contains HTML templates used by Flask to render the web pages.
-*   **`static/`**: Holds static files like CSS stylesheets, JavaScript files (if any), and images.
-*   **`tests/`**: Contains automated tests for the application, primarily focusing on the calculation logic in `calculator.py`.
-*   **`.github/workflows/release.yml`**: Defines the CI/CD pipeline using GitHub Actions to automatically build executables for Windows, macOS, and Linux, and create a GitHub Release with these assets whenever a new version tag (e.g., `v0.2.1`) is pushed.
-*   **`docs/`**: Contains detailed documentation for users and developers. 
+*   **`src/main.rs`**: The entry point. It defines the Axum `Router`, the request handlers (`/`, `/input`, `/calculate`, `/static/css/custom.css`), the Askama template structs, and the server bootstrap. It binds to `127.0.0.1:5001`; if the port is taken, it prints a friendly message and exits with status 1. The stylesheet is embedded with `include_str!("../static/css/custom.css")`.
+*   **`src/app_logic/`**: The business logic, tested through `#[cfg(test)]` modules.
+    *   `calculator.rs`: Performs the KPI calculations and the balance-sheet integrity check.
+    *   `kpi_config.rs`: Defines the KPIs, including the 19 available ones.
+    *   `kpi_requirements_logic.rs`: Maps each KPI to the balance-sheet positions it needs.
+    *   `positions.rs` / `balance_sheet_config.rs`: Define the CEE-format balance-sheet positions and layout.
+    *   `validators.rs`: Validates user input and KPI selection.
+    *   `constants.rs` / `mappings_config.rs`: Shared constants and mapping definitions.
+*   **`templates/`**: Askama templates. They are compiled into the executable, so changes require a rebuild.
+*   **`static/css/custom.css`**: The only static asset, embedded in the binary at compile time.
+*   **`tests/test_calculator.py.legacy`**: The historical Python test suite. It is **not** part of the Rust build and is not run by `cargo test`; the active tests live in `src/app_logic/`. Run `cargo test` instead.
+*   **`.github/workflows/release.yml`**: CI/CD pipeline. On tags matching `v0.4.*` it builds native Linux and Windows binaries, packages them, and publishes a GitHub Release.
+*   **`docs/`**: Detailed documentation for users and developers.
+
+## Request Flow
+
+1. `GET /` — KPI selection page (19 KPIs available from `kpi_config.rs`).
+2. `POST /input` — validates the selected KPIs and renders the balance-sheet input form.
+3. `POST /calculate` — validates the submitted data and renders the results page.
+4. `GET /calculate` — redirects to `/`.
+5. An empty KPI selection results in a friendly error page or redirect rather than a crash.

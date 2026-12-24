@@ -1,160 +1,163 @@
 use std::collections::BTreeMap;
 
-#[allow(dead_code)]
+use super::positions;
+
+/// Positions required to calculate each KPI.
+///
+/// These lists drive which form fields are mandatory. They mirror the groups in
+/// [`super::positions`] so the calculator and the form cannot drift apart.
 pub fn get_kpi_requirements() -> BTreeMap<String, Vec<String>> {
     let mut requirements = BTreeMap::new();
-    
-    // Current Ratio
-    requirements.insert("current_ratio".to_string(), 
-        vec!["31", "32", "33", "34", "35", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50",
-             "79", "80", "81", "82", "83", "84", "85", "86", "87", "88"]
-            .iter().map(|s| s.to_string()).collect());
-    
-    // Quick Ratio  
-    requirements.insert("quick_ratio".to_string(),
-        vec!["39", "40", "41", "42", "43", "45", "46", "47", "48",
-             "79", "80", "81", "82", "83", "84", "85", "86", "87", "88"]
-            .iter().map(|s| s.to_string()).collect());
-            
-    // Cash Ratio
-    requirements.insert("cash_ratio".to_string(),
-        vec!["49", "50", "79", "80", "81", "82", "83", "84", "85", "86", "87", "88"]
-            .iter().map(|s| s.to_string()).collect());
-            
-    // Debt to Equity
-    requirements.insert("debt_to_equity".to_string(),
-        vec!["67", "68", "69", "100", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "80", "81", "82", "83", "84", "85", "86", "87", "88",
-             "52", "53", "54", "55", "56", "57", "58", "59", "64", "65", "66"]
-            .iter().map(|s| s.to_string()).collect());
-    
-    // Debt Ratio
-    requirements.insert("debt_ratio".to_string(),
-        vec!["67", "68", "69", "100", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "80", "81", "82", "83", "84", "85", "86", "87", "88",
-             "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30",
-             "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50"]
-            .iter().map(|s| s.to_string()).collect());
-    
-    // Working Capital
-    requirements.insert("working_capital".to_string(),
-        vec!["31", "32", "33", "34", "35", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50",
-             "79", "80", "81", "82", "83", "84", "85", "86", "87", "88"]
-            .iter().map(|s| s.to_string()).collect());
-    
-    // Asset Rigidity Index
-    requirements.insert("asset_rigidity_index".to_string(),
-        vec!["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30",
-             "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50"]
-            .iter().map(|s| s.to_string()).collect());
-    
-    // Asset Elasticity Index
-    requirements.insert("asset_elasticity_index".to_string(),
-        vec!["31", "32", "33", "34", "35", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50",
-             "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50"]
-            .iter().map(|s| s.to_string()).collect());
-    
-    // Fixed Asset Coverage Ratio
-    requirements.insert("fixed_asset_coverage_ratio".to_string(),
-        vec!["52", "53", "54", "55", "56", "57", "58", "59", "64", "65", "66",
-             "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30"]
-            .iter().map(|s| s.to_string()).collect());
-    
-    // Tax/Social Debt on Assets Ratio
-    requirements.insert("tax_social_debt_on_assets_ratio".to_string(),
-        vec!["85", "86",
-             "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50"]
-            .iter().map(|s| s.to_string()).collect());
-    
-    // Tangible Net Worth
-    requirements.insert("tangible_net_worth".to_string(),
-        vec!["52", "53", "54", "55", "56", "57", "58", "59", "64", "65", "66",
-             "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
-            .iter().map(|s| s.to_string()).collect());
-    
-    // Equity Multiplier
-    requirements.insert("equity_multiplier".to_string(),
-        vec!["31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50",
-             "52", "53", "54", "55", "56", "57", "58", "59", "64", "65", "66"]
-            .iter().map(|s| s.to_string()).collect());
-    
-    // Long-term Debt to Equity
-    requirements.insert("long_term_debt_to_equity".to_string(),
-        vec!["70", "71", "72", "73", "74", "75", "76", "77", "78",
-             "52", "53", "54", "55", "56", "57", "58", "59", "64", "65", "66"]
-            .iter().map(|s| s.to_string()).collect());
-    
-    // Intangible Assets Ratio
-    requirements.insert("intangible_assets_ratio".to_string(),
-        vec!["1", "2", "3", "4", "5", "6", "7", "8", "9", "10",
-             "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50"]
-            .iter().map(|s| s.to_string()).collect());
-    
-    // Financial Assets Ratio
-    requirements.insert("financial_assets_ratio".to_string(),
-        vec!["46", "47", "48",
-             "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30",
-             "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50"]
-            .iter().map(|s| s.to_string()).collect());
-    
-    // Non-current Assets Coverage
-    requirements.insert("non_current_assets_coverage".to_string(),
-        vec!["52", "53", "54", "55", "56", "57", "58", "59", "64", "65", "66",
-             "70", "71", "72", "73", "74", "75", "76", "77", "78",
-             "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30"]
-            .iter().map(|s| s.to_string()).collect());
-    
-    // Net Working Capital Ratio
-    requirements.insert("net_working_capital_ratio".to_string(),
-        vec!["31", "32", "33", "34", "35", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50",
-             "79", "80", "81", "82", "83", "84", "85", "86", "87", "88",
-             "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50"]
-            .iter().map(|s| s.to_string()).collect());
-    
-    // Debt to Equity Excl TFR
-    requirements.insert("debt_to_equity_excl_tfr".to_string(),
-        vec!["67", "68", "69", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "80", "81", "82", "83", "84", "85", "86", "87", "88",
-             "52", "53", "54", "55", "56", "57", "58", "59", "64", "65", "66"]
-            .iter().map(|s| s.to_string()).collect());
-    
-    // Debt Ratio Excl TFR
-    requirements.insert("debt_ratio_excl_tfr".to_string(),
-        vec!["67", "68", "69", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "80", "81", "82", "83", "84", "85", "86", "87", "88",
-             "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50"]
-            .iter().map(|s| s.to_string()).collect());
-    
+
+    let current_assets = positions::owned(positions::CURRENT_ASSETS);
+    let current_liabilities = positions::owned(positions::CURRENT_LIABILITIES);
+    let total_assets = positions::owned(positions::TOTAL_ASSETS);
+    let total_equity = positions::owned(positions::TOTAL_EQUITY);
+    let net_fixed_assets = positions::owned(positions::NET_FIXED_ASSETS);
+
+    let mut with = |key: &str, groups: &[&[String]]| {
+        let mut positions: Vec<String> = groups
+            .iter()
+            .flat_map(|group| group.iter().cloned())
+            .collect();
+        positions.sort();
+        positions.dedup();
+        requirements.insert(key.to_string(), positions);
+    };
+
+    with("current_ratio", &[&current_assets, &current_liabilities]);
+    with(
+        "quick_ratio",
+        &[
+            &positions::owned(positions::LIQUID_ASSETS),
+            &positions::owned(positions::CURRENT_FINANCIAL_ASSETS),
+            &positions::owned(positions::CASH),
+            &current_liabilities,
+        ],
+    );
+    with(
+        "cash_ratio",
+        &[&positions::owned(positions::CASH), &current_liabilities],
+    );
+    with(
+        "debt_to_equity",
+        &[
+            &positions::owned(positions::TOTAL_LIABILITIES),
+            &total_equity,
+        ],
+    );
+    with(
+        "debt_ratio",
+        &[
+            &positions::owned(positions::TOTAL_LIABILITIES),
+            &total_assets,
+        ],
+    );
+    with("working_capital", &[&current_assets, &current_liabilities]);
+    with("asset_rigidity_index", &[&net_fixed_assets, &total_assets]);
+    with("asset_elasticity_index", &[&current_assets, &total_assets]);
+    with(
+        "fixed_asset_coverage_ratio",
+        &[&total_equity, &net_fixed_assets],
+    );
+    with(
+        "tax_social_debt_on_assets_ratio",
+        &[
+            &positions::owned(positions::TAX_PAYABLES),
+            &positions::owned(positions::SOCIAL_SECURITY_PAYABLES),
+            &total_assets,
+        ],
+    );
+    with(
+        "tangible_net_worth",
+        &[
+            &total_equity,
+            &positions::owned(positions::INTANGIBLE_ASSETS),
+        ],
+    );
+    with("equity_multiplier", &[&total_assets, &total_equity]);
+    with(
+        "long_term_debt_to_equity",
+        &[&positions::owned(positions::LONG_TERM_DEBT), &total_equity],
+    );
+    with(
+        "intangible_assets_ratio",
+        &[
+            &positions::owned(positions::INTANGIBLE_ASSETS),
+            &total_assets,
+        ],
+    );
+    with(
+        "financial_assets_ratio",
+        &[
+            &positions::owned(positions::FINANCIAL_FIXED_ASSETS),
+            &positions::owned(positions::CURRENT_FINANCIAL_ASSETS),
+            &total_assets,
+        ],
+    );
+    with(
+        "non_current_assets_coverage",
+        &[
+            &total_equity,
+            &positions::owned(positions::LONG_TERM_DEBT),
+            &net_fixed_assets,
+        ],
+    );
+    with(
+        "net_working_capital_ratio",
+        &[&current_assets, &current_liabilities, &total_assets],
+    );
+
+    // Total liabilities excluding TFR (position 100).
+    let liabilities_excl_tfr: Vec<String> = positions::owned(positions::TOTAL_LIABILITIES)
+        .into_iter()
+        .filter(|position| position != "100")
+        .collect();
+    with(
+        "debt_to_equity_excl_tfr",
+        &[&liabilities_excl_tfr, &total_equity],
+    );
+    with(
+        "debt_ratio_excl_tfr",
+        &[&liabilities_excl_tfr, &total_assets],
+    );
+
     requirements
 }
 
-#[allow(dead_code)]
-pub fn get_pos_current_assets() -> Vec<String> {
-    (31..51).map(|x| x.to_string()).collect()
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::app_logic::kpi_config::get_available_kpis;
 
-#[allow(dead_code)]
-pub fn get_pos_liquid_assets() -> Vec<String> {
-    vec!["39", "40", "41", "42", "43", "45", "46", "47", "48"]
-        .iter().map(|s| s.to_string()).collect()
-}
+    #[test]
+    fn every_available_kpi_has_requirements() {
+        let requirements = get_kpi_requirements();
+        for key in get_available_kpis().keys() {
+            assert!(
+                requirements.contains_key(key),
+                "missing requirements for {key}"
+            );
+            assert!(
+                !requirements[key].is_empty(),
+                "empty requirements for {key}"
+            );
+        }
+    }
 
-#[allow(dead_code)]
-pub fn get_pos_cash() -> Vec<String> {
-    vec!["49", "50"].iter().map(|s| s.to_string()).collect()
-}
+    #[test]
+    fn quick_ratio_requires_financial_assets_and_cash() {
+        let requirements = get_kpi_requirements();
+        for position in ["46", "47", "48", "49", "50"] {
+            assert!(requirements["quick_ratio"].contains(&position.to_string()));
+        }
+    }
 
-#[allow(dead_code)]
-pub fn get_pos_current_liabilities() -> Vec<String> {
-    vec!["79", "80", "81", "82", "83", "84", "85", "86", "87", "88"]
-        .iter().map(|s| s.to_string()).collect()
-}
-
-#[allow(dead_code)]
-pub fn get_pos_total_liabilities() -> Vec<String> {
-    vec!["67", "68", "69", "100", "70", "71", "72", "73", "74", "75", "76", "77", "78", 
-         "79", "80", "81", "82", "83", "84", "85", "86", "87", "88"]
-        .iter().map(|s| s.to_string()).collect()
-}
-
-#[allow(dead_code)]
-pub fn get_pos_total_equity() -> Vec<String> {
-    vec!["52", "53", "54", "55", "56", "57", "58", "59", "64", "65", "66"]
-        .iter().map(|s| s.to_string()).collect()
+    #[test]
+    fn tax_social_ratio_requires_tax_and_social_not_tfr() {
+        let requirements = get_kpi_requirements();
+        assert!(requirements["tax_social_debt_on_assets_ratio"].contains(&"85".to_string()));
+        assert!(requirements["tax_social_debt_on_assets_ratio"].contains(&"86".to_string()));
+        assert!(!requirements["tax_social_debt_on_assets_ratio"].contains(&"100".to_string()));
+    }
 }

@@ -1,9 +1,6 @@
 use std::collections::BTreeMap;
 
-use crate::app_logic::{
-    balance_sheet_config::get_position_names,
-    kpi_config::get_available_kpis,
-};
+use crate::app_logic::{balance_sheet_config::get_position_names, kpi_config::get_available_kpis};
 
 pub struct AppState {
     pub balance_sheet_structure: BTreeMap<String, String>, // Simplified for now

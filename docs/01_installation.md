@@ -1,61 +1,61 @@
 # Installation Guide
 
-There are several ways to get KPI CEE running on your system.
+There are two ways to get KPI CEE running on your system. The application is a Rust web server (Axum + Askama); Python is not required.
 
 ## Option 1: Using Pre-built Executables (Recommended for most users)
 
-Pre-built versions of the application for Windows, macOS, and Linux are available for download from the [GitHub Releases page](https://github.com/yourusername/kpi_cee/releases). (Replace `yourusername/kpi_cee` with the actual repository path).
+Pre-built binaries for **Linux and Windows** are available from the [GitHub Releases page](https://github.com/VincenzoRocchi/kpi_cee/releases). The current release workflow builds only these two native targets; no macOS binaries are published.
 
 1.  Navigate to the Releases page.
-2.  Download the archive (`.zip` or `.tar.gz`) for your operating system.
+2.  Download the archive for your operating system (`kpi_cee-linux.tar.gz` or `kpi_cee-windows.zip`).
 3.  Extract the archive.
-4.  Run the `kpi_cee` executable (or `kpi_cee.app` on macOS) found within the extracted folder.
+4.  Run the executable found within the extracted folder:
+    *   **Linux:** `tar -xzvf kpi_cee-linux.tar.gz`, then `cd kpi_cee && ./kpi_cee`
+    *   **Windows:** extract `kpi_cee-windows.zip` and run `kpi_cee.exe`
 
-For detailed instructions on running the executables, please refer to the main [README.md#downloading-and-running-pre-built-executables](../README.md#downloading-and-running-pre-built-executables) of the project.
+    The binary is self-contained: templates are compiled in and the CSS is embedded with `include_str!`, so no template or `static/` directory is needed next to it. It can be launched from any working directory.
 
-## Option 2: Running from Source Code (For developers or users comfortable with Python)
+5.  Open your browser at `http://127.0.0.1:5001`.
 
-This method requires Python to be installed on your system (Python 3.12+ recommended).
+If port 5001 is already in use, the process prints a friendly message and exits with status 1 instead of panicking. Close the previous instance (or free the port) and start it again.
 
-1.  **Clone the repository:**
+## Option 2: Running from Source Code (For developers or users comfortable with Rust)
+
+This method requires a stable Rust toolchain. The recommended installer is [rustup](https://rustup.rs).
+
+1.  **Install Rust (stable):**
+
+    *   **macOS/Linux:**
+        ```bash
+        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+        ```
+    *   **Windows:** download and run `rustup-init.exe` from [rustup.rs](https://rustup.rs).
+
+    Verify the installation:
     ```bash
-    git clone https://github.com/yourusername/kpi_cee.git # Replace with your actual repository path
+    rustc --version
+    cargo --version
+    ```
+
+2.  **Clone the repository:**
+    ```bash
+    git clone https://github.com/VincenzoRocchi/kpi_cee.git
     cd kpi_cee
     ```
 
-2.  **Set up a Python virtual environment:**
+3.  **Run the application:**
     ```bash
-    python -m venv venv
-    # On Windows:
-    # venv\Scripts\activate
-    # On macOS/Linux:
-    # source venv/bin/activate
+    cargo run
     ```
+    Cargo fetches the dependencies listed in `Cargo.toml` and starts the server. The application is then accessible at `http://127.0.0.1:5001` in your web browser.
 
-3.  **Install dependencies:**
-    ```bash
-    pip install -r requirements.txt
-    ```
+    No virtual environment, `pip`/`uv` install step, or `SECRET_KEY` environment variable is needed.
 
-4.  **Set the `SECRET_KEY` environment variable:**
-    Flask uses a `SECRET_KEY` for session management. For local use or development, you can set this environment variable to any non-empty string. This key helps secure session data.
+For production-style use, build an optimized binary once and run it directly:
 
-    *   Example for macOS/Linux (in your terminal):
-        ```bash
-        export SECRET_KEY='your_chosen_local_key'
-        ```
-    *   Example for Windows (Command Prompt):
-        ```bash
-        set SECRET_KEY=your_chosen_local_key
-        ```
-    *   Example for Windows (PowerShell):
-        ```bash
-        $env:SECRET_KEY="your_chosen_local_key"
-        ```
-    Choose any string you like for local runs; it doesn't need to be cryptographically complex for this purpose.
+```bash
+cargo build --release
+./target/release/italian-gaap-kpi-analyzer
+```
 
-5.  **Run the application:**
-    ```bash
-    python app.py
-    ```
-    The application should then be accessible at `http://127.0.0.1:5000` in your web browser. 
+On Windows the binary is `target\release\italian-gaap-kpi-analyzer.exe`.

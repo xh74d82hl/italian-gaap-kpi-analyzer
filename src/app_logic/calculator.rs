@@ -1,5 +1,8 @@
 use std::collections::BTreeMap;
-use serde::{Serialize, Deserialize};
+
+use serde::{Deserialize, Serialize};
+
+use super::positions;
 
 pub fn calculate_selected_kpis(
     data: &BTreeMap<String, f64>,
@@ -41,412 +44,250 @@ pub fn calculate_selected_kpis(
     results
 }
 
+/// Result of the assets vs. liabilities+equity check.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BalanceCheck {
+    pub valid: bool,
+    pub assets: f64,
+    pub liabilities_equity: f64,
+}
+
+/// Verifica che il bilancio sia in equilibrio (Attivo = Passivo + Patrimonio).
+///
+/// Uses the positions actually shown in the input form (assets 1-51,
+/// liabilities/equity 52-100) so what the user sees is what gets checked.
+pub fn validate_balance_sheet(data: &BTreeMap<String, f64>) -> BalanceCheck {
+    let assets: f64 = (1..=51)
+        .map(|pos| get_value(data, &pos.to_string()))
+        .sum::<f64>()
+        + get_sum(data, positions::NON_CURRENT_RECEIVABLES);
+    let liabilities_equity: f64 = (52..=100)
+        .map(|pos| get_value(data, &pos.to_string()))
+        .sum();
+
+    BalanceCheck {
+        valid: (assets - liabilities_equity).abs() < 0.01,
+        assets,
+        liabilities_equity,
+    }
+}
+
+fn get_value(data: &BTreeMap<String, f64>, position: &str) -> f64 {
+    *data.get(position).unwrap_or(&0.0)
+}
+
 fn get_sum(data: &BTreeMap<String, f64>, positions: &[&str]) -> f64 {
-    positions.iter().map(|p| *data.get(*p).unwrap_or(&0.0)).sum()
+    positions.iter().map(|p| get_value(data, p)).sum()
+}
+
+fn get_total_assets(data: &BTreeMap<String, f64>) -> f64 {
+    get_sum(data, positions::TOTAL_ASSETS)
+}
+
+fn ok(value: f64) -> KpiResult {
+    KpiResult {
+        value: Some(value),
+        status: "ok".to_string(),
+        message: String::new(),
+        details: None,
+    }
+}
+
+fn error(message: &str) -> KpiResult {
+    KpiResult {
+        value: None,
+        status: "error".to_string(),
+        message: message.to_string(),
+        details: None,
+    }
+}
+
+fn ratio(numerator: f64, denominator: f64, zero_message: &str) -> KpiResult {
+    if denominator == 0.0 {
+        error(zero_message)
+    } else {
+        ok(numerator / denominator)
+    }
 }
 
 fn calculate_current_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
-    let current_assets = get_sum(data, &["31", "32", "33", "34", "35", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50"]);
-    let current_liabilities = get_sum(data, &["79", "80", "81", "82", "83", "84", "85", "86", "87", "88"]);
-
-    if current_liabilities != 0.0 {
-        KpiResult {
-            value: Some(current_assets / current_liabilities),
-            status: "ok".to_string(),
-            message: "".to_string(),
-            details: None,
-        }
-    } else {
-        KpiResult {
-            value: None,
-            status: "error".to_string(),
-            message: "Divisione per zero (Passività Correnti nulle).".to_string(),
-            details: None,
-        }
-    }
+    ratio(
+        get_sum(data, positions::CURRENT_ASSETS),
+        get_sum(data, positions::CURRENT_LIABILITIES),
+        "Divisione per zero (Passività Correnti nulle).",
+    )
 }
 
 fn calculate_quick_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
-    let liquid_assets = get_sum(data, &["39", "40", "41", "42", "43", "45"]);
-    let current_liabilities = get_sum(data, &["79", "80", "81", "82", "83", "84", "85", "86", "87", "88"]);
+    // Crediti a breve + attività finanziarie correnti + disponibilità liquide.
+    let liquid_assets = get_sum(data, positions::LIQUID_ASSETS)
+        + get_sum(data, positions::CURRENT_FINANCIAL_ASSETS)
+        + get_sum(data, positions::CASH);
 
-    if current_liabilities != 0.0 {
-        KpiResult {
-            value: Some(liquid_assets / current_liabilities),
-            status: "ok".to_string(),
-            message: "".to_string(),
-            details: None,
-        }
-    } else {
-        KpiResult {
-            value: None,
-            status: "error".to_string(),
-            message: "Divisione per zero (Passività Correnti nulle).".to_string(),
-            details: None,
-        }
-    }
+    ratio(
+        liquid_assets,
+        get_sum(data, positions::CURRENT_LIABILITIES),
+        "Divisione per zero (Passività Correnti nulle).",
+    )
 }
 
 fn calculate_cash_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
-    let cash = get_sum(data, &["49", "50"]);
-    let current_liabilities = get_sum(data, &["79", "80", "81", "82", "83", "84", "85", "86", "87", "88"]);
-
-    if current_liabilities != 0.0 {
-        KpiResult {
-            value: Some(cash / current_liabilities),
-            status: "ok".to_string(),
-            message: "".to_string(),
-            details: None,
-        }
-    } else {
-        KpiResult {
-            value: None,
-            status: "error".to_string(),
-            message: "Divisione per zero (Passività Correnti nulle).".to_string(),
-            details: None,
-        }
-    }
+    ratio(
+        get_sum(data, positions::CASH),
+        get_sum(data, positions::CURRENT_LIABILITIES),
+        "Divisione per zero (Passività Correnti nulle).",
+    )
 }
 
 fn calculate_debt_to_equity(data: &BTreeMap<String, f64>) -> KpiResult {
-    let total_liabilities = get_sum(data, &["67", "68", "69", "100", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "80", "81", "82", "83", "84", "85", "86", "87", "88"]);
-    let total_equity = get_sum(data, &["52", "53", "54", "55", "56", "57", "58", "59", "64", "65", "66"]);
-
-    if total_equity != 0.0 {
-        KpiResult {
-            value: Some(total_liabilities / total_equity),
-            status: "ok".to_string(),
-            message: "".to_string(),
-            details: None,
-        }
-    } else {
-        KpiResult {
-            value: None,
-            status: "error".to_string(),
-            message: "Divisione per zero (Patrimonio Netto nullo).".to_string(),
-            details: None,
-        }
-    }
+    ratio(
+        get_sum(data, positions::TOTAL_LIABILITIES),
+        get_sum(data, positions::TOTAL_EQUITY),
+        "Divisione per zero (Patrimonio Netto nullo).",
+    )
 }
 
 fn calculate_debt_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
-    let total_liabilities = get_sum(data, &["67", "68", "69", "100", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "80", "81", "82", "83", "84", "85", "86", "87", "88"]);
-    let total_assets = get_total_assets(data);
-
-    if total_assets != 0.0 {
-        KpiResult {
-            value: Some(total_liabilities / total_assets),
-            status: "ok".to_string(),
-            message: "".to_string(),
-            details: None,
-        }
-    } else {
-        KpiResult {
-            value: None,
-            status: "error".to_string(),
-            message: "Divisione per zero (Totale Attivo nullo).".to_string(),
-            details: None,
-        }
-    }
+    ratio(
+        get_sum(data, positions::TOTAL_LIABILITIES),
+        get_total_assets(data),
+        "Divisione per zero (Totale Attivo nullo).",
+    )
 }
 
 fn calculate_working_capital(data: &BTreeMap<String, f64>) -> KpiResult {
-    let current_assets = get_sum(data, &["31", "32", "33", "34", "35", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50"]);
-    let current_liabilities = get_sum(data, &["79", "80", "81", "82", "83", "84", "85", "86", "87", "88"]);
-
-    KpiResult {
-        value: Some(current_assets - current_liabilities),
-        status: "ok".to_string(),
-        message: "".to_string(),
-        details: None,
-    }
+    ok(get_sum(data, positions::CURRENT_ASSETS) - get_sum(data, positions::CURRENT_LIABILITIES))
 }
 
 // Asset Rigidity Index: Non-current assets / Total assets
 fn calculate_asset_rigidity_index(data: &BTreeMap<String, f64>) -> KpiResult {
-    let total_assets = get_total_assets(data);
-    
-    if total_assets != 0.0 {
-        let non_current_value = get_sum(data, &["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30"]);
-        KpiResult {
-            value: Some(non_current_value / total_assets),
-            status: "ok".to_string(),
-            message: "".to_string(),
-            details: None,
-        }
-    } else {
-        KpiResult {
-            value: None,
-            status: "error".to_string(),
-            message: "Divisione per zero (Totale Attivo nullo).".to_string(),
-            details: None,
-        }
-    }
+    ratio(
+        get_sum(data, positions::NET_FIXED_ASSETS),
+        get_total_assets(data),
+        "Divisione per zero (Totale Attivo nullo).",
+    )
 }
 
 // Asset Elasticity Index: Current assets / Total assets
 fn calculate_asset_elasticity_index(data: &BTreeMap<String, f64>) -> KpiResult {
-    let total_assets = get_total_assets(data);
-    
-    if total_assets != 0.0 {
-        let current_value = get_sum(data, &["31", "32", "33", "34", "35", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50"]);
-        KpiResult {
-            value: Some(current_value / total_assets),
-            status: "ok".to_string(),
-            message: "".to_string(),
-            details: None,
-        }
-    } else {
-        KpiResult {
-            value: None,
-            status: "error".to_string(),
-            message: "Divisione per zero (Totale Attivo nullo).".to_string(),
-            details: None,
-        }
-    }
+    ratio(
+        get_sum(data, positions::CURRENT_ASSETS),
+        get_total_assets(data),
+        "Divisione per zero (Totale Attivo nullo).",
+    )
 }
 
 // Fixed Asset Coverage Ratio: Equity / Non-current assets
 fn calculate_fixed_asset_coverage_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
-    let equity = get_sum(data, &["52", "53", "54", "55", "56", "57", "58", "59", "64", "65", "66"]);
-    
-    if equity != 0.0 {
-        let non_current_value = get_sum(data, &["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30"]);
-        KpiResult {
-            value: Some(equity / non_current_value),
-            status: "ok".to_string(),
-            message: "".to_string(),
-            details: None,
-        }
-    } else {
-        KpiResult {
-            value: None,
-            status: "error".to_string(),
-            message: "Divisione per zero (Patrimonio Netto nullo).".to_string(),
-            details: None,
-        }
-    }
+    ratio(
+        get_sum(data, positions::TOTAL_EQUITY),
+        get_sum(data, positions::NET_FIXED_ASSETS),
+        "Divisione per zero (Immobilizzazioni Nette nulle).",
+    )
 }
 
-// Tax/Social Debt on Assets Ratio: (TFR + Social Security) / Total Assets
+// Tax/Social Debt on Assets Ratio: (Tax payables + Social security) / Total Assets
 fn calculate_tax_social_debt_on_assets_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
-    let tfr_and_social = get_sum(data, &["100", "86"]);
-    let total_assets = get_total_assets(data);
+    let tax_and_social =
+        get_sum(data, positions::TAX_PAYABLES) + get_sum(data, positions::SOCIAL_SECURITY_PAYABLES);
 
-    if total_assets != 0.0 {
-        KpiResult {
-            value: Some(tfr_and_social / total_assets),
-            status: "ok".to_string(),
-            message: "".to_string(),
-            details: None,
-        }
-    } else {
-        KpiResult {
-            value: None,
-            status: "error".to_string(),
-            message: "Divisione per zero (Totale Attivo nullo).".to_string(),
-            details: None,
-        }
-    }
+    ratio(
+        tax_and_social,
+        get_total_assets(data),
+        "Divisione per zero (Totale Attivo nullo).",
+    )
 }
 
 // Tangible Net Worth: Equity - Intangible Assets
 fn calculate_tangible_net_worth(data: &BTreeMap<String, f64>) -> KpiResult {
-    let equity = get_sum(data, &["52", "53", "54", "55", "56", "57", "58", "59", "64", "65", "66"]);
-    let intangible_value = get_sum(data, &["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
-    
-    KpiResult {
-        value: Some(equity - intangible_value),
-        status: "ok".to_string(),
-        message: "".to_string(),
-        details: None,
-    }
+    ok(get_sum(data, positions::TOTAL_EQUITY) - get_sum(data, positions::INTANGIBLE_ASSETS))
 }
 
 // Equity Multiplier: Total Assets / Equity
 fn calculate_equity_multiplier(data: &BTreeMap<String, f64>) -> KpiResult {
-    let total_assets = get_total_assets(data);
-    let equity = get_sum(data, &["52", "53", "54", "55", "56", "57", "58", "59", "64", "65", "66"]);
-
-    if equity != 0.0 {
-        KpiResult {
-            value: Some(total_assets / equity),
-            status: "ok".to_string(),
-            message: "".to_string(),
-            details: None,
-        }
-    } else {
-        KpiResult {
-            value: None,
-            status: "error".to_string(),
-            message: "Divisione per zero (Patrimonio Netto nullo).".to_string(),
-            details: None,
-        }
-    }
+    ratio(
+        get_total_assets(data),
+        get_sum(data, positions::TOTAL_EQUITY),
+        "Divisione per zero (Patrimonio Netto nullo).",
+    )
 }
 
 // Long-term Debt to Equity: Long-term debt / Equity
 fn calculate_long_term_debt_to_equity(data: &BTreeMap<String, f64>) -> KpiResult {
-    let long_term_debt = get_sum(data, &["70", "71", "72", "73", "74", "75", "76", "77", "78"]);
-    let equity = get_sum(data, &["52", "53", "54", "55", "56", "57", "58", "59", "64", "65", "66"]);
-
-    if equity != 0.0 {
-        KpiResult {
-            value: Some(long_term_debt / equity),
-            status: "ok".to_string(),
-            message: "".to_string(),
-            details: None,
-        }
-    } else {
-        KpiResult {
-            value: None,
-            status: "error".to_string(),
-            message: "Divisione per zero (Patrimonio Netto nullo).".to_string(),
-            details: None,
-        }
-    }
+    ratio(
+        get_sum(data, positions::LONG_TERM_DEBT),
+        get_sum(data, positions::TOTAL_EQUITY),
+        "Divisione per zero (Patrimonio Netto nullo).",
+    )
 }
 
 // Intangible Assets Ratio: Intangible Assets / Total Assets
 fn calculate_intangible_assets_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
-    let intangible_value = get_sum(data, &["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
-    let total_assets = get_total_assets(data);
-    
-    if total_assets != 0.0 {
-        KpiResult {
-            value: Some(intangible_value / total_assets),
-            status: "ok".to_string(),
-            message: "".to_string(),
-            details: None,
-        }
-    } else {
-        KpiResult {
-            value: None,
-            status: "error".to_string(),
-            message: "Divisione per zero (Totale Attivo nullo).".to_string(),
-            details: None,
-        }
-    }
+    ratio(
+        get_sum(data, positions::INTANGIBLE_ASSETS),
+        get_total_assets(data),
+        "Divisione per zero (Totale Attivo nullo).",
+    )
 }
 
-// Financial Assets Ratio: Current financial assets / Total Assets
+// Financial Assets Ratio: (Fixed + current financial assets) / Total Assets
 fn calculate_financial_assets_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
-    let financial = get_sum(data, &["46", "47", "48"]);
-    let total_assets = get_total_assets(data);
+    let financial_assets = get_sum(data, positions::FINANCIAL_FIXED_ASSETS)
+        + get_sum(data, positions::CURRENT_FINANCIAL_ASSETS);
 
-    if total_assets != 0.0 {
-        KpiResult {
-            value: Some(financial / total_assets),
-            status: "ok".to_string(),
-            message: "".to_string(),
-            details: None,
-        }
-    } else {
-        KpiResult {
-            value: None,
-            status: "error".to_string(),
-            message: "Divisione per zero (Totale Attivo nullo).".to_string(),
-            details: None,
-        }
-    }
+    ratio(
+        financial_assets,
+        get_total_assets(data),
+        "Divisione per zero (Totale Attivo nullo).",
+    )
 }
 
-// Non-current Assets Coverage: Equity / Non-current assets (including long-term debt)
+// Non-current Assets Coverage: (Equity + Long-term debt) / Non-current assets
 fn calculate_non_current_assets_coverage(data: &BTreeMap<String, f64>) -> KpiResult {
-    let non_current_value = get_sum(data, &["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30"]);
-    let equity = get_sum(data, &["52", "53", "54", "55", "56", "57", "58", "59", "64", "65", "66"]);
-    
-    if non_current_value != 0.0 {
-        KpiResult {
-            value: Some(equity / non_current_value),
-            status: "ok".to_string(),
-            message: "".to_string(),
-            details: None,
-        }
-    } else {
-        KpiResult {
-            value: None,
-            status: "error".to_string(),
-            message: "Divisione per zero (Attività non correnti nulle).".to_string(),
-            details: None,
-        }
-    }
+    let stable_sources =
+        get_sum(data, positions::TOTAL_EQUITY) + get_sum(data, positions::LONG_TERM_DEBT);
+
+    ratio(
+        stable_sources,
+        get_sum(data, positions::NET_FIXED_ASSETS),
+        "Divisione per zero (Immobilizzazioni Nette nulle).",
+    )
 }
 
 // Net Working Capital Ratio: Working Capital / Total Assets
 fn calculate_net_working_capital_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
-    let current_assets = get_sum(data, &["31", "32", "33", "34", "35", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50"]);
-    let current_liabilities = get_sum(data, &["79", "80", "81", "82", "83", "84", "85", "86", "87", "88"]);
-    let working_capital = current_assets - current_liabilities;
-    let total_assets = get_total_assets(data);
+    let working_capital =
+        get_sum(data, positions::CURRENT_ASSETS) - get_sum(data, positions::CURRENT_LIABILITIES);
 
-    if total_assets != 0.0 {
-        KpiResult {
-            value: Some(working_capital / total_assets),
-            status: "ok".to_string(),
-            message: "".to_string(),
-            details: None,
-        }
-    } else {
-        KpiResult {
-            value: None,
-            status: "error".to_string(),
-            message: "Divisione per zero (Totale Attivo nullo).".to_string(),
-            details: None,
-        }
-    }
+    ratio(
+        working_capital,
+        get_total_assets(data),
+        "Divisione per zero (Totale Attivo nullo).",
+    )
 }
 
 // Debt to Equity Excluding TFR: (Total Liabilities - TFR) / Equity
 fn calculate_debt_to_equity_excl_tfr(data: &BTreeMap<String, f64>) -> KpiResult {
-    let total_liabilities = get_sum(data, &["67", "68", "69", "100", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "80", "81", "82", "83", "84", "85", "86", "87", "88"]);
-    let tfr = get_sum(data, &["100"]);
-    let equity = get_sum(data, &["52", "53", "54", "55", "56", "57", "58", "59", "64", "65", "66"]);
+    let total_liabilities =
+        get_sum(data, positions::TOTAL_LIABILITIES) - get_sum(data, positions::TFR);
 
-    if equity != 0.0 {
-        KpiResult {
-            value: Some((total_liabilities - tfr) / equity),
-            status: "ok".to_string(),
-            message: "".to_string(),
-            details: None,
-        }
-    } else {
-        KpiResult {
-            value: None,
-            status: "error".to_string(),
-            message: "Divisione per zero (Patrimonio Netto nullo).".to_string(),
-            details: None,
-        }
-    }
+    ratio(
+        total_liabilities,
+        get_sum(data, positions::TOTAL_EQUITY),
+        "Divisione per zero (Patrimonio Netto nullo).",
+    )
 }
 
 // Debt Ratio Excluding TFR: (Total Liabilities - TFR) / Total Assets
 fn calculate_debt_ratio_excl_tfr(data: &BTreeMap<String, f64>) -> KpiResult {
-    let total_liabilities = get_sum(data, &["67", "68", "69", "100", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "80", "81", "82", "83", "84", "85", "86", "87", "88"]);
-    let tfr = get_sum(data, &["100"]);
-    let total_assets = get_total_assets(data);
+    let total_liabilities =
+        get_sum(data, positions::TOTAL_LIABILITIES) - get_sum(data, positions::TFR);
 
-    if total_assets != 0.0 {
-        KpiResult {
-            value: Some((total_liabilities - tfr) / total_assets),
-            status: "ok".to_string(),
-            message: "".to_string(),
-            details: None,
-        }
-    } else {
-        KpiResult {
-            value: None,
-            status: "error".to_string(),
-            message: "Divisione per zero (Totale Attivo nullo).".to_string(),
-            details: None,
-        }
-    }
-}
-
-fn get_total_assets(data: &BTreeMap<String, f64>) -> f64 {
-    let asset_positions: Vec<String> = (1..51).map(|x| x.to_string()).filter(|s| s != "51").collect();
-    let asset_refs: Vec<&str> = asset_positions.iter().map(|s| s.as_str()).collect();
-    get_sum(data, &asset_refs)
+    ratio(
+        total_liabilities,
+        get_total_assets(data),
+        "Divisione per zero (Totale Attivo nullo).",
+    )
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -455,4 +296,307 @@ pub struct KpiResult {
     pub status: String,
     pub message: String,
     pub details: Option<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn empty_data() -> BTreeMap<String, f64> {
+        (1..=100).map(|i| (i.to_string(), 0.0)).collect()
+    }
+
+    fn set(data: &mut BTreeMap<String, f64>, positions: &[&str], value: f64) {
+        for position in positions {
+            data.insert((*position).to_string(), value);
+        }
+    }
+
+    fn calculate(key: &str, data: &BTreeMap<String, f64>) -> KpiResult {
+        calculate_selected_kpis(data, &[key.to_string()])
+            .remove(key)
+            .expect("KPI result missing")
+    }
+
+    #[test]
+    fn current_ratio_calculation() {
+        let mut data = empty_data();
+        set(&mut data, &positions::CURRENT_ASSETS[..5], 10.0); // 50
+        set(&mut data, &positions::CURRENT_LIABILITIES[..4], 5.0); // 20
+
+        assert_eq!(calculate("current_ratio", &data).value, Some(2.5));
+    }
+
+    #[test]
+    fn current_ratio_division_by_zero() {
+        let data = empty_data();
+        assert_eq!(calculate("current_ratio", &data).value, None);
+    }
+
+    #[test]
+    fn quick_ratio_includes_financial_assets_and_cash() {
+        let mut data = empty_data();
+        data.insert("39".into(), 10.0);
+        data.insert("46".into(), 100.0);
+        data.insert("49".into(), 40.0);
+        data.insert("79".into(), 50.0);
+
+        // (10 + 100 + 40) / 50
+        assert_eq!(calculate("quick_ratio", &data).value, Some(3.0));
+    }
+
+    #[test]
+    fn cash_ratio_calculation() {
+        let mut data = empty_data();
+        data.insert("49".into(), 30.0);
+        data.insert("50".into(), 20.0);
+        data.insert("79".into(), 100.0);
+
+        assert_eq!(calculate("cash_ratio", &data).value, Some(0.5));
+    }
+
+    #[test]
+    fn working_capital_calculation() {
+        let mut data = empty_data();
+        set(&mut data, &positions::CURRENT_ASSETS[..5], 10.0); // 50
+        set(&mut data, &positions::CURRENT_LIABILITIES[..4], 5.0); // 20
+
+        assert_eq!(calculate("working_capital", &data).value, Some(30.0));
+    }
+
+    #[test]
+    fn asset_rigidity_index_uses_only_real_fixed_assets() {
+        let mut data = empty_data();
+        data.insert("1".into(), 10.0);
+        data.insert("11".into(), 20.0);
+        data.insert("26".into(), 5.0);
+        data.insert("31".into(), 15.0);
+        // A placeholder must not change the numerator.
+        data.insert("16".into(), 999.0);
+
+        let result = calculate("asset_rigidity_index", &data);
+        assert_eq!(result.value, Some(35.0 / 50.0));
+    }
+
+    #[test]
+    fn asset_elasticity_index_calculation() {
+        let mut data = empty_data();
+        data.insert("31".into(), 15.0);
+        data.insert("32".into(), 25.0);
+        data.insert("1".into(), 60.0);
+
+        assert_eq!(
+            calculate("asset_elasticity_index", &data).value,
+            Some(40.0 / 100.0)
+        );
+    }
+
+    #[test]
+    fn fixed_asset_coverage_calculation() {
+        let mut data = empty_data();
+        data.insert("52".into(), 250.0);
+        data.insert("1".into(), 100.0);
+        data.insert("11".into(), 200.0);
+        data.insert("26".into(), 50.0);
+
+        assert_eq!(
+            calculate("fixed_asset_coverage_ratio", &data).value,
+            Some(250.0 / 350.0)
+        );
+    }
+
+    #[test]
+    fn fixed_asset_coverage_zero_denominator() {
+        let mut data = empty_data();
+        data.insert("52".into(), 250.0);
+
+        let result = calculate("fixed_asset_coverage_ratio", &data);
+        assert_eq!(result.value, None);
+        assert_eq!(result.status, "error");
+    }
+
+    #[test]
+    fn tax_social_debt_uses_tax_and_social_payables() {
+        let mut data = empty_data();
+        data.insert("85".into(), 20.0);
+        data.insert("86".into(), 10.0);
+        data.insert("31".into(), 500.0);
+        // TFR must not be used by this indicator.
+        data.insert("100".into(), 999.0);
+
+        assert_eq!(
+            calculate("tax_social_debt_on_assets_ratio", &data).value,
+            Some(30.0 / 500.0)
+        );
+    }
+
+    #[test]
+    fn tangible_net_worth_calculation() {
+        let mut data = empty_data();
+        data.insert("52".into(), 250.0);
+        data.insert("1".into(), 50.0);
+        data.insert("5".into(), 100.0);
+
+        assert_eq!(calculate("tangible_net_worth", &data).value, Some(100.0));
+    }
+
+    #[test]
+    fn equity_multiplier_calculation() {
+        let mut data = empty_data();
+        data.insert("31".into(), 1000.0);
+        data.insert("11".into(), 500.0);
+        data.insert("52".into(), 300.0);
+
+        assert_eq!(
+            calculate("equity_multiplier", &data).value,
+            Some(1500.0 / 300.0)
+        );
+    }
+
+    #[test]
+    fn long_term_debt_excludes_advances_and_trade_payables() {
+        let mut data = empty_data();
+        data.insert("70".into(), 100.0);
+        data.insert("73".into(), 150.0);
+        data.insert("75".into(), 999.0);
+        data.insert("76".into(), 999.0);
+        data.insert("52".into(), 500.0);
+
+        assert_eq!(
+            calculate("long_term_debt_to_equity", &data).value,
+            Some(250.0 / 500.0)
+        );
+    }
+
+    #[test]
+    fn intangible_assets_ratio_calculation() {
+        let mut data = empty_data();
+        data.insert("1".into(), 50.0);
+        data.insert("5".into(), 100.0);
+        data.insert("31".into(), 200.0);
+        data.insert("11".into(), 150.0);
+
+        assert_eq!(
+            calculate("intangible_assets_ratio", &data).value,
+            Some(150.0 / 500.0)
+        );
+    }
+
+    #[test]
+    fn financial_assets_ratio_includes_fixed_and_current_financial_assets() {
+        let mut data = empty_data();
+        data.insert("26".into(), 100.0);
+        data.insert("46".into(), 50.0);
+        data.insert("47".into(), 25.0);
+        data.insert("31".into(), 100.0);
+        data.insert("1".into(), 125.0);
+
+        assert_eq!(
+            calculate("financial_assets_ratio", &data).value,
+            Some(175.0 / 400.0)
+        );
+    }
+
+    #[test]
+    fn non_current_assets_coverage_includes_long_term_debt() {
+        let mut data = empty_data();
+        data.insert("52".into(), 2000.0);
+        data.insert("70".into(), 1000.0);
+        data.insert("11".into(), 1500.0);
+
+        assert_eq!(
+            calculate("non_current_assets_coverage", &data).value,
+            Some(2.0)
+        );
+    }
+
+    #[test]
+    fn net_working_capital_ratio_calculation() {
+        let mut data = empty_data();
+        data.insert("31".into(), 1500.0);
+        data.insert("79".into(), 500.0);
+        data.insert("11".into(), 500.0);
+
+        assert_eq!(
+            calculate("net_working_capital_ratio", &data).value,
+            Some(0.5)
+        );
+    }
+
+    #[test]
+    fn debt_to_equity_excluding_tfr() {
+        let mut data = empty_data();
+        data.insert("70".into(), 600.0);
+        data.insert("100".into(), 100.0);
+        data.insert("52".into(), 500.0);
+
+        assert_eq!(calculate("debt_to_equity_excl_tfr", &data).value, Some(1.2));
+        assert_eq!(
+            calculate("debt_to_equity", &data).value,
+            Some(700.0 / 500.0)
+        );
+    }
+
+    #[test]
+    fn debt_ratio_excluding_tfr() {
+        let mut data = empty_data();
+        data.insert("70".into(), 600.0);
+        data.insert("100".into(), 100.0);
+        data.insert("31".into(), 1000.0);
+
+        assert_eq!(calculate("debt_ratio_excl_tfr", &data).value, Some(0.6));
+    }
+
+    #[test]
+    fn total_assets_include_prepaid_expenses() {
+        let mut data = empty_data();
+        data.insert("31".into(), 100.0);
+        data.insert("51".into(), 100.0);
+        data.insert("70".into(), 100.0);
+
+        assert_eq!(calculate("debt_ratio", &data).value, Some(0.5));
+    }
+
+    #[test]
+    fn total_assets_include_non_current_receivables() {
+        let mut data = empty_data();
+        data.insert("31".into(), 100.0);
+        data.insert("39.NCA".into(), 100.0);
+        data.insert("70".into(), 100.0);
+
+        assert_eq!(calculate("debt_ratio", &data).value, Some(0.5));
+    }
+
+    #[test]
+    fn balance_check_includes_non_current_receivables() {
+        let mut data = empty_data();
+        data.insert("39.NCA".into(), 100.0);
+        data.insert("52".into(), 100.0);
+
+        assert!(validate_balance_sheet(&data).valid);
+    }
+
+    #[test]
+    fn balance_sheet_validation() {
+        let mut data = empty_data();
+        data.insert("31".into(), 100.0);
+        data.insert("52".into(), 60.0);
+        data.insert("70".into(), 40.0);
+
+        let check = validate_balance_sheet(&data);
+        assert!(check.valid);
+        assert_eq!(check.assets, 100.0);
+        assert_eq!(check.liabilities_equity, 100.0);
+
+        data.insert("52".into(), 50.0);
+        assert!(!validate_balance_sheet(&data).valid);
+    }
+
+    #[test]
+    fn unknown_kpi_returns_error() {
+        let data = empty_data();
+        let result = calculate("does_not_exist", &data);
+        assert_eq!(result.status, "error");
+        assert_eq!(result.value, None);
+    }
 }

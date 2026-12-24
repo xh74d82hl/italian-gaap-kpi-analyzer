@@ -1,60 +1,63 @@
 # Building from Source
 
-If you want to create your own executable builds from the source code, you can use PyInstaller. This is useful if you've made modifications to the code or want to build for a specific environment not covered by the pre-built releases.
+The project is a Rust application (Axum 0.7 + Askama). Building it produces a single self-contained executable; there is no packaging step and no PyInstaller involved.
 
 ## Prerequisites
 
-1.  **Python 3.12+** installed and added to your system's PATH.
-2.  **Project cloned** and you are in the project's root directory.
-3.  **Virtual environment** created and activated.
-4.  **Dependencies installed** by running `pip install -r requirements.txt` (this includes PyInstaller).
+1.  **Stable Rust toolchain** installed via [rustup](https://rustup.rs) and available on your `PATH` (`rustc`, `cargo`).
+2.  **Project cloned** and the repository root as your working directory.
+3.  Network access for the first build, so that Cargo can fetch the crates listed in `Cargo.toml`.
 
 ## Build Command
 
-Once the prerequisites are met, run the following command from the project's root directory:
+From the project root:
 
 ```bash
-python -m PyInstaller --name kpi_cee \
-    --onedir \
-    --noconsole \
-    --add-data "templates<SEPARATOR>templates" \
-    --add-data "static<SEPARATOR>static" \
-    app.py
+cargo build --release
 ```
-
-**Important:** Replace `<SEPARATOR>` with the correct path separator for your operating system:
-*   **macOS/Linux:** Use `:` (colon)
-    ```bash
-    # Example for macOS/Linux:
-    python -m PyInstaller --name kpi_cee \
-        --onedir \
-        --noconsole \
-        --add-data "templates:templates" \
-        --add-data "static:static" \
-        app.py
-    ```
-*   **Windows:** Use `;` (semicolon)
-    ```bash
-    # Example for Windows:
-    python -m PyInstaller --name kpi_cee ^
-        --onedir ^
-        --noconsole ^
-        --add-data "templates;templates" ^
-        --add-data "static;static" ^
-        app.py
-    ```
-    (Note: `^` is used for line continuation in Windows Command Prompt. If using PowerShell, you might use backticks `` ` `` or write it as a single line.)
 
 ## Output
 
-After a successful build, you will find the packaged application in the `dist/kpi_cee` directory.
+After a successful build:
 
-*   On **Windows**, this will contain `kpi_cee.exe` and other supporting files.
-*   On **macOS**, this will usually be a `kpi_cee.app` bundle (if `--noconsole` or `--windowed` is used) or a folder containing the `kpi_cee` executable.
-*   On **Linux**, this will be a folder containing the `kpi_cee` executable and its dependencies.
+*   **Linux/macOS:** `target/release/italian-gaap-kpi-analyzer`
+*   **Windows:** `target\release\italian-gaap-kpi-analyzer.exe`
+
+The binary is self-contained. Askama templates are compiled into it at build time and `static/css/custom.css` is embedded with `include_str!`, so the executable can be copied anywhere and launched from any working directory — no `templates/` or `static/` folder needs to ship alongside it.
+
+Run it with:
+
+```bash
+./target/release/italian-gaap-kpi-analyzer
+```
+
+Then open `http://127.0.0.1:5001`.
+
+## Development Build
+
+For everyday development, `cargo run` builds a debug binary and starts the server in one step:
+
+```bash
+cargo run
+```
+
+## Checks Before Shipping a Build
+
+```bash
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+```
+
+The `cargo test` suite covers the KPI calculator, the balance-sheet check, the validators, and KPI requirements. The legacy `tests/test_calculator.py.legacy` file is the old Python suite; it is not executed by Cargo and is kept only for historical reference.
+
+## Automated Releases
+
+The GitHub Actions workflow in `.github/workflows/release.yml` runs `cargo build --release` on `ubuntu-latest` and `windows-latest` for tags matching `v0.4.*`, packages the resulting binaries as `kpi_cee-linux.tar.gz` and `kpi_cee-windows.zip`, and publishes a GitHub Release. No macOS build is produced.
 
 ## Troubleshooting Build Issues
 
-*   Ensure all dependencies, especially PyInstaller, are up to date (`pip install --upgrade PyInstaller`).
-*   Check the PyInstaller warnings and error messages for clues. Common issues involve missing hidden imports or data files.
-*   Consult the [PyInstaller documentation](https://pyinstaller.readthedocs.io/en/stable/) for advanced troubleshooting. 
+*   Make sure `rustc --version` reports a stable toolchain; update it with `rustup update stable`.
+*   Delete `target/` and rebuild if you hit stale or corrupted artifacts.
+*   Read the compiler and Clippy diagnostics: the project enforces `-D warnings` in CI, so warnings become errors.
+*   For Cargo-specific problems, consult the [Cargo Book](https://doc.rust-lang.org/cargo/).

@@ -1,5 +1,5 @@
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use serde::{Serialize, Deserialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct KpiTooltipInfo {
@@ -22,7 +22,7 @@ pub struct KpiDetails {
 
 pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
     let mut kpis = BTreeMap::new();
-    
+
     kpis.insert("current_ratio".to_string(), KpiDetails {
         name_display: "Indice di Liquidità Corrente".to_string(),
         description_short: "Misura la capacità di coprire le passività a breve termine con le attività correnti.".to_string(),
@@ -169,11 +169,11 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
         category_display: "Indici di Indebitamento".to_string(),
         is_crisis_law_kpi: true,
         tooltip_info: KpiTooltipInfo {
-            full_explanation: "Misura quanto delle attività totali è impegnato per coprire debiti tributari e verso l'INPS. Indicatore chiave per legge crisi.".to_string(),
-            formula_display: "(TFR + Debiti Previdenziali) / Attività Totali".to_string(),
-            optimal_range_cee: "< 0.1 (sano), > 0.2 indica rischio crisi.".to_string(),
-            interpretation_notes: "Valore alto indica possibile crisi di liquidità verso il fisco/INPS. Critico per Legge 155/2023.".to_string(),
-            required_inputs_display: "TFR, Debiti Previdenziali, Attività Totali".to_string(),
+            full_explanation: "Misura quale percentuale del totale attivo è assorbita da debiti verso l'erario e gli enti previdenziali. Un valore elevato può segnalare tensione finanziaria o difficoltà nel far fronte agli obblighi correnti.".to_string(),
+            formula_display: "(Debiti Tributari + Debiti Previdenziali) / Attività Totali".to_string(),
+            optimal_range_cee: "Non esiste un range ottimale fisso; monitorare nel tempo e confrontare con le medie settoriali.".to_string(),
+            interpretation_notes: "Valori in crescita o molto alti richiedono attenzione. Utile per il risk assessment.".to_string(),
+            required_inputs_display: "Debiti Tributari (pos. 85), Debiti Previdenziali (pos. 86), Attività Totali".to_string(),
         },
     });
 
@@ -243,17 +243,17 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
 
     // Financial Assets Ratio
     kpis.insert("financial_assets_ratio".to_string(), KpiDetails {
-        name_display: "Incidenza delle Attività Finanziarie Correnti".to_string(),
-        description_short: "Quota di attività finanziarie correnti sul totale attivo.".to_string(),
+        name_display: "Incidenza delle Attività Finanziarie".to_string(),
+        description_short: "Quota di attività finanziarie (immobilizzate e correnti) sul totale attivo.".to_string(),
         is_ratio: true,
         category_display: "Indici di Struttura".to_string(),
         is_crisis_law_kpi: false,
         tooltip_info: KpiTooltipInfo {
-            full_explanation: "Misura quanto del totale attivo è in attività finanziarie a breve (partecipazioni, titoli). Indica vocazione finanziaria dell'azienda.".to_string(),
-            formula_display: "Attività Finanziarie Correnti / Attività Totali".to_string(),
-            optimal_range_cee: "< 0.3 (operativo), > 0.5 indica vocazione finanziaria.".to_string(),
-            interpretation_notes: "Valore alto indica che l'azienda è più un veicolo finanziario che operativo. Rischio se mercati volatili.".to_string(),
-            required_inputs_display: "Attività Finanziarie Correnti, Attività Totali".to_string(),
+            full_explanation: "Misura la proporzione del totale attivo investita in attività finanziarie, sia immobilizzate (partecipazioni a lungo termine, titoli) sia correnti (titoli a breve termine).".to_string(),
+            formula_display: "(Immobilizzazioni Finanziarie + Attività Finanziarie Correnti) / Attività Totali".to_string(),
+            optimal_range_cee: "Dipende dalla strategia aziendale (holding vs. operativa).".to_string(),
+            interpretation_notes: "Un valore elevato può indicare una strategia di investimento o una holding; basso per aziende fortemente operative.".to_string(),
+            required_inputs_display: "Immobilizzazioni Finanziarie (26-30), Attività Finanziarie Correnti (46-48), Attività Totali".to_string(),
         },
     });
 

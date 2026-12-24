@@ -1,5 +1,28 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Quick Ratio now includes current financial assets and cash (positions 46-50)
+- Tax/Social Debt Ratio now uses tax payables (85) + social security payables (86) instead of TFR
+- Fixed Asset Coverage Ratio now checks the fixed-assets denominator, avoiding `inf` results
+- Non-current Assets Coverage now includes long-term debt in the numerator
+- Financial Assets Ratio now includes both fixed (26-30) and current (46-48) financial assets
+- Long-term Debt now excludes customer advances (75) and trade payables (76)
+- Total assets now include prepaid expenses (51) and receivables over 12 months (`*.NCA`)
+- Balance-sheet check now computes and displays real asset/liability totals instead of `0 / 0`
+- Input form: empty optional fields are treated as zero, decimal commas are accepted, and invalid values are shown inline with the submitted data preserved
+- Empty KPI selection, invalid selections and `GET /calculate` now return friendly redirects/errors instead of bare HTML or placeholders
+- Restored Bootstrap-based layout across all Askama templates; added Select all / Deselect all buttons
+- Embedded the stylesheet in the binary so release executables work from any directory
+- Busy port now prints a clear message and exits with status 1 instead of panicking
+- Updated README and docs for the Rust port
+
+### Added
+
+- Rust unit tests for the KPI formulas, balance-sheet check, input validators and KPI requirements
+
 ## [0.4.0] - 2026-04-28
 
 ### Added
