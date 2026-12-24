@@ -50,6 +50,9 @@ const AMOUNT_KPIS: [usize; 2] = [6, 11];
 /// `Att.B.III`, `Att.B.III.entro`, `Pas.D.entro`, `Pas.D.12` and `Pas.D.13`
 /// are handled in [`build_input`] because they are totals with "di cui".
 const LINE_TO_POSITION: &[(&str, &str)] = &[
+    // Deriver default: crediti verso soci all current (always 0 in the cases).
+    ("Att.A", "A.RICH"),
+    ("Pas.A.VII", "59"),
     ("Att.B.I", "7"),
     ("Att.B.II", "11"),
     ("Att.C.I", "31"),
@@ -73,27 +76,16 @@ const LINE_TO_POSITION: &[(&str, &str)] = &[
     ("Pas.E", "88"),
 ];
 
-/// Lines with no position in the code yet: the harness fails if a golden case
-/// gives them a non-zero amount, so a silent omission is impossible.
-const LINES_WITHOUT_POSITION: &[&str] = &["Att.A", "Pas.A.VII"];
-
 /// Position that receives `Att.B.III.entro` (crediti immobilizzati entro 12
 /// mesi). `None` = the code has no such position: the amount stays inside the
 /// B.III total.
-const B_III_ENTRO_POSITION: Option<&str> = None;
+const B_III_ENTRO_POSITION: Option<&str> = Some("B3.2");
 
 /// Golden values the code does not reproduce, with the reason. Every entry is
 /// asserted in an `#[ignore]` test below; everything else must match.
 // KNOWN_OPEN_BEGIN
 const KNOWN_OPEN: &[(&str, usize, &str)] = &[
-    ("a_ordinario_sano", 1, "F1/F6: ratei e risconti attivi and B.III credits within 12 months are not current assets"),
     ("a_ordinario_sano", 2, "F9 definitional choice: the quick ratio keeps ratei e risconti attivi out (golden alternative 'senza ratei e risconti attivi' is asserted in quick_ratio_matches_documented_alternative)"),
-    ("a_ordinario_sano", 6, "F1/F6: current assets"),
-    ("a_ordinario_sano", 7, "F2: receivables beyond 12 months are not fixed assets"),
-    ("a_ordinario_sano", 8, "F1/F6: current assets"),
-    ("a_ordinario_sano", 9, "F2: fixed-asset aggregate"),
-    ("a_ordinario_sano", 16, "F3: stable sources leave out TFR, fondi and part of D oltre"),
-    ("a_ordinario_sano", 17, "F1/F6: current assets"),
     ("a_ordinario_sano", 18, "F8: golden 18 describes another KPI (amount D - C.IV)"),
     ("a_ordinario_sano", 19, "F8: golden 19 describes another KPI (D / PN)"),
     ("b_crisi_pn_negativo", 2, "F9 definitional choice: the quick ratio keeps ratei e risconti attivi out (golden alternative 'senza ratei e risconti attivi' is asserted in quick_ratio_matches_documented_alternative)"),
@@ -169,15 +161,6 @@ fn build_input(case: &Case) -> BTreeMap<String, f64> {
             data.insert((*position).to_string(), value);
         }
     }
-    for code in LINES_WITHOUT_POSITION {
-        assert_eq!(
-            line(code).unwrap_or(0.0),
-            0.0,
-            "{}: {code} has no position in the code",
-            case.id
-        );
-    }
-
     // B.III total with its "di cui entro 12 mesi".
     let b_iii = line("Att.B.III").unwrap_or(0.0);
     let b_iii_entro = line("Att.B.III.entro").unwrap_or(0.0);
@@ -199,11 +182,11 @@ fn build_input(case: &Case) -> BTreeMap<String, f64> {
     let (d_12_entro, d_13_entro) = split_tax_social(d_12, d_13, d_entro);
     if let Some(value) = d_12 {
         data.insert("85".to_string(), d_12_entro);
-        insert_beyond(&mut data, "85", value - d_12_entro, &case.id);
+        data.insert("85.NCL".to_string(), value - d_12_entro);
     }
     if let Some(value) = d_13 {
         data.insert("86".to_string(), d_13_entro);
-        insert_beyond(&mut data, "86", value - d_13_entro, &case.id);
+        data.insert("86.NCL".to_string(), value - d_13_entro);
     }
     data.insert("79".to_string(), d_entro - d_12_entro - d_13_entro);
 
@@ -217,14 +200,6 @@ fn split_tax_social(d_12: Option<f64>, d_13: Option<f64>, d_entro: f64) -> (f64,
     let d_12_entro = d_12.unwrap_or(0.0).min(d_entro);
     let d_13_entro = d_13.unwrap_or(0.0).min(d_entro - d_12_entro);
     (d_12_entro, d_13_entro)
-}
-
-fn insert_beyond(data: &mut BTreeMap<String, f64>, position: &str, beyond: f64, case_id: &str) {
-    assert_eq!(
-        beyond, 0.0,
-        "{case_id}: position {position} has no 'oltre 12 mesi' counterpart"
-    );
-    let _ = data;
 }
 
 fn computed(case: &Case) -> BTreeMap<usize, Option<f64>> {
@@ -442,6 +417,19 @@ fn rigidity_plus_elasticity_is_one() {
             kpi(&data, "asset_elasticity_index"),
         ) {
             assert!(close(rigidity + elasticity, 1.0), "{}", case.id);
+        }
+    }
+}
+
+/// Structural identity: stable sources cover the fixed assets exactly when
+/// working capital is not negative (balanced statements only).
+#[test]
+fn coverage_of_fixed_assets_is_at_least_one_iff_working_capital_is_not_negative() {
+    for case in cases() {
+        let data = build_input(&case);
+        let working_capital = kpi(&data, "working_capital").unwrap();
+        if let Some(coverage) = kpi(&data, "non_current_assets_coverage") {
+            assert_eq!(coverage >= 1.0, working_capital >= 0.0, "{}", case.id);
         }
     }
 }

@@ -329,11 +329,14 @@ pub fn get_position_names() -> BTreeMap<String, String> {
         "Fondi per quiescenza e obblighi simili".to_string(),
     );
     names.insert("69".to_string(), "Altri fondi (Rischi e Oneri)".to_string());
-    names.insert("70".to_string(), "Obbligazioni".to_string());
-    names.insert("71".to_string(), "Obbligazioni convertibili".to_string());
+    names.insert("70".to_string(), "Obbligazioni (oltre 12 mesi)".to_string());
+    names.insert(
+        "71".to_string(),
+        "Obbligazioni convertibili (oltre 12 mesi)".to_string(),
+    );
     names.insert(
         "72".to_string(),
-        "Debiti verso soci per finanziamenti".to_string(),
+        "Debiti verso soci per finanziamenti (oltre 12 mesi)".to_string(),
     );
     names.insert(
         "73".to_string(),
@@ -383,10 +386,13 @@ pub fn get_position_names() -> BTreeMap<String, String> {
         "84".to_string(),
         "Debiti verso imprese del gruppo (entro 12 mesi aggregate)".to_string(),
     );
-    names.insert("85".to_string(), "Debiti tributari".to_string());
+    names.insert(
+        "85".to_string(),
+        "Debiti tributari (entro 12 mesi)".to_string(),
+    );
     names.insert(
         "86".to_string(),
-        "Debiti verso istituti di previdenza e sicurezza sociale".to_string(),
+        "Debiti verso istituti di previdenza e sicurezza sociale (entro 12 mesi)".to_string(),
     );
     names.insert("87".to_string(), "Altri debiti (entro 12 mesi)".to_string());
     names.insert(
@@ -400,6 +406,93 @@ pub fn get_position_names() -> BTreeMap<String, String> {
     names.insert(
         "100".to_string(),
         "Trattamento di fine rapporto di lavoro subordinato".to_string(),
+    );
+    // Art. 2424 c.c. lines that had no field (finding F6). String ids, like the
+    // existing `NN.NCA`, so the numeric ids keep their meaning.
+    names.insert(
+        "A.RICH".to_string(),
+        "Crediti verso soci per versamenti ancora dovuti: parte già richiamata".to_string(),
+    );
+    names.insert(
+        "A.NRICH".to_string(),
+        "Crediti verso soci per versamenti ancora dovuti: parte non richiamata".to_string(),
+    );
+    names.insert(
+        "B3.1D".to_string(),
+        "Partecipazioni in imprese sottoposte al controllo delle controllanti (Immobilizzate)"
+            .to_string(),
+    );
+    names.insert(
+        "B3.2".to_string(),
+        "Crediti immobilizzati (B.III.2, tutte le controparti) esigibili entro 12 mesi".to_string(),
+    );
+    names.insert(
+        "B3.2.NCA".to_string(),
+        "Crediti immobilizzati (B.III.2, tutte le controparti) esigibili oltre 12 mesi".to_string(),
+    );
+    names.insert(
+        "B3.4".to_string(),
+        "Strumenti finanziari derivati attivi (Immobilizzati)".to_string(),
+    );
+    names.insert(
+        "C2.5".to_string(),
+        "Crediti verso imprese sottoposte al controllo delle controllanti (entro 12 mesi)"
+            .to_string(),
+    );
+    names.insert(
+        "C2.5.NCA".to_string(),
+        "Crediti verso imprese sottoposte al controllo delle controllanti (oltre 12 mesi)"
+            .to_string(),
+    );
+    names.insert(
+        "C3.1".to_string(),
+        "Partecipazioni in imprese controllate (non immobilizzate)".to_string(),
+    );
+    names.insert(
+        "C3.2".to_string(),
+        "Partecipazioni in imprese collegate (non immobilizzate)".to_string(),
+    );
+    names.insert(
+        "C3.3".to_string(),
+        "Partecipazioni in imprese controllanti (non immobilizzate)".to_string(),
+    );
+    names.insert(
+        "C3.3B".to_string(),
+        "Partecipazioni in imprese sottoposte al controllo delle controllanti (non immobilizzate)"
+            .to_string(),
+    );
+    names.insert(
+        "59".to_string(),
+        "Riserva per operazioni di copertura dei flussi finanziari attesi (con il suo segno)"
+            .to_string(),
+    );
+    names.insert(
+        "B.3".to_string(),
+        "Strumenti finanziari derivati passivi (Fondi per rischi e oneri)".to_string(),
+    );
+    names.insert(
+        "70.CL".to_string(),
+        "Obbligazioni (entro 12 mesi)".to_string(),
+    );
+    names.insert(
+        "71.CL".to_string(),
+        "Obbligazioni convertibili (entro 12 mesi)".to_string(),
+    );
+    names.insert(
+        "72.CL".to_string(),
+        "Debiti verso soci per finanziamenti (entro 12 mesi)".to_string(),
+    );
+    names.insert(
+        "85.NCL".to_string(),
+        "Debiti tributari (oltre 12 mesi)".to_string(),
+    );
+    names.insert(
+        "86.NCL".to_string(),
+        "Debiti verso istituti di previdenza e sicurezza sociale (oltre 12 mesi)".to_string(),
+    );
+    names.insert(
+        "87.NCL".to_string(),
+        "Altri debiti (oltre 12 mesi)".to_string(),
     );
     names
 }

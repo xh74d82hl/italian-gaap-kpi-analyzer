@@ -52,19 +52,11 @@ pub struct BalanceCheck {
 /// Uses the positions actually shown in the input form (assets 1-51,
 /// liabilities/equity 52-100) so what the user sees is what gets checked.
 pub fn validate_balance_sheet(data: &BTreeMap<String, f64>) -> BalanceCheck {
-    let assets: f64 = (1..=51)
-        .map(|pos| get_value(data, &pos.to_string()))
-        .sum::<f64>()
-        + get_sum(data, positions::NON_CURRENT_RECEIVABLES)
-        + get_value(data, "51.NCA");
+    let assets = get_sum(data, positions::ASSETS_FORM_ORDER);
     // Position 66 (A.X) is subtracted in absolute value, as in the KPIs.
     let treasury = get_value(data, positions::TREASURY_SHARES_RESERVE);
-    let liabilities_equity: f64 = (52..=100)
-        .map(|pos| get_value(data, &pos.to_string()))
-        .sum::<f64>()
-        + get_value(data, "88.NCA")
-        - treasury
-        - treasury.abs();
+    let liabilities_equity =
+        get_sum(data, positions::EQUITY_LIABILITIES_FORM_ORDER) - treasury - treasury.abs();
 
     BalanceCheck {
         valid: (assets - liabilities_equity).abs() < 0.01,
@@ -703,6 +695,54 @@ mod tests {
             calculate("non_current_assets_coverage", &data).value,
             Some(25.0 / 30.0)
         );
+    }
+
+    #[test]
+    fn fixed_financial_receivables_within_twelve_months_are_current_but_stay_financial() {
+        let mut data = empty_data();
+        data.insert("B3.2".into(), 30.0);
+        data.insert("B3.2.NCA".into(), 70.0);
+        data.insert("26".into(), 100.0);
+        data.insert("31".into(), 200.0);
+        data.insert("79".into(), 115.0);
+
+        // Current assets = 200 + 30; fixed = 100 + 70; financial = 100 + 30 + 70.
+        assert_eq!(calculate("current_ratio", &data).value, Some(2.0));
+        assert_eq!(calculate("quick_ratio", &data).value, Some(30.0 / 115.0));
+        assert_eq!(
+            calculate("asset_rigidity_index", &data).value,
+            Some(170.0 / 400.0)
+        );
+        assert_eq!(calculate("financial_assets_ratio", &data).value, Some(0.5));
+    }
+
+    #[test]
+    fn called_shareholder_credits_are_current_and_uncalled_are_fixed() {
+        let mut data = empty_data();
+        data.insert("A.RICH".into(), 40.0);
+        data.insert("A.NRICH".into(), 60.0);
+        data.insert("79".into(), 20.0);
+
+        assert_eq!(calculate("current_ratio", &data).value, Some(2.0));
+        assert_eq!(calculate("asset_rigidity_index", &data).value, Some(0.6));
+    }
+
+    #[test]
+    fn tax_debts_beyond_twelve_months_count_for_kpi_10_but_are_not_current() {
+        let mut data = empty_data();
+        data.insert("85".into(), 60.0);
+        data.insert("85.NCL".into(), 40.0);
+        data.insert("86.NCL".into(), 50.0);
+        data.insert("70.CL".into(), 40.0);
+        data.insert("31".into(), 1000.0);
+
+        assert_eq!(
+            calculate("tax_social_debt_on_assets_ratio", &data).value,
+            Some(0.15)
+        );
+        // Current liabilities = 60 + 40 (bond due within 12 months).
+        assert_eq!(calculate("current_ratio", &data).value, Some(10.0));
+        assert_eq!(calculate("debt_ratio", &data).value, Some(0.19));
     }
 
     #[test]
