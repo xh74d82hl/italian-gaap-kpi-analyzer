@@ -20,7 +20,7 @@ use super::calculator::{
 use super::positions;
 
 /// Fixed seed: failures are reproducible.
-const SEED: u64 = 0x2026_1224_C0FF_EE11;
+pub(super) const SEED: u64 = 0x2026_1224_C0FF_EE11;
 /// Number of generated balance sheets (300 per kind).
 const CASES: u64 = 2400;
 const _: () = assert!(CASES >= 2000);
@@ -69,14 +69,14 @@ const ON_TOTAL_ASSETS: [&str; 7] = [
 const ON_FIXED_ASSETS: [&str; 2] = ["fixed_asset_coverage_ratio", "non_current_assets_coverage"];
 
 /// splitmix64: tiny, deterministic, good enough to spread test inputs.
-struct Rng(u64);
+pub(super) struct Rng(u64);
 
 impl Rng {
-    fn for_case(index: u64) -> Self {
+    pub(super) fn for_case(index: u64) -> Self {
         Rng(SEED ^ index.wrapping_mul(0x9E37_79B9_7F4A_7C15))
     }
 
-    fn next(&mut self) -> u64 {
+    pub(super) fn next(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = self.0;
         z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
@@ -84,11 +84,11 @@ impl Rng {
         z ^ (z >> 31)
     }
 
-    fn below(&mut self, bound: u64) -> u64 {
+    pub(super) fn below(&mut self, bound: u64) -> u64 {
         self.next() % bound
     }
 
-    fn chance(&mut self, percent: u64) -> bool {
+    pub(super) fn chance(&mut self, percent: u64) -> bool {
         self.below(100) < percent
     }
 }
