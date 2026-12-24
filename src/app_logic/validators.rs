@@ -1,5 +1,9 @@
 use std::collections::BTreeMap;
 
+/// Parses and validates the submitted `pos_*` fields.
+///
+/// Empty fields are treated as zero: the form shows every balance-sheet
+/// position, so users are not expected to fill all of them.
 pub fn validate_financial_data(
     form_data: &BTreeMap<String, String>,
     required_positions: &[String],
@@ -8,23 +12,31 @@ pub fn validate_financial_data(
     let mut errors = BTreeMap::new();
 
     for pos in required_positions {
-        let pos_str = pos.as_str();
-        let field_name = format!("pos_{}", pos_str);
+        let field_name = format!("pos_{pos}");
+        let raw_value = form_data
+            .get(&field_name)
+            .map(String::as_str)
+            .unwrap_or("")
+            .trim();
 
-        let zero = "0".to_string();
-        let value_str = form_data.get(&field_name).unwrap_or(&zero);
+        if raw_value.is_empty() {
+            validated_data.insert(pos.clone(), 0.0);
+            continue;
+        }
 
-        // Replace comma with dot (European numeric format)
-        let value_str_clean = value_str.replace(',', ".");
+        // Accept the Italian decimal comma as well as the dot.
+        let normalized = raw_value.replace(',', ".");
 
-        match value_str_clean.parse::<f64>() {
-            Ok(value) => {
-                validated_data.insert(pos_str.to_string(), value);
+        match normalized.parse::<f64>() {
+            Ok(value) if value.is_finite() => {
+                validated_data.insert(pos.clone(), value);
             }
-            Err(_) => {
-                validated_data.insert(pos_str.to_string(), 0.0);
-                validated_data.insert(format!("raw_{}", pos_str), value_str.parse().unwrap_or(0.0));
-                errors.insert(field_name, "Valore non valido. Inserire un numero (es. 1234,56)".to_string());
+            _ => {
+                validated_data.insert(pos.clone(), 0.0);
+                errors.insert(
+                    field_name,
+                    "Valore non valido. Inserire un numero (es. 1234,56)".to_string(),
+                );
             }
         }
     }
@@ -51,4 +63,59 @@ pub fn validate_kpi_selection(
     }
 
     (true, None)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn form(entries: &[(&str, &str)]) -> BTreeMap<String, String> {
+        entries
+            .iter()
+            .map(|(key, value)| ((*key).to_string(), (*value).to_string()))
+            .collect()
+    }
+
+    fn positions(names: &[&str]) -> Vec<String> {
+        names.iter().map(|name| (*name).to_string()).collect()
+    }
+
+    #[test]
+    fn empty_fields_are_zero() {
+        let (data, errors) = validate_financial_data(&form(&[]), &positions(&["31", "79"]));
+
+        assert!(errors.is_empty());
+        assert_eq!(data["31"], 0.0);
+        assert_eq!(data["79"], 0.0);
+    }
+
+    #[test]
+    fn accepts_comma_and_dot_decimals() {
+        let (data, errors) = validate_financial_data(
+            &form(&[("pos_31", "1234,56"), ("pos_79", "10.5")]),
+            &positions(&["31", "79"]),
+        );
+
+        assert!(errors.is_empty());
+        assert_eq!(data["31"], 1234.56);
+        assert_eq!(data["79"], 10.5);
+    }
+
+    #[test]
+    fn rejects_non_numeric_values() {
+        let (data, errors) =
+            validate_financial_data(&form(&[("pos_31", "abc")]), &positions(&["31"]));
+
+        assert_eq!(data["31"], 0.0);
+        assert!(errors.contains_key("pos_31"));
+    }
+
+    #[test]
+    fn ignores_whitespace() {
+        let (data, errors) =
+            validate_financial_data(&form(&[("pos_31", "   ")]), &positions(&["31"]));
+
+        assert!(errors.is_empty());
+        assert_eq!(data["31"], 0.0);
+    }
 }

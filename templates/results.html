@@ -1,57 +1,51 @@
-<!DOCTYPE html>
-<html lang="it">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Risultati KPI</title>
-    <link href="/static/css/custom.css" rel="stylesheet">
-</head>
-<body>
-    <div class="container">
-        <h1>Risultati KPI</h1>
-        
-        {% if balance_check_valid %}
-            <div class="alert alert-success">
-                <strong>Bilancio:</strong> Equilibrato (Attività: {{ balance_assets }}, Passività+Patrimonio: {{ balance_liabilities_equity }})
-            </div>
-        {% else %}
-            <div class="alert alert-warning">
-                <strong>Bilancio:</strong> Non equilibrato (Attività: {{ balance_assets }}, Passività+Patrimonio: {{ balance_liabilities_equity }})
-            </div>
-        {% endif %}
-        
-        <div class="results-grid">
-            {% for result in results %}
-                <div class="card kpi-result-card">
-                    <div class="card-header">
-                        <h5>{{ result.name }}</h5>
-                    </div>
-                    <div class="card-body">
-                        {% if result.status == "ok" %}
-                            <h3 class="kpi-value">{{ result.value }}</h3>
-                            {% if result.is_ratio %}
-                                <small class="text-muted">Rapporto</small>
-                            {% endif %}
-                        {% else %}
-                            <h3 class="kpi-value text-danger">Errore</h3>
-                            <p class="text-danger">{{ result.message }}</p>
-                        {% endif %}
-                        
-                        <div class="kpi-details mt-2">
-                            <small class="text-muted">
-                                {{ result.description }}
-                            </small>
-                        </div>
-                    </div>
-                </div>
-            {% endfor %}
-        </div>
-        
-        <div class="mt-4">
-            <a href="/input" class="btn btn-secondary">Modifica Dati</a>
-            <button onclick="window.print()" class="btn btn-primary">Stampa PDF</button>
-            <a href="/" class="btn btn-secondary">Nuova Analisi</a>
-        </div>
+{% extends "base.html" %}
+
+{% block title %}Risultati KPI - KPI CEE Analyzer{% endblock %}
+
+{% block content %}
+  <h1>Risultati KPI</h1>
+
+  {% if balance_check_valid %}
+    <div class="alert alert-success">
+      <strong>Bilancio:</strong> Equilibrato (Attività: {{ balance_assets }}, Passività+Patrimonio: {{ balance_liabilities_equity }})
     </div>
-</body>
-</html>
+  {% else %}
+    <div class="alert alert-warning">
+      <strong>Bilancio:</strong> Non equilibrato (Attività: {{ balance_assets }}, Passività+Patrimonio: {{ balance_liabilities_equity }})
+    </div>
+  {% endif %}
+
+  <div class="row g-3">
+    {% for result in results %}
+      <div class="col-md-6">
+        <div class="card kpi-result-card h-100 shadow-sm">
+          <div class="card-header">
+            <h5 class="mb-0">{{ result.name }}</h5>
+          </div>
+          <div class="card-body">
+            {% if result.status == "ok" %}
+              <h3 class="kpi-value">{{ result.value }}</h3>
+              {% if result.is_ratio %}
+                <small class="text-muted">Rapporto</small>
+              {% endif %}
+            {% else %}
+              <h3 class="kpi-value text-danger">Errore</h3>
+              <p class="text-danger mb-0">{{ result.message }}</p>
+            {% endif %}
+
+            <div class="kpi-details mt-2">
+              <small class="text-muted">{{ result.description }}</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="mt-4 d-flex flex-wrap gap-2">
+    <button type="button" class="btn btn-secondary" onclick="history.back()">Modifica Dati</button>
+    <a href="{{ edit_url }}" class="btn btn-secondary">Cambia selezione KPI</a>
+    <button type="button" onclick="window.print()" class="btn btn-primary">Stampa PDF</button>
+    <a href="/" class="btn btn-outline-secondary">Nuova Analisi</a>
+  </div>
+{% endblock %}

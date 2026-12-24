@@ -1,13 +1,13 @@
 <!-- An English version of this README is available here: [README.en.md](./README.en.md) -->
 
-# italian-gaap-kpi-analyzer (Calcolatore KPI per Bilanci Italiani) - Versione 0.3.x
+# italian-gaap-kpi-analyzer (Calcolatore KPI per Bilanci Italiani) - Versione 0.4.0
 
 An English version of this README is available here: [README.en.md](./README.en.md)
 
-<!-- Badge: Licenza, Versione Python, Versione Flask -->
+<!-- Badge: Licenza, Versione Rust, Framework Axum -->
 ![Licenza](https://img.shields.io/github/license/VincenzoRocchi/kpi_cee)
-![Versione Python](https://img.shields.io/badge/python-3.12-blue)
-![Versione Flask](https://img.shields.io/badge/flask-3.1.0-blue)
+![Versione Rust](https://img.shields.io/badge/rust-2021%20edition-orange)
+![Axum](https://img.shields.io/badge/axum-0.7-blue)
 
 **Un'applicazione web per calcolare gli Indicatori Chiave di Prestazione (KPI) da bilanci conformi ai principi contabili italiani (OIC, formato CEE).**
 
@@ -29,17 +29,18 @@ An English version of this README is available here: [README.en.md](./README.en.
 
 ## Informazioni sul Progetto
 
-KPI CEE è uno strumento web basato su Flask pensato per analisti finanziari, commercialisti, studenti e imprenditori. Semplifica l'analisi dei bilanci calcolando automaticamente i principali indicatori finanziari (KPI) secondo la struttura definita dal Codice Civile Italiano (Art. 2424 - formato CEE).
+KPI CEE è uno strumento web scritto in Rust (Axum + Askama) pensato per analisti finanziari, commercialisti, studenti e imprenditori. Semplifica l'analisi dei bilanci calcolando automaticamente i principali indicatori finanziari (KPI) secondo la struttura definita dal Codice Civile Italiano (Art. 2424 - formato CEE).
 
 Il progetto è open source, gratuito da usare, modificare e distribuire. Usalo come strumento di apprendimento, calcolatore rapido o adattalo alle tue esigenze!
 
 ## Funzionalità
 
 - **Conformità ai Principi Contabili Italiani (OIC):** Strutturato secondo il formato CEE ufficiale.
-- **Calcolo di molteplici KPI:** Inclusi Current Ratio, Quick Ratio, Debt to Equity e altri.
+- **19 KPI disponibili:** Current Ratio, Quick Ratio, Cash Ratio, Debt to Equity, Debt Ratio, Working Capital, indici di rigidità ed elasticità, copertura delle immobilizzazioni, patrimonio netto tangibile e altri ancora.
 - **Interfaccia Web Intuitiva:** Seleziona facilmente i KPI e inserisci i dati di bilancio.
 - **Risultati Dettagliati:** Visualizza i KPI calcolati con interpretazioni.
 - **Esportazione PDF:** Stampa i risultati (sintesi o report completo) direttamente dal browser.
+- **Binario autonomo:** CSS e template sono compilati dentro l'eseguibile, che non richiede file esterni.
 
 ## Screenshot Dimostrativi
 
@@ -73,29 +74,45 @@ Ci sono due modi principali per utilizzare KPI CEE:
 
 ### 1. Utilizzo dei Rilasci Precompilati (Windows & Linux)
 
-Scarica gli eseguibili già pronti per Windows e Linux. Per macOS si consiglia l'esecuzione dal codice sorgente (vedi sotto).
+Scarica i binari già pronti per Windows e Linux. Il workflow di rilascio attuale produce solo build native per questi due sistemi: non sono disponibili binari precompilati per macOS, per cui su macOS occorre eseguire dal codice sorgente (vedi sotto).
 
 1. Vai alla **[pagina dei rilasci](https://github.com/VincenzoRocchi/kpi_cee/releases)**.
 2. Scarica l'archivio per il tuo sistema operativo (es. `kpi_cee-windows.zip` o `kpi_cee-linux.tar.gz`).
 3. Estrai l'archivio.
-4. Avvia l'eseguibile `kpi_cee` presente nella cartella estratta.
+4. Avvia l'eseguibile `kpi_cee` (su Windows `kpi_cee.exe`) presente nella cartella estratta. Non servono altri file: template e CSS sono inclusi nel binario.
+5. Apri il browser su `http://127.0.0.1:5001`.
 
-Per istruzioni dettagliate e specifiche per il sistema operativo, consulta la **[Guida all'Installazione nei Docs](./docs/01_installation.md)** (Nota: le istruzioni per macOS potrebbero non essere aggiornate).
+Per istruzioni dettagliate e specifiche per il sistema operativo, consulta la **[Guida all'Installazione nei Docs](./docs/01_installation.md)**.
 
 ### 2. Esecuzione dal Codice Sorgente (Consigliato per macOS, valido anche per Windows/Linux)
 
 Questo metodo offre maggiore flessibilità, permette di ricevere gli ultimi aggiornamenti ed è ideale se vuoi vedere o modificare il codice.
 
-#### Installazione di `uv` (Gestore di pacchetti consigliato)
+#### Installazione di Rust
 
-Si consiglia di utilizzare [`uv`](https://docs.astral.sh/uv/getting-started/installation/) per una gestione rapida dei pacchetti Python. Fai riferimento alla [guida ufficiale di installazione di uv](https://docs.astral.sh/uv/getting-started/installation/) o a un [tutorial su YouTube](https://www.youtube.com/results?search_query=python+uv+installer) per istruzioni aggiornate.
+Il progetto richiede un toolchain Rust stabile. Il modo consigliato per installarlo è [`rustup`](https://rustup.rs):
+
+- **macOS/Linux:**
+
+    ```bash
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+    ```
+
+- **Windows:** scarica ed esegui `rustup-init.exe` dalla pagina [rustup.rs](https://rustup.rs).
+
+Dopo l'installazione verifica che tutto funzioni:
+
+```bash
+rustc --version
+cargo --version
+```
+
+Non sono richiesti Python, ambienti virtuali, `pip`, `uv` o variabili d'ambiente come `SECRET_KEY`.
 
 #### Passaggi di Setup
 
 1. **Prerequisiti:**
-    - **Python:** Si consiglia la versione 3.10 o superiore.
-        - **macOS:** Il modo più semplice per installare Python è tramite [Homebrew](https://brew.sh/). Una volta installato Homebrew, esegui: `brew install python`
-        - **Windows/Linux:** Scarica Python dal [sito ufficiale](https://www.python.org/downloads/) o usa il gestore pacchetti del tuo sistema (es. `apt` su Debian/Ubuntu).
+    - **Rust stabile** installato tramite [rustup](https://rustup.rs).
     - **Git:** Per clonare il repository ([Guida all'installazione di Git](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git)).
 
 2. **Clona il repository:**
@@ -105,75 +122,37 @@ Si consiglia di utilizzare [`uv`](https://docs.astral.sh/uv/getting-started/inst
     cd kpi_cee
     ```
 
-3. **Crea un ambiente virtuale Python:**
-    - **Con `uv` (consigliato):**
-
-        ```bash
-        uv venv
-        # Attiva l'ambiente virtuale (uv mostrerà il comando, di solito:)
-        # Su macOS/Linux: source .venv/bin/activate
-        # Su Windows: .venv\Scripts\activate
-        ```
-
-    - **Con `venv` standard:**
-
-        ```bash
-        python -m venv venv
-        # Su Windows: venv\Scripts\activate
-        # Su macOS/Linux: source venv/bin/activate
-        ```
-
-4. **Installa le dipendenze:**
-    - **Con `uv` (consigliato, installa da `pyproject.toml`):**
-
-        ```bash
-        uv pip install -e .
-        ```
-
-    - **Con `pip` (installa Flask da `requirements.txt`):**
-
-        ```bash
-        pip install -r requirements.txt
-        # Nota: Per strumenti di sviluppo come pytest e PyInstaller,
-        # assicurati che siano installati separatamente se non usi il comando uv sopra,
-        # o se in futuro verranno rimossi dalle dipendenze principali di pyproject.toml.
-        ```
-
-5. **Imposta `SECRET_KEY` (raramente necessario per uso locale):**
-    Flask utilizza una `SECRET_KEY` per la gestione delle sessioni. L'applicazione genera automaticamente una chiave temporanea se non viene impostata, sufficiente per l'uso locale. Se necessario, puoi impostarla manualmente:
-    - macOS/Linux (nel terminale):
-
-        ```bash
-        export SECRET_KEY='mia_chiave_locale'
-        ```
-
-    - Windows (Prompt dei comandi):
-
-        ```bash
-        set SECRET_KEY=mia_chiave_locale
-        ```
-
-6. **Avvia l'applicazione:**
+3. **Avvia l'applicazione:**
 
     ```bash
-    python app.py
+    cargo run
     ```
 
-    Apri il browser e vai su `http://127.0.0.1:5001`.
+    Cargo scarica e compila automaticamente le dipendenze dichiarate in `Cargo.toml`. Al termine il server si mette in ascolto su `http://127.0.0.1:5001`: apri il browser su quell'indirizzo.
+
+    Se la porta 5001 è già occupata, il processo mostra un messaggio esplicativo e termina con stato 1 invece di andare in panic.
 
 Per ulteriori dettagli, consulta la **[Guida all'Installazione per l'Esecuzione dal Sorgente](./docs/01_installation.md#option-2-running-from-source-code)**.
 
 ## Come si Usa
 
 1. Dopo aver avviato l'applicazione, apri il browser e vai su `http://127.0.0.1:5001`.
-2. Seleziona i KPI che vuoi calcolare dall'elenco.
-3. Inserisci i dati di bilancio richiesti.
-4. Visualizza i KPI calcolati e le relative interpretazioni nella pagina dei risultati.
+2. Seleziona i KPI che vuoi calcolare dall'elenco (19 disponibili).
+3. Inserisci i dati di bilancio richiesti nella pagina `/input`.
+4. Invia il modulo: i KPI calcolati e le relative interpretazioni vengono mostrati nella pagina dei risultati.
 5. Opzionalmente, esporta i risultati in PDF.
+
+Il flusso delle pagine è: `/` (selezione KPI) → `POST /input` → `/input` (dati di bilancio) → `POST /calculate` → pagina dei risultati. Una richiesta `GET /calculate` reindirizza alla home. Se non viene selezionato alcun KPI viene mostrata una pagina di errore con un messaggio esplicativo.
 
 ## Creare il Proprio Eseguibile
 
-Se hai modificato il codice o vuoi creare un eseguibile personalizzato, puoi utilizzare PyInstaller.
+Se hai modificato il codice o vuoi creare un binario personalizzato, compila in modalità release:
+
+```bash
+cargo build --release
+```
+
+Il binario viene prodotto in `target/release/italian-gaap-kpi-analyzer` (su Windows `target/release/italian-gaap-kpi-analyzer.exe`). È autocontenuto: può essere copiato e avviato da qualsiasi directory.
 
 Istruzioni dettagliate sono disponibili nella **[Guida alla compilazione dai sorgenti](./docs/02_building_from_source.md)**.
 
@@ -183,9 +162,10 @@ Per informazioni più approfondite, inclusa la struttura del progetto e le linee
 
 ## Dipendenze
 
-- Python 3.10+ (3.12 consigliato)
-- Flask >=3.0.0
-(Consulta `requirements.txt` per la versione esatta di Flask).
+- Rust (edizione 2021) con toolchain stabile via [rustup](https://rustup.rs)
+- [Axum](https://github.com/tokio-rs/axum) 0.7 (server HTTP)
+- [Askama](https://github.com/djc/askama) 0.12 (template compilati)
+- Altre dipendenze elencate in `Cargo.toml` (`tokio`, `serde`, `chrono`, `validator`, ...)
 
 ## Licenza
 
@@ -199,17 +179,25 @@ Contributi, suggerimenti e segnalazioni di bug sono benvenuti! Consulta la nostr
 
 Se vuoi contribuire o modificare il codice:
 
-- Segui i passaggi della sezione "Esecuzione dal Sorgente" per configurare l'ambiente, preferibilmente usando `uv`.
-- Se hai usato `uv pip install -e .` o hai installato il progetto da `pyproject.toml`, gli strumenti di sviluppo come `pytest` (per i test) e `PyInstaller` (per creare eseguibili) sono già installati.
-- Esegui i test con Pytest:
+- Segui i passaggi della sezione "Esecuzione dal Codice Sorgente" per installare il toolchain Rust.
+- Esegui i test con Cargo:
 
     ```bash
-    pytest
+    cargo test
+    ```
+
+    La suite copre il calcolatore KPI, il controllo di quadratura del bilancio, i validatori e i requisiti dei KPI. Il vecchio file `tests/test_calculator.py.legacy` è la suite Python storica: non viene eseguita da `cargo test` ed è mantenuto solo come riferimento.
+
+- Prima di inviare una modifica, formatta e verifica il codice:
+
+    ```bash
+    cargo fmt
+    cargo clippy --all-targets -- -D warnings
     ```
 
 ## CI/CD Pipeline (Rilasci Automatici)
 
-Questo progetto utilizza GitHub Actions per compilare automaticamente gli eseguibili per Windows e Linux e creare un nuovo rilascio GitHub quando viene pubblicato un nuovo tag di versione (es. `v0.3.0`). Consulta il [workflow](./.github/workflows/release.yml) per i dettagli.
+Questo progetto utilizza GitHub Actions per compilare automaticamente i binari nativi per Windows e Linux e creare un nuovo rilascio GitHub quando viene pubblicato un tag di versione corrispondente a `v0.4.*` (es. `v0.4.0`). Gli archivi pubblicati contengono il solo eseguibile, senza template o file statici esterni. Consulta il [workflow](./.github/workflows/release.yml) per i dettagli.
 
 ## Roadmap / Sviluppi Futuri
 

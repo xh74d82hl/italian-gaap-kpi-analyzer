@@ -1,0 +1,83 @@
+//! Canonical position groups used by the KPI calculator and the form logic.
+//!
+//! The numbers follow the CEE (Art. 2424 Codice Civile) layout used by the
+//! original Python implementation. Keeping them in one place avoids the
+//! calculator and the KPI requirements drifting apart.
+
+/// C) Attivo Circolante - voci effettivamente valorizzabili.
+pub const CURRENT_ASSETS: &[&str] = &[
+    "31", "32", "33", "34", "35", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49",
+    "50",
+];
+
+/// Attività liquide (crediti a breve) usate dal Quick Ratio.
+pub const LIQUID_ASSETS: &[&str] = &["39", "40", "41", "42", "43", "45"];
+
+/// Disponibilità liquide.
+pub const CASH: &[&str] = &["49", "50"];
+
+/// Passività correnti (debiti entro 12 mesi + ratei e risconti passivi).
+pub const CURRENT_LIABILITIES: &[&str] =
+    &["79", "80", "81", "82", "83", "84", "85", "86", "87", "88"];
+
+/// Debiti totali, inclusi fondi, TFR e passività correnti.
+pub const TOTAL_LIABILITIES: &[&str] = &[
+    "67", "68", "69", "100", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "80",
+    "81", "82", "83", "84", "85", "86", "87", "88",
+];
+
+/// Patrimonio netto.
+pub const TOTAL_EQUITY: &[&str] = &[
+    "52", "53", "54", "55", "56", "57", "58", "59", "64", "65", "66",
+];
+
+/// B.I Immobilizzazioni immateriali (esclusi i placeholder 8-10).
+pub const INTANGIBLE_ASSETS: &[&str] = &["1", "2", "3", "4", "5", "6", "7"];
+
+/// B.II Immobilizzazioni materiali (esclusi i placeholder 16-25).
+#[allow(dead_code)] // Kept for completeness alongside the other balance-sheet groups.
+pub const TANGIBLE_ASSETS: &[&str] = &["11", "12", "13", "14", "15"];
+
+/// B.III Immobilizzazioni finanziarie.
+pub const FINANCIAL_FIXED_ASSETS: &[&str] = &["26", "27", "28", "29", "30"];
+
+/// Immobilizzazioni nette = B.I + B.II + B.III.
+pub const NET_FIXED_ASSETS: &[&str] = &[
+    "1", "2", "3", "4", "5", "6", "7", "11", "12", "13", "14", "15", "26", "27", "28", "29", "30",
+];
+
+/// C.III Attività finanziarie correnti.
+pub const CURRENT_FINANCIAL_ASSETS: &[&str] = &["46", "47", "48"];
+
+/// C.II Crediti oltre 12 mesi (porzione non corrente dei crediti).
+pub const NON_CURRENT_RECEIVABLES: &[&str] = &[
+    "39.NCA", "40.NCA", "41.NCA", "42.NCA", "43.NCA", "44.NCA", "45.NCA",
+];
+
+/// Totale attivo: immobilizzazioni nette + attivo circolante + crediti oltre
+/// 12 mesi + ratei attivi.
+pub const TOTAL_ASSETS: &[&str] = &[
+    "1", "2", "3", "4", "5", "6", "7", "11", "12", "13", "14", "15", "26", "27", "28", "29", "30",
+    "31", "32", "33", "34", "35", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49",
+    "50", "51", "39.NCA", "40.NCA", "41.NCA", "42.NCA", "43.NCA", "44.NCA", "45.NCA",
+];
+
+/// Debiti a medio/lungo termine (oltre 12 mesi).
+///
+/// Esclude acconti da clienti (75) e debiti verso fornitori (76), che non sono
+/// debito finanziario a lungo termine.
+pub const LONG_TERM_DEBT: &[&str] = &["70", "71", "72", "73", "74", "77", "78"];
+
+/// Debiti tributari.
+pub const TAX_PAYABLES: &[&str] = &["85"];
+
+/// Debiti verso istituti di previdenza e sicurezza sociale.
+pub const SOCIAL_SECURITY_PAYABLES: &[&str] = &["86"];
+
+/// Trattamento di fine rapporto.
+pub const TFR: &[&str] = &["100"];
+
+/// Converts a `&[&str]` slice into owned `String`s (for requirement maps).
+pub fn owned(positions: &[&str]) -> Vec<String> {
+    positions.iter().map(|p| (*p).to_string()).collect()
+}

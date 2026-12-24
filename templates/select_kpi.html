@@ -1,36 +1,70 @@
-<!DOCTYPE html>
-<html lang="it">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KPI CEE Analyzer - Selezione KPI</title>
-    <link href="/static/css/custom.css" rel="stylesheet">
-</head>
-<body>
-    <div class="container">
-        <h1>KPI CEE Analyzer</h1>
-        <p class="version">Versione 0.4.0</p>
-        
-        <form action="/input" method="post">
-            <h2>Seleziona i KPI da calcolare:</h2>
-            
-            {% for category in categories %}
-                <div class="category">
-                    <h3>{{ category.name }}</h3>
-                    {% for kpi in category.kpis %}
-                        <div class="kpi-item">
-                            <label>
-                                <input type="checkbox" name="kpi_keys" value="{{ kpi.key }}">
-                                <strong>{{ kpi.name }}</strong>
-                            </label>
-                            <p class="description">{{ kpi.description }}</p>
-                        </div>
-                    {% endfor %}
-                </div>
-            {% endfor %}
-            
-            <button type="submit" class="btn-primary">Procedi all'inserimento dati</button>
-        </form>
+{% extends "base.html" %}
+
+{% block title %}Selezione KPI - KPI CEE Analyzer{% endblock %}
+
+{% block content %}
+  <h1>KPI CEE Analyzer</h1>
+  <p class="text-muted">Versione {{ version }}</p>
+
+  {% if !error.is_empty() %}
+    <div class="alert alert-warning" role="alert">{{ error }}</div>
+  {% endif %}
+
+  <form action="/input" method="post" id="kpi-form">
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+      <h2 class="h4 mb-0 me-auto">Seleziona i KPI da calcolare</h2>
+      <button type="button" class="btn btn-outline-secondary btn-sm" id="select-all">
+        Seleziona tutti
+      </button>
+      <button type="button" class="btn btn-outline-secondary btn-sm" id="deselect-all">
+        Deseleziona tutti
+      </button>
+      <button type="submit" class="btn btn-primary btn-sm">Procedi all'inserimento dati</button>
     </div>
-</body>
-</html>
+
+    <div class="row g-3">
+      {% for category in categories %}
+        <div class="col-12">
+          <div class="card shadow-sm">
+            <div class="card-header fw-bold">{{ category.name }}</div>
+            <div class="card-body">
+              <div class="row g-3">
+                {% for kpi in category.kpis %}
+                  <div class="col-md-6">
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" name="kpi_keys"
+                             id="kpi-{{ kpi.key }}" value="{{ kpi.key }}">
+                      <label class="form-check-label" for="kpi-{{ kpi.key }}">
+                        <strong>{{ kpi.name }}</strong>
+                      </label>
+                    </div>
+                    <p class="description text-muted small mb-0 ms-4">{{ kpi.description }}</p>
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="mt-4">
+      <button type="submit" class="btn btn-primary">Procedi all'inserimento dati</button>
+    </div>
+  </form>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    document.getElementById('select-all').addEventListener('click', function () {
+      document.querySelectorAll('input[name="kpi_keys"]').forEach(function (checkbox) {
+        checkbox.checked = true;
+      });
+    });
+    document.getElementById('deselect-all').addEventListener('click', function () {
+      document.querySelectorAll('input[name="kpi_keys"]').forEach(function (checkbox) {
+        checkbox.checked = false;
+      });
+    });
+  </script>
+{% endblock %}
