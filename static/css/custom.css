@@ -891,6 +891,17 @@ fieldset.kpi-category > .card-body {
 .kpi-summary th[scope="row"] {
     font-weight: 500;
 }
+/* Definitions of the aggregates named in the formulas, once per page. */
+.formula-terms {
+    border-left: 4px solid #6c757d;
+    padding-left: 1rem;
+}
+.formula-terms dl {
+    font-size: 0.9rem;
+}
+.formula-terms dd {
+    margin-bottom: 0.4rem;
+}
 /* Full list of the amounts read as thousands: two columns when there is room. */
 .thousands-list ul {
     margin-bottom: 0;
@@ -1048,6 +1059,22 @@ fieldset.kpi-category > .card-body {
     .thousands-list ul {
         columns: auto;
         font-size: 8.5pt;
+    }
+    /* The scrolling box of the screen would cut the right border on paper. */
+    .table-responsive {
+        overflow: visible;
+    }
+    .kpi-summary {
+        width: calc(100% - 1mm);
+    }
+    .formula-terms {
+        border-left-color: #000000;
+    }
+    .formula-terms dl {
+        font-size: 8.5pt;
+    }
+    .formula-terms dd {
+        margin-bottom: 1mm;
     }
     .kpi-source-list {
         break-inside: avoid;

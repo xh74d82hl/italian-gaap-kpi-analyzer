@@ -73,8 +73,9 @@ pub const NET_FIXED_ASSETS: &[&str] = &[
     "29", "B3.2", "B3.2.NCA", "30", "B3.4",
 ];
 
-/// Attivo fisso (AF) = B.I + B.II + B.III + crediti dell'attivo circolante
-/// esigibili oltre 12 mesi. Numeratore del KPI 7, denominatore dei KPI 9 e 16.
+/// Attivo fisso (AF) = B.I + B.II + B.III senza i crediti immobilizzati entro
+/// 12 mesi (B3.2) + crediti dell'attivo circolante oltre 12 mesi + crediti
+/// verso soci non richiamati + ratei e risconti attivi oltre 12 mesi. Numeratore del KPI 7, denominatore dei KPI 9 e 16.
 /// Insieme a [`CURRENT_ASSETS`] ricopre [`TOTAL_ASSETS`] senza sovrapposizioni.
 pub const FIXED_ASSETS: &[&str] = &[
     "A.NRICH", "1", "2", "3", "4", "5", "6", "7", "11", "12", "13", "14", "15", "26", "27", "28",

@@ -2,6 +2,7 @@ pub mod amounts;
 pub mod balance_sheet_config;
 pub mod calculator;
 pub mod constants;
+pub mod formulas;
 #[cfg(test)]
 mod golden_tests;
 pub mod kpi_config;

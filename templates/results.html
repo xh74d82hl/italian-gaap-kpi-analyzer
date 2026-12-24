@@ -3,14 +3,26 @@
 {% block title %}Risultati KPI – italian-gaap-kpi-analyzer{% endblock %}
 
 {% block content %}
-  <p class="print-header d-none d-print-block">italian-gaap-kpi-analyzer – stato patrimoniale art. 2424 c.c.</p>
+  <p class="print-header d-none d-print-block">italian-gaap-kpi-analyzer {{ version }} – stato patrimoniale art. 2424 c.c.</p>
   <h1>Risultati KPI</h1>
   <p class="app-muted">Data di elaborazione: {{ date }}</p>
+
+  <!-- The same actions as at the bottom: the buttons belong to that form. -->
+  <div class="mb-3 d-flex flex-wrap gap-2 d-print-none">
+    <button type="submit" form="edit-data-form" class="btn btn-secondary app-btn">Modifica dati</button>
+    <button type="submit" form="edit-data-form" formaction="/select" class="btn btn-secondary app-btn">Cambia selezione KPI</button>
+    <button type="button" data-action="print" class="btn btn-primary app-btn" hidden>Stampa PDF</button>
+  </div>
 
   {% if balance_state == "ok" %}
     <div class="alert alert-success" role="status">
       <strong>Il bilancio quadra.</strong>
       Totale attivo: {{ balance_assets }}; totale passivo e patrimonio netto: {{ balance_liabilities_equity }}.
+    </div>
+  {% else if balance_state == "empty" %}
+    <div class="alert alert-secondary" role="status">
+      <strong>Nessun importo diverso da zero.</strong>
+      Non c'è un bilancio da controllare: premi «Modifica dati» per inserire le voci.
     </div>
   {% else if balance_state == "off" %}
     <div class="alert alert-warning" role="status">
@@ -93,6 +105,17 @@
       I testi «Come leggerlo» sono un aiuto alla lettura, non un giudizio sull'impresa.
       {% if has_sector_notes %}Le note sul settore sono ragionamento dell'autore, non dati: i valori di riferimento vanno cercati nei bilanci di imprese comparabili.{% endif %}
     </p>
+    {% if !aggregates.is_empty() %}
+      <div class="formula-terms mb-3" id="voci-formule">
+        <h3 class="h6">Voci usate nelle formule</h3>
+        <dl class="mb-0">
+          {% for aggregate in aggregates %}
+            <dt>{{ aggregate.name }}</dt>
+            <dd>= {{ aggregate.definition }}.{% if !aggregate.note.is_empty() %} {{ aggregate.note }}{% endif %}</dd>
+          {% endfor %}
+        </dl>
+      </div>
+    {% endif %}
     <div class="row g-3">
       {% for result in results %}
         <div class="col-md-6">
@@ -185,7 +208,8 @@
       <button type="submit" class="btn btn-secondary app-btn">Modifica dati</button>
       <button type="submit" formaction="/select" class="btn btn-secondary app-btn">Cambia selezione KPI</button>
     </form>
-    <button type="button" data-action="print" class="btn btn-primary app-btn">Stampa PDF</button>
+    <button type="button" data-action="print" class="btn btn-primary app-btn" hidden>Stampa PDF</button>
+    <noscript><p class="app-muted mb-0 align-self-center">Per stampare usa il comando di stampa del browser.</p></noscript>
     <a href="/" class="btn btn-outline-secondary app-btn">Nuova analisi</a>
   </div>
 {% endblock %}

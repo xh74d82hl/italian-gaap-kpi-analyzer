@@ -22,6 +22,7 @@ use app_logic::{
         calculate_selected_kpis, format_kpi_value, input_notes, validate_balance_sheet,
         STATUS_NOT_AVAILABLE, STATUS_OK,
     },
+    formulas::{aggregates_named_in, Aggregate},
     kpi_config::{get_available_kpis, CNDCEC_2019_NOTE},
     kpi_requirements_logic::get_kpi_requirements,
     positions,
@@ -93,9 +94,12 @@ struct PositionInput {
 struct ResultsTemplate {
     version: &'static str,
     results: Vec<KpiResultDisplay>,
-    /// "ok", "off" or "unknown" (a total is not a finite number).
+    /// "ok", "off", "empty" (no amount other than zero) or "unknown" (a total is
+    /// not a finite number).
     balance_state: &'static str,
     balance_difference: String,
+    /// Definitions of the aggregates named by the formulas on this page.
+    aggregates: Vec<Aggregate>,
     /// Amounts where a single dot was read as a thousands separator (W2).
     thousands_notes: Vec<ThousandsNote>,
     /// For "Modifica dati" and "Cambia selezione KPI": the KPIs and the
@@ -712,10 +716,13 @@ async fn calculate_kpis(form: Result<RawForm, RawFormRejection>) -> Response {
         .iter()
         .any(|result| !result.sector_note.is_empty());
 
-    // "ok", "off" (with the difference) or "unknown" when a total is not a
-    // finite number: the page never prints "inf" or "NaN".
+    // "empty" when there is nothing to check, "ok", "off" (with the difference)
+    // or "unknown" when a total is not a finite number: the page never prints
+    // "inf" or "NaN".
     let balance_difference = balance.assets - balance.liabilities_equity;
-    let balance_state = if !balance_difference.is_finite() {
+    let balance_state = if validated_data.values().all(|value| *value == 0.0) {
+        "empty"
+    } else if !balance_difference.is_finite() {
         "unknown"
     } else if balance.valid {
         "ok"
@@ -747,8 +754,12 @@ async fn calculate_kpis(form: Result<RawForm, RawFormRejection>) -> Response {
         })
         .collect();
 
+    let aggregates =
+        aggregates_named_in(display_results.iter().map(|result| result.formula.as_str()));
+
     let template = ResultsTemplate {
         version: VERSION,
+        aggregates,
         results: display_results,
         thousands_notes,
         balance_state,

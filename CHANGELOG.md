@@ -15,7 +15,8 @@ Formula audit and new web layer. Nothing in this section has been released: the 
 - Balance-sheet positions that were missing: receivables from shareholders (called and not called), the within/beyond 12 months split of B.III.2, optional "beyond 12 months" parts of accrued income/prepayments and of accrued expenses/deferred income, and further splits on payables (D)
 - "n.s." (not meaningful) for KPIs that have no meaning when equity is zero or negative, and "n.d." (cannot be determined) when a denominator is zero, each with its reason
 - Warnings when an amount is unexpectedly negative and when the sign of the negative reserve for treasury shares has been normalised
-- Results page: the formula applied and the warnings for each KPI
+- Results page: the formula applied and the warnings for each KPI. The formulas name aggregates such as "Attivo fisso" or "Passività correnti"; each one is defined once on the page with its art. 2424 items. A test recomputes every KPI from the printed text and compares it with the calculator
+- Results page: "Modifica dati", "Cambia selezione KPI" and "Stampa PDF" are at the top as well as at the bottom, and the printout shows the application version
 - Sourced reading notes for each KPI (`docs/kpi/interpretation.md`), shown on the results page under "Come leggerlo"; three KPIs carry a historical CNDCEC 2019 sector reference, the other sixteen carry no threshold. The sources are listed once, at the end of the page
 - Results page: one line above the results says how many amounts with a single dot were read as thousands, and a list after the summary shows each of them, in the order of the form, with the text typed and the value used
 - "Cambia selezione KPI" on the results page: goes back to the selection with the current KPIs ticked and keeps the amounts typed so far. "Indietro" on the input page does the same, including amounts that are not valid yet
@@ -53,7 +54,7 @@ Formula audit and new web layer. Nothing in this section has been released: the 
 
 ### Fixed
 
-- Balance check computed and displayed `0 / 0` instead of the real totals. The totals are compared to the cent
+- Balance check computed and displayed `0 / 0` instead of the real totals. The totals are compared to the cent, and a form without amounts says so instead of reporting a balance
 - Total assets left out accrued income/prepayments and receivables due beyond 12 months
 - Results of `inf` or `0` when a denominator was zero
 - Amounts with thousands dots and a decimal comma (`1.234,56`) were refused
@@ -64,7 +65,7 @@ Formula audit and new web layer. Nothing in this section has been released: the 
 
 ### Removed
 
-- Bootstrap's JavaScript bundle: the pages use only its stylesheet and icons. One small script of the application (`static/js/app.js`) handles select all, print and the focus on the error summary; selecting, entering data and reading results work without JavaScript
+- Bootstrap's JavaScript bundle: the pages use only its stylesheet and icons. One small script of the application (`static/js/app.js`) handles select all, print and the focus on the error summary; selecting, entering data and reading results work without JavaScript, and the buttons that need it are hidden when it is off
 - Unused dependencies: `anyhow`, `thiserror`, `validator`, `tower-http`, `num-traits`, `askama_axum` (`tower` is now a development dependency only)
 - The four screenshots of the old interface (`selezione kpi.png`, `selezione kpi_1.png`, `inserimento dati.png`, `risultati.png`)
 - Tracked `.DS_Store` files
@@ -86,7 +87,6 @@ Formula audit and new web layer. Nothing in this section has been released: the 
 - Quick ratio: the code keeps accrued income and prepayments out of the numerator, while three golden values include them; one ignored test documents the open question
 - The input page shows every balance-sheet position, not only those the selected KPIs need
 - Some classifications are decisions the owner may reverse; they are listed in the "Decisioni" table of `docs/kpi/definitions.md`
-- Amounts are not shown with Italian number formatting
 - The interface is in Italian only
 - The server always listens on `127.0.0.1:5001`; the address cannot be changed without rebuilding
 - The published 0.4.0 binaries contain the old formulas and interface

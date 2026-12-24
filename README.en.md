@@ -25,7 +25,7 @@ A local web application, written in Rust (Axum + Askama), that computes 19 balan
 
 ## What it is and who it is for
 
-You pick the ratios, type in the balance-sheet items and get, for each ratio, its value, the formula applied and any warnings. It is meant for people who read Italian financial statements drawn up in the ordinary (full) format: accountants, auditors, analysts, students, business owners.
+You pick the ratios, type in the balance-sheet items and get, for each ratio, its value, the formula applied with the balance-sheet items it is made of, and any warnings. It is meant for people who read Italian financial statements drawn up in the ordinary (full) format: accountants, auditors, analysts, students, business owners.
 
 It is a calculator, not an opinion on the company: it gives no scores and applies no thresholds that lack a source.
 
@@ -146,6 +146,7 @@ cargo test
 
 The suite includes:
 
+- a test that recomputes every ratio from the formula printed on the page and compares it with the program's result, so text and calculation cannot drift apart (`src/app_logic/formulas.rs`);
 - unit tests on the formulas, the balance check, how amounts are read, the validators and the items each ratio requires;
 - "golden" tests: the five balance sheets of [docs/kpi/golden-cases.md](./docs/kpi/golden-cases.md), worked out without reading the code, compared with the program's results (`tests/golden/cases.json`);
 - property tests: accounting identities and invariants checked on generated balance sheets (`src/app_logic/property_tests.rs`);

@@ -126,7 +126,7 @@ pub const STATUS_NOT_MEANINGFUL: &str = "not_meaningful";
 
 const EQUITY_NOT_POSITIVE: &str = "Patrimonio netto negativo o nullo: indice non significativo.";
 const NEGATIVE_EQUITY_WARNING: &str = "Patrimonio netto negativo.";
-const NEGATIVE_DENOMINATOR: &str = "Dati incoerenti (denominatore negativo).";
+const NEGATIVE_DENOMINATOR: &str = "Dati incoerenti: il denominatore del rapporto è negativo.";
 
 fn ok(value: f64) -> KpiResult {
     KpiResult {
@@ -199,7 +199,7 @@ fn calculate_current_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
     ratio(
         get_sum(data, positions::CURRENT_ASSETS),
         get_sum(data, positions::CURRENT_LIABILITIES),
-        "Divisione per zero (Passività Correnti nulle).",
+        "Le passività correnti sono pari a zero: il rapporto non si può calcolare.",
     )
 }
 
@@ -212,7 +212,7 @@ fn calculate_quick_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
     ratio(
         liquid_assets,
         get_sum(data, positions::CURRENT_LIABILITIES),
-        "Divisione per zero (Passività Correnti nulle).",
+        "Le passività correnti sono pari a zero: il rapporto non si può calcolare.",
     )
 }
 
@@ -220,7 +220,7 @@ fn calculate_cash_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
     ratio(
         get_sum(data, positions::CASH),
         get_sum(data, positions::CURRENT_LIABILITIES),
-        "Divisione per zero (Passività Correnti nulle).",
+        "Le passività correnti sono pari a zero: il rapporto non si può calcolare.",
     )
 }
 
@@ -236,7 +236,7 @@ fn calculate_debt_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
         ratio(
             get_sum(data, positions::TOTAL_LIABILITIES),
             get_total_assets(data),
-            "Divisione per zero (Totale Attivo nullo).",
+            "Il totale attivo è pari a zero: il rapporto non si può calcolare.",
         ),
         get_total_equity(data) < 0.0,
         NEGATIVE_EQUITY_WARNING,
@@ -252,7 +252,7 @@ fn calculate_asset_rigidity_index(data: &BTreeMap<String, f64>) -> KpiResult {
     ratio(
         get_sum(data, positions::FIXED_ASSETS),
         get_total_assets(data),
-        "Divisione per zero (Totale Attivo nullo).",
+        "Il totale attivo è pari a zero: il rapporto non si può calcolare.",
     )
 }
 
@@ -261,7 +261,7 @@ fn calculate_asset_elasticity_index(data: &BTreeMap<String, f64>) -> KpiResult {
     ratio(
         get_sum(data, positions::CURRENT_ASSETS),
         get_total_assets(data),
-        "Divisione per zero (Totale Attivo nullo).",
+        "Il totale attivo è pari a zero: il rapporto non si può calcolare.",
     )
 }
 
@@ -272,7 +272,7 @@ fn calculate_fixed_asset_coverage_ratio(data: &BTreeMap<String, f64>) -> KpiResu
         ratio(
             equity,
             get_sum(data, positions::FIXED_ASSETS),
-            "Divisione per zero (Attivo fisso nullo).",
+            "L'attivo fisso è pari a zero: il rapporto non si può calcolare.",
         ),
         equity < 0.0,
         NEGATIVE_EQUITY_WARNING,
@@ -299,7 +299,7 @@ fn calculate_tax_social_debt_on_assets_ratio(data: &BTreeMap<String, f64>) -> Kp
     ratio(
         tax_and_social,
         get_total_assets(data),
-        "Divisione per zero (Totale Attivo nullo).",
+        "Il totale attivo è pari a zero: il rapporto non si può calcolare.",
     )
 }
 
@@ -326,7 +326,7 @@ fn calculate_intangible_assets_ratio(data: &BTreeMap<String, f64>) -> KpiResult 
     ratio(
         get_sum(data, positions::INTANGIBLE_ASSETS),
         get_total_assets(data),
-        "Divisione per zero (Totale Attivo nullo).",
+        "Il totale attivo è pari a zero: il rapporto non si può calcolare.",
     )
 }
 
@@ -338,7 +338,7 @@ fn calculate_financial_assets_ratio(data: &BTreeMap<String, f64>) -> KpiResult {
     ratio(
         financial_assets,
         get_total_assets(data),
-        "Divisione per zero (Totale Attivo nullo).",
+        "Il totale attivo è pari a zero: il rapporto non si può calcolare.",
     )
 }
 
@@ -353,7 +353,7 @@ fn calculate_non_current_assets_coverage(data: &BTreeMap<String, f64>) -> KpiRes
         ratio(
             stable_sources,
             get_sum(data, positions::FIXED_ASSETS),
-            "Divisione per zero (Attivo fisso nullo).",
+            "L'attivo fisso è pari a zero: il rapporto non si può calcolare.",
         ),
         equity < 0.0,
         NEGATIVE_EQUITY_WARNING,
@@ -368,7 +368,7 @@ fn calculate_net_working_capital_ratio(data: &BTreeMap<String, f64>) -> KpiResul
     ratio(
         working_capital,
         get_total_assets(data),
-        "Divisione per zero (Totale Attivo nullo).",
+        "Il totale attivo è pari a zero: il rapporto non si può calcolare.",
     )
 }
 
@@ -385,7 +385,7 @@ fn calculate_debt_ratio_excl_tfr(data: &BTreeMap<String, f64>) -> KpiResult {
     ratio(
         get_sum(data, positions::DEBTS_AND_ACCRUALS),
         get_total_assets(data),
-        "Divisione per zero (Totale Attivo nullo).",
+        "Il totale attivo è pari a zero: il rapporto non si può calcolare.",
     )
 }
 

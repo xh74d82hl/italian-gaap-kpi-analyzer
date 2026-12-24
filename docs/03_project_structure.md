@@ -15,6 +15,7 @@ italian-gaap-kpi-analyzer/
 │       ├── amounts.rs         # Reads and writes amounts in Italian notation
 │       ├── positions.rs       # Position codes and the aggregates built from them
 │       ├── balance_sheet_config.rs   # Names and layout of the art. 2424 positions
+│       ├── formulas.rs        # Definitions of the aggregates named in the printed formulas
 │       ├── kpi_config.rs      # The 19 KPIs: key, name, category, description, formula text
 │       ├── kpi_requirements_logic.rs # Which positions each KPI needs
 │       ├── calculator.rs      # KPI formulas, balance check, value formatting, notes
@@ -64,6 +65,7 @@ italian-gaap-kpi-analyzer/
 *   **`src/app_logic/calculator.rs`** computes the KPIs. A KPI whose denominator is zero is reported as "n.d.", and a KPI that has no meaning with equity at or below zero as "n.s."; neither is ever shown as 0 or infinity.
 *   **`src/interpretations.rs`** loads the sourced reading notes from `docs/kpi/interpretation.json`, which is compiled into the executable. If the file is malformed or lacks a KPI, its tests fail.
 *   **`src/app_logic/amounts.rs`** defines how an amount is read and shown; the full grammar is in the comment at the top of the file. Italian notation comes first: `1.234,56` and `1.234.567` are accepted, and a single dot followed by exactly three digits is a thousands separator (`1.234` is 1234), which the results page reports in one line above the results and lists after the summary. `1234.56` is still a decimal. An amount has at most two decimals, so `1,234`, `0.500` and `1234.567` are rejected. English notation, negatives in parentheses, exponents, `+`, currency symbols, letters, inner spaces or apostrophes, misplaced dots and amounts of 10^15 or more are rejected too, each with its own message.
+*   **`src/app_logic/formulas.rs`** defines the aggregates that the printed formulas name, item by item. Its tests read the text shown to the user, add up the items it names and compare the result with the calculator, changing one field at a time: a text that no longer matches the calculation fails the build.
 *   **`src/app_logic/validators.rs`** applies that reading to the form, reports each invalid field and finds form fields that are not balance-sheet positions.
 *   **`docs/kpi/definitions.md`** is the reference for every formula. The code follows it; where the code makes a debatable choice, the "Decisioni" table says so and how to reverse it.
 *   **`tests/golden/cases.json`** holds five invented balance sheets with the expected value of every KPI, worked out without reading the code. `docs/kpi/golden-cases.md` shows the same cases step by step.

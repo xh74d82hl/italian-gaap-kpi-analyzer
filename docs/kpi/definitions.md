@@ -86,7 +86,7 @@ Trattamenti comuni a tutti i KPI (richiamati sotto come «trattamenti comuni»):
   senza tenere conto della riserva per operazioni di copertura dei flussi finanziari attesi (A.VII),
   qualunque sia il suo saldo. E' una definizione prudenziale alternativa a `PN = A.I + … + A.X`; nei casi
   golden `Att.A` e `A.VII` sono 0, quindi le due coincidono.
-- **Patrimonio netto ≤ 0**: i quozienti con PN al denominatore (KPI 4, 12, 13, 19) non hanno significato;
+- **Patrimonio netto ≤ 0**: i quozienti con PN al denominatore (KPI 4, 12, 13, 18) non hanno significato;
   mostrare «n.s.» e un avviso, non il numero negativo. Art. 2447/2482-ter c.c. sono il vero tema.
 - **Denominatore zero**: mostrare «n.d.», mai 0, mai infinito.
 - **Bilancio abbreviato (art. 2435-bis, S3 letto)**: lo stato patrimoniale «comprende solo le voci
