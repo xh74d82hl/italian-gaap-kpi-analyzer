@@ -55,8 +55,8 @@ Patrimonio netto `PN = A.I + … + A.X`. Totale passivo `= PN + B + C + D + E = 
 | Rimanenze `RIM` | `C.I` | |
 | Attivo corrente `AC` | `LI + LD + RIM` | |
 | Attivo fisso `AF` | `B.I + B.II + (B.III − B.III.entro) + C.II.oltre` (+ parte non richiamata di A) | i crediti oltre 12 mesi di C.II non sono attivo corrente |
-| Passivita' correnti `PC` | `D.entro + E` | coincide con il «passivo a breve termine» CNDCEC (S2 § 3.2) |
-| Passivita' consolidate `PCons` | `D.oltre + C + B` | TFR e fondi senza scadenza a breve nota dallo schema |
+| Passivita' correnti `PC` | `D.entro + E` (senza `E.oltre`, se compilato) | coincide con il «passivo a breve termine» CNDCEC (S2 § 3.2) |
+| Passivita' consolidate `PCons` | `D.oltre + C + B` (piu' `E.oltre`, se compilato) | TFR e fondi senza scadenza a breve nota dallo schema |
 | Mezzi propri | `PN` | A.X e' gia' in deduzione; la perdita e' gia' compresa |
 | Mezzi di terzi `MT` | `B + C + D + E` | `= TA − PN` |
 
@@ -356,7 +356,8 @@ Trattamenti comuni a tutti i KPI (richiamati sotto come «trattamenti comuni»):
 ## 16. Copertura Attivita' Non Correnti
 
 - **Misura**: copertura dell'attivo fisso con fonti durevoli (quoziente secondario di struttura).
-- **Formula**: `(PN + B + C + D.oltre) / AF = (TA − PC) / AF`.
+- **Formula**: `(PN + B + C + D.oltre + E.oltre) / AF = (TA − PC) / AF`. `E.oltre` e' la parte dei ratei e
+  risconti passivi oltre 12 mesi: vale zero se il campo facoltativo non e' compilato.
 - **Alternative**: `(PN + D.oltre) / AF` senza TFR e fondi; denominatore `B`; il quoziente primario (KPI 9).
 - **Relazione di controllo**: KPI 16 ≥ 1 se e solo se KPI 6 ≥ 0.
 - **Casi limite**: `AF = 0` → n.d. PN negativo: calcolabile.
