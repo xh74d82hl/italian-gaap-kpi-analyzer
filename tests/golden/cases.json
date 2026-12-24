@@ -204,30 +204,16 @@
           }
         },
         "18": {
-          "value": 1745000,
-          "formula": "D.entro + D.oltre - C.IV  [debiti classe D al netto delle disponibilita' liquide; TFR e fondi esclusi]",
-          "note": "Importo in euro.",
-          "alternatives": {
-            "D lordo (senza sottrarre la cassa)": 2030000,
-            "D + E - C.IV": 1785000,
-            "D - C.IV - C.III": 1695000,
-            "B + D + E (passivita' totali meno TFR)": 2160000,
-            "B + D + E - C.IV": 1875000
-          }
+          "value": 1.2176,
+          "formula": "(D.entro + D.oltre + E) / PN  [debiti e ratei e risconti passivi; fondi e TFR esclusi]",
+          "note": "Rapporto (numero puro), 4 decimali.",
+          "recomputed": "tests/golden/recompute_18_19.py (definizione decisa il 24/12/2026)"
         },
         "19": {
-          "value": 1.1941,
-          "formula": "(D.entro + D.oltre) / PN",
-          "note": "Rapporto (numero puro), arrotondato a 4 decimali.",
-          "alternatives": {
-            "(D + E) / PN (inverso indice CNDCEC adeguatezza patrimoniale)": 1.2176,
-            "(B + D + E) / PN": 1.2706,
-            "D / totale attivo": 0.4868,
-            "(D + E) / totale attivo": 0.4964,
-            "(B + D + E) / totale attivo": 0.518,
-            "(D - C.IV) / PN": 1.0265,
-            "aritmetica grezza D / PN (anche con PN <= 0)": 1.1941
-          }
+          "value": 0.4964,
+          "formula": "(D.entro + D.oltre + E) / Totale attivo  [debiti e ratei e risconti passivi; fondi e TFR esclusi]",
+          "note": "Rapporto (numero puro), 4 decimali.",
+          "recomputed": "tests/golden/recompute_18_19.py (definizione decisa il 24/12/2026)"
         }
       }
     },
@@ -434,30 +420,16 @@
           }
         },
         "18": {
-          "value": 998000,
-          "formula": "D.entro + D.oltre - C.IV  [debiti classe D al netto delle disponibilita' liquide; TFR e fondi esclusi]",
-          "note": "Importo in euro.",
-          "alternatives": {
-            "D lordo (senza sottrarre la cassa)": 1010000,
-            "D + E - C.IV": 1018000,
-            "D - C.IV - C.III": 998000,
-            "B + D + E (passivita' totali meno TFR)": 1060000,
-            "B + D + E - C.IV": 1048000
-          }
+          "value": null,
+          "formula": "(D.entro + D.oltre + E) / PN  [debiti e ratei e risconti passivi; fondi e TFR esclusi]",
+          "note": "Non significativo: patrimonio netto negativo o nullo. Mostrare 'n.s.'.",
+          "recomputed": "tests/golden/recompute_18_19.py (definizione decisa il 24/12/2026)"
         },
         "19": {
-          "value": null,
-          "formula": "(D.entro + D.oltre) / PN",
-          "note": "Non significativo: patrimonio netto negativo. Il quoziente aritmetico (vedi alternatives, 'aritmetica grezza') e' negativo e fuorviante: mostrare 'n.s.' con avviso PN negativo.",
-          "alternatives": {
-            "(D + E) / PN (inverso indice CNDCEC adeguatezza patrimoniale)": -4.12,
-            "(B + D + E) / PN": -4.24,
-            "D / totale attivo": 1.0576,
-            "(D + E) / totale attivo": 1.0785,
-            "(B + D + E) / totale attivo": 1.1099,
-            "(D - C.IV) / PN": -3.992,
-            "aritmetica grezza D / PN (anche con PN <= 0)": -4.04
-          }
+          "value": 1.0785,
+          "formula": "(D.entro + D.oltre + E) / Totale attivo  [debiti e ratei e risconti passivi; fondi e TFR esclusi]",
+          "note": "Rapporto (numero puro), 4 decimali.",
+          "recomputed": "tests/golden/recompute_18_19.py (definizione decisa il 24/12/2026)"
         }
       }
     },
@@ -664,30 +636,16 @@
           }
         },
         "18": {
-          "value": -30000,
-          "formula": "D.entro + D.oltre - C.IV  [debiti classe D al netto delle disponibilita' liquide; TFR e fondi esclusi]",
-          "note": "Importo in euro. Valore negativo = cassa superiore ai debiti (posizione netta attiva).",
-          "alternatives": {
-            "D lordo (senza sottrarre la cassa)": 20000,
-            "D + E - C.IV": -30000,
-            "D - C.IV - C.III": -30000,
-            "B + D + E (passivita' totali meno TFR)": 20000,
-            "B + D + E - C.IV": -30000
-          }
+          "value": 0.5,
+          "formula": "(D.entro + D.oltre + E) / PN  [debiti e ratei e risconti passivi; fondi e TFR esclusi]",
+          "note": "Rapporto (numero puro), 4 decimali.",
+          "recomputed": "tests/golden/recompute_18_19.py (definizione decisa il 24/12/2026)"
         },
         "19": {
-          "value": 0.5,
-          "formula": "(D.entro + D.oltre) / PN",
-          "note": "Rapporto (numero puro), arrotondato a 4 decimali.",
-          "alternatives": {
-            "(D + E) / PN (inverso indice CNDCEC adeguatezza patrimoniale)": 0.5,
-            "(B + D + E) / PN": 0.5,
-            "D / totale attivo": 0.3333,
-            "(D + E) / totale attivo": 0.3333,
-            "(B + D + E) / totale attivo": 0.3333,
-            "(D - C.IV) / PN": -0.75,
-            "aritmetica grezza D / PN (anche con PN <= 0)": 0.5
-          }
+          "value": 0.3333,
+          "formula": "(D.entro + D.oltre + E) / Totale attivo  [debiti e ratei e risconti passivi; fondi e TFR esclusi]",
+          "note": "Rapporto (numero puro), 4 decimali.",
+          "recomputed": "tests/golden/recompute_18_19.py (definizione decisa il 24/12/2026)"
         }
       }
     },
@@ -894,30 +852,16 @@
           }
         },
         "18": {
-          "value": 296000,
-          "formula": "D.entro + D.oltre - C.IV  [debiti classe D al netto delle disponibilita' liquide; TFR e fondi esclusi]",
-          "note": "Importo in euro.",
-          "alternatives": {
-            "D lordo (senza sottrarre la cassa)": 340000,
-            "D + E - C.IV": 306000,
-            "D - C.IV - C.III": 296000,
-            "B + D + E (passivita' totali meno TFR)": 362000,
-            "B + D + E - C.IV": 318000
-          }
+          "value": 1.9444,
+          "formula": "(D.entro + D.oltre + E) / PN  [debiti e ratei e risconti passivi; fondi e TFR esclusi]",
+          "note": "Rapporto (numero puro), 4 decimali.",
+          "recomputed": "tests/golden/recompute_18_19.py (definizione decisa il 24/12/2026)"
         },
         "19": {
-          "value": 1.8889,
-          "formula": "(D.entro + D.oltre) / PN",
-          "note": "Rapporto (numero puro), arrotondato a 4 decimali.",
-          "alternatives": {
-            "(D + E) / PN (inverso indice CNDCEC adeguatezza patrimoniale)": 1.9444,
-            "(B + D + E) / PN": 2.0111,
-            "D / totale attivo": 0.5574,
-            "(D + E) / totale attivo": 0.5738,
-            "(B + D + E) / totale attivo": 0.5934,
-            "(D - C.IV) / PN": 1.6444,
-            "aritmetica grezza D / PN (anche con PN <= 0)": 1.8889
-          }
+          "value": 0.5738,
+          "formula": "(D.entro + D.oltre + E) / Totale attivo  [debiti e ratei e risconti passivi; fondi e TFR esclusi]",
+          "note": "Rapporto (numero puro), 4 decimali.",
+          "recomputed": "tests/golden/recompute_18_19.py (definizione decisa il 24/12/2026)"
         }
       }
     },
@@ -1124,30 +1068,16 @@
           }
         },
         "18": {
-          "value": 100000,
-          "formula": "D.entro + D.oltre - C.IV  [debiti classe D al netto delle disponibilita' liquide; TFR e fondi esclusi]",
-          "note": "Importo in euro.",
-          "alternatives": {
-            "D lordo (senza sottrarre la cassa)": 100000,
-            "D + E - C.IV": 100000,
-            "D - C.IV - C.III": 100000,
-            "B + D + E (passivita' totali meno TFR)": 100000,
-            "B + D + E - C.IV": 100000
-          }
+          "value": null,
+          "formula": "(D.entro + D.oltre + E) / PN  [debiti e ratei e risconti passivi; fondi e TFR esclusi]",
+          "note": "Non significativo: patrimonio netto negativo o nullo. Mostrare 'n.s.'.",
+          "recomputed": "tests/golden/recompute_18_19.py (definizione decisa il 24/12/2026)"
         },
         "19": {
-          "value": null,
-          "formula": "(D.entro + D.oltre) / PN",
-          "note": "Indefinito: patrimonio netto = 0 (denominatore nullo). Mostrare 'n.d.'.",
-          "alternatives": {
-            "(D + E) / PN (inverso indice CNDCEC adeguatezza patrimoniale)": null,
-            "(B + D + E) / PN": null,
-            "D / totale attivo": 1,
-            "(D + E) / totale attivo": 1,
-            "(B + D + E) / totale attivo": 1,
-            "(D - C.IV) / PN": null,
-            "aritmetica grezza D / PN (anche con PN <= 0)": null
-          }
+          "value": 1.0,
+          "formula": "(D.entro + D.oltre + E) / Totale attivo  [debiti e ratei e risconti passivi; fondi e TFR esclusi]",
+          "note": "Rapporto (numero puro), 4 decimali.",
+          "recomputed": "tests/golden/recompute_18_19.py (definizione decisa il 24/12/2026)"
         }
       }
     }

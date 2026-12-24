@@ -338,21 +338,18 @@ fn calculate_net_working_capital_ratio(data: &BTreeMap<String, f64>) -> KpiResul
     )
 }
 
-// Debt to Equity Excluding TFR: (Total Liabilities - TFR) / Equity
+// KPI 18: (D + E) / Equity. Debts and accrued expenses; fondi and TFR excluded.
 fn calculate_debt_to_equity_excl_tfr(data: &BTreeMap<String, f64>) -> KpiResult {
-    let total_liabilities =
-        get_sum(data, positions::TOTAL_LIABILITIES) - get_sum(data, positions::TFR);
-
-    ratio_on_equity(total_liabilities, get_total_equity(data))
+    ratio_on_equity(
+        get_sum(data, positions::DEBTS_AND_ACCRUALS),
+        get_total_equity(data),
+    )
 }
 
-// Debt Ratio Excluding TFR: (Total Liabilities - TFR) / Total Assets
+// KPI 19: (D + E) / Total assets. Debts and accrued expenses; fondi and TFR excluded.
 fn calculate_debt_ratio_excl_tfr(data: &BTreeMap<String, f64>) -> KpiResult {
-    let total_liabilities =
-        get_sum(data, positions::TOTAL_LIABILITIES) - get_sum(data, positions::TFR);
-
     ratio(
-        total_liabilities,
+        get_sum(data, positions::DEBTS_AND_ACCRUALS),
         get_total_assets(data),
         "Divisione per zero (Totale Attivo nullo).",
     )
@@ -778,6 +775,21 @@ mod tests {
         data.insert("31".into(), 1000.0);
 
         assert_eq!(calculate("debt_ratio_excl_tfr", &data).value, Some(0.6));
+    }
+
+    #[test]
+    fn kpi_18_and_19_use_debts_and_accruals_without_provisions_and_tfr() {
+        let mut data = empty_data();
+        data.insert("73".into(), 300.0); // D oltre
+        data.insert("79".into(), 250.0); // D entro
+        data.insert("88".into(), 50.0); // E
+        data.insert("69".into(), 999.0); // fondi: out
+        data.insert("100".into(), 999.0); // TFR: out
+        data.insert("52".into(), 500.0);
+        data.insert("31".into(), 2000.0);
+
+        assert_eq!(calculate("debt_to_equity_excl_tfr", &data).value, Some(1.2));
+        assert_eq!(calculate("debt_ratio_excl_tfr", &data).value, Some(0.3));
     }
 
     #[test]

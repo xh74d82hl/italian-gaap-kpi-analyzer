@@ -108,11 +108,8 @@ pub fn get_kpi_requirements() -> BTreeMap<String, Vec<String>> {
         &[&current_assets, &current_liabilities, &total_assets],
     );
 
-    // Total liabilities excluding TFR (position 100).
-    let liabilities_excl_tfr: Vec<String> = positions::owned(positions::TOTAL_LIABILITIES)
-        .into_iter()
-        .filter(|position| position != "100")
-        .collect();
+    // Debts (D) and accrued expenses / deferred income (E); fondi and TFR out.
+    let liabilities_excl_tfr = positions::owned(positions::DEBTS_AND_ACCRUALS);
     with(
         "debt_to_equity_excl_tfr",
         &[&liabilities_excl_tfr, &total_equity],

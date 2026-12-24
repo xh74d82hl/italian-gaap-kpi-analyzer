@@ -86,19 +86,9 @@ const B_III_ENTRO_POSITION: Option<&str> = Some("B3.2");
 // KNOWN_OPEN_BEGIN
 const KNOWN_OPEN: &[(&str, usize, &str)] = &[
     ("a_ordinario_sano", 2, "F9 definitional choice: the quick ratio keeps ratei e risconti attivi out (golden alternative 'senza ratei e risconti attivi' is asserted in quick_ratio_matches_documented_alternative)"),
-    ("a_ordinario_sano", 18, "F8: golden 18 describes another KPI (amount D - C.IV)"),
-    ("a_ordinario_sano", 19, "F8: golden 19 describes another KPI (D / PN)"),
     ("b_crisi_pn_negativo", 2, "F9 definitional choice: the quick ratio keeps ratei e risconti attivi out (golden alternative 'senza ratei e risconti attivi' is asserted in quick_ratio_matches_documented_alternative)"),
-    ("b_crisi_pn_negativo", 18, "F8: golden 18 describes another KPI (amount D - C.IV)"),
-    ("b_crisi_pn_negativo", 19, "F8: golden 19 describes another KPI (D / PN)"),
-    ("c_denominatori_zero", 18, "F8: golden 18 describes another KPI (amount D - C.IV)"),
-    ("c_denominatori_zero", 19, "F8: golden 19 describes another KPI (D / PN)"),
     ("d_abbreviato", 2, "F9 definitional choice: the quick ratio keeps ratei e risconti attivi out (golden alternative 'senza ratei e risconti attivi' is asserted in quick_ratio_matches_documented_alternative)"),
     ("d_abbreviato", 10, "F14: D.12 and D.13 not available must give n.d."),
-    ("d_abbreviato", 18, "F8: golden 18 describes another KPI (amount D - C.IV)"),
-    ("d_abbreviato", 19, "F8: golden 19 describes another KPI (D / PN)"),
-    ("e_pn_zero_attivo_corrente_zero", 18, "F8: golden 18 describes another KPI (amount D - C.IV)"),
-    ("e_pn_zero_attivo_corrente_zero", 19, "F8: golden 19 describes another KPI (D / PN)"),
 ];
 // KNOWN_OPEN_END
 

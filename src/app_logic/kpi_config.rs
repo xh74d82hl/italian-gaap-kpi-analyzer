@@ -88,7 +88,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
             formula_display: "(Fondi + TFR + Debiti + Ratei e risconti passivi) / Patrimonio Netto".to_string(),
             rule_of_thumb_unsourced: "< 1.0 (conservativo), < 2.0 (accettabile). Varia per settore.".to_string(),
             interpretation_notes: "Valore > 2 indica alto rischio finanziario. Valore < 1 indica struttura finanziaria solida.".to_string(),
-            required_inputs_display: "Debiti Totali (a breve + a lungo), Patrimonio Netto".to_string(),
+            required_inputs_display: "Fondi, TFR, Debiti (entro e oltre 12 mesi), Ratei e risconti passivi, Patrimonio Netto".to_string(),
         },
     });
 
@@ -103,7 +103,7 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
             formula_display: "Passività (Fondi + TFR + Debiti + Ratei e risconti passivi) / Totale Attivo".to_string(),
             rule_of_thumb_unsourced: "< 0.5 (conservativo), < 0.7 (accettabile).".to_string(),
             interpretation_notes: "Valore > 0.7 indica alta leva finanziaria e maggior rischio. Investitori preferiscono valori bassi.".to_string(),
-            required_inputs_display: "Debiti Totali, Attività Totali".to_string(),
+            required_inputs_display: "Fondi, TFR, Debiti, Ratei e risconti passivi, Totale Attivo".to_string(),
         },
     });
 
@@ -300,33 +300,33 @@ pub fn get_available_kpis() -> BTreeMap<String, KpiDetails> {
 
     // Debt to Equity Excluding TFR
     kpis.insert("debt_to_equity_excl_tfr".to_string(), KpiDetails {
-        name_display: "Indebitamento Netto (escl. TFR)".to_string(),
-        description_short: "Rapporto tra debiti totali (escluso TFR) e patrimonio netto.".to_string(),
+        name_display: "Indice di Indebitamento (debiti e ratei, escl. fondi e TFR) su Patrimonio Netto".to_string(),
+        description_short: "Rapporto tra debiti più ratei e risconti passivi (senza fondi e TFR) e patrimonio netto.".to_string(),
         is_ratio: true,
         category_display: "Indici di Indebitamento".to_string(),
         cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
-            full_explanation: "Il Debt to Equity escludendo il TFR misura l'indebitamento netto reale dell'azienda. TFR è una passività tecnica, non debito verso terzi.".to_string(),
-            formula_display: "(Debiti Totali - TFR) / Patrimonio Netto".to_string(),
+            full_explanation: "Rapporta al patrimonio netto i debiti (classe D, entro e oltre 12 mesi) e i ratei e risconti passivi (classe E). Fondi per rischi e oneri e TFR sono esclusi. È l'inverso dell'indice di adeguatezza patrimoniale del documento CNDCEC 2019. Con patrimonio netto negativo o nullo l'indice non è significativo (n.s.).".to_string(),
+            formula_display: "(Debiti + Ratei e risconti passivi) / Patrimonio Netto".to_string(),
             rule_of_thumb_unsourced: "< 1.0 (conservativo), < 2.0 (accettabile).".to_string(),
             interpretation_notes: "Valore > 2 indica alto rischio finanziario. Escludere TFR dà quadro più realistico della leva finanziaria.".to_string(),
-            required_inputs_display: "Debiti Totali, TFR, Patrimonio Netto".to_string(),
+            required_inputs_display: "Debiti (classe D), Ratei e risconti passivi, Patrimonio Netto".to_string(),
         },
     });
 
     // Debt Ratio Excluding TFR
     kpis.insert("debt_ratio_excl_tfr".to_string(), KpiDetails {
-        name_display: "Indice di Indebitamento (escl. TFR)".to_string(),
-        description_short: "Percentuale di attività finanziate da debiti (escluso TFR).".to_string(),
+        name_display: "Indice di Indebitamento (debiti e ratei, escl. fondi e TFR) su Totale Attivo".to_string(),
+        description_short: "Rapporto tra debiti più ratei e risconti passivi (senza fondi e TFR) e totale attivo.".to_string(),
         is_ratio: true,
         category_display: "Indici di Indebitamento".to_string(),
         cndcec_2019_index: false,
         tooltip_info: KpiTooltipInfo {
-            full_explanation: "Il Debt Ratio escludendo il TFR misura quanto del totale attivo è finanziato da debiti verso terzi (escludendo TFR). Dà quadro più realistico.".to_string(),
-            formula_display: "(Debiti Totali - TFR) / Attività Totali".to_string(),
+            full_explanation: "Misura quanto del totale attivo è finanziato da debiti (classe D) e ratei e risconti passivi (classe E). Fondi per rischi e oneri e TFR sono esclusi.".to_string(),
+            formula_display: "(Debiti + Ratei e risconti passivi) / Totale Attivo".to_string(),
             rule_of_thumb_unsourced: "< 0.5 (conservativo), < 0.7 (accettabile).".to_string(),
             interpretation_notes: "Valore > 0.7 indica alta leva finanziaria. Escludere TFR evita sovrastima dell'indebitamento.".to_string(),
-            required_inputs_display: "Debiti Totali, TFR, Attività Totali".to_string(),
+            required_inputs_display: "Debiti (classe D), Ratei e risconti passivi, Totale Attivo".to_string(),
         },
     });
 

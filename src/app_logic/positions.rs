@@ -33,6 +33,14 @@ pub const TOTAL_LIABILITIES: &[&str] = &[
     "85", "86", "87", "88",
 ];
 
+/// Debiti (D) + ratei e risconti passivi (E): numeratore dei KPI 18 e 19.
+/// Fondi (B) e TFR (C) esclusi. Per tornare alla definizione precedente
+/// aggiungere [`PROVISIONS`] (67, 68, B.3, 69).
+pub const DEBTS_AND_ACCRUALS: &[&str] = &[
+    "70", "71", "72", "73", "74", "75", "76", "77", "78", "85.NCL", "86.NCL", "87.NCL", "88.NCA",
+    "70.CL", "71.CL", "72.CL", "79", "80", "81", "82", "83", "84", "85", "86", "87", "88",
+];
+
 /// Patrimonio netto.
 pub const TOTAL_EQUITY: &[&str] = &[
     "52", "53", "54", "55", "56", "57", "58", "59", "64", "65", "66",
@@ -75,6 +83,7 @@ pub const FIXED_ASSETS: &[&str] = &[
 ];
 
 /// B) Fondi per rischi e oneri.
+#[allow(dead_code)] // Named group; add it to DEBTS_AND_ACCRUALS to reverse fix 7.
 pub const PROVISIONS: &[&str] = &["67", "68", "B.3", "69"];
 
 /// Passività consolidate (PCons) = fondi + TFR + tutti i debiti oltre 12 mesi
@@ -121,6 +130,7 @@ pub const TAX_PAYABLES: &[&str] = &["85", "85.NCL"];
 pub const SOCIAL_SECURITY_PAYABLES: &[&str] = &["86", "86.NCL"];
 
 /// Trattamento di fine rapporto.
+#[allow(dead_code)] // Named group (class C); part of CONSOLIDATED_LIABILITIES.
 pub const TFR: &[&str] = &["100"];
 
 /// Asset positions in the order of the input form (art. 2424 layout). Same
