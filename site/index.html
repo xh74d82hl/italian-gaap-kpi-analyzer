@@ -126,6 +126,7 @@ section { padding: 3.2rem 0; border-top: 1px solid var(--border); }
 .way li { margin-bottom: 0.4rem; }
 .term { background: var(--term-bg); color: var(--term-text); border-radius: 10px; border: 1px solid #2a3344; margin: 0.9rem 0 0; overflow: hidden; }
 .term pre { margin: 0; padding: 0.9rem 1rem; overflow-x: auto; font-size: 0.85rem; line-height: 1.55; }
+@media (max-width: 47.99rem) { .term pre { white-space: pre-wrap; overflow-wrap: anywhere; } }
 .term pre:focus-visible { outline: 3px solid var(--term-prompt); outline-offset: -3px; }
 .term .prompt { color: var(--term-prompt); }
 .term .dim { color: var(--term-dim); }
@@ -166,8 +167,8 @@ footer p { margin-bottom: 0.4rem; }
       </div>
       <figure class="shot">
         <img src="assets/app-3-risultati.png" width="1024" height="640"
-             alt="Schermata dei risultati dell'applicazione: un riquadro verde segnala il bilancio equilibrato, con attività e passività più patrimonio entrambe a 13.470.000,00; sotto, le schede degli indici con il valore calcolato, tra cui liquidità corrente 1,27 e indebitamento sul totale attivo 0,62.">
-        <figcaption>Schermata reale dell'applicazione, versione 0.4.0, con i dati di un'azienda inventata.</figcaption>
+             alt="Schermata dei risultati dell'applicazione: in alto un riquadro verde con l'esito della quadratura del bilancio di esempio, attività e passività più patrimonio netto entrambe a 13.470.000; sotto, una scheda per ogni indice con il nome, il valore calcolato e una riga di spiegazione.">
+        <figcaption>Schermata reale dell'applicazione, con i dati di un'azienda inventata.</figcaption>
       </figure>
     </div>
   </div>
@@ -180,11 +181,11 @@ footer p { margin-bottom: 0.4rem; }
         <li>
           <div class="text">
             <h3>Scegli gli indicatori</h3>
-            <p>Diciannove indicatori in sei gruppi. Puoi selezionarli tutti con un clic o spuntare solo quelli che ti servono: nei risultati troverai soltanto quelli scelti.</p>
+            <p>Gli indicatori sono divisi in gruppi. Puoi selezionarli tutti con un clic o spuntare solo quelli che ti servono: nei risultati troverai soltanto quelli scelti.</p>
           </div>
           <figure class="shot">
             <img src="assets/app-1-selezione.png" width="1024" height="640"
-                 alt="Schermata di selezione: elenco di caselle di spunta raggruppate in «Indici di Liquidità» e «Indici di Indebitamento», ciascuna con una riga di descrizione, e i pulsanti «Seleziona tutti», «Deseleziona tutti» e «Procedi all'inserimento dati».">
+                 alt="Schermata di selezione: caselle di spunta raggruppate per categoria, ciascuna con il nome dell'indice e una riga di descrizione, e i pulsanti «Seleziona tutti», «Deseleziona tutti» e «Procedi all'inserimento dati».">
             <figcaption>Selezione degli indicatori, tutti spuntati.</figcaption>
           </figure>
         </li>
@@ -206,7 +207,7 @@ footer p { margin-bottom: 0.4rem; }
           </div>
           <figure class="shot">
             <img src="assets/app-3-risultati.png" width="1024" height="640"
-                 alt="Schermata dei risultati: avviso «Bilancio: Equilibrato» e schede con i valori calcolati, tra cui liquidità immediata 0,87 e capitale circolante netto 1.353.000,00.">
+                 alt="Schermata dei risultati: l'avviso di bilancio equilibrato in alto e, sotto, le schede degli indici con i valori calcolati.">
             <figcaption>Risultati: quadratura in alto, una scheda per indicatore.</figcaption>
           </figure>
         </li>
@@ -219,21 +220,22 @@ footer p { margin-bottom: 0.4rem; }
 
   <section id="indicatori" aria-labelledby="t-indicatori">
     <div class="wrap">
-      <h2 id="t-indicatori">I diciannove indicatori</h2>
-      <p class="intro">Tutti calcolati dalle voci dello stato patrimoniale. I nomi sono quelli che l'applicazione mostra oggi.</p>
+      <h2 id="t-indicatori">Gli indicatori</h2>
+      <!-- kpi:list:start -->
+      <p class="intro">19 indicatori in 6 gruppi, calcolati dalle voci dello stato patrimoniale. Nomi e gruppi sono copiati dall'applicazione in esecuzione, insieme alle schermate.</p>
       <ul class="groups">
         <li class="group">
-          <h3>Liquidità <span class="count">5 indici</span></h3>
+          <h3>Indici di Liquidità <span class="count">5</span></h3>
           <ul>
-            <li>Indice di Liquidità Corrente</li>
-            <li>Indice di Liquidità Immediata (Acid Test)</li>
             <li>Indice di Liquidità Ciclica (Cash Ratio)</li>
-            <li>Capitale Circolante Netto (Working Capital)</li>
+            <li>Indice di Liquidità Corrente</li>
             <li>Incidenza del Capitale Circolante Netto</li>
+            <li>Indice di Liquidità Immediata (Acid Test)</li>
+            <li>Capitale Circolante Netto (Working Capital)</li>
           </ul>
         </li>
         <li class="group">
-          <h3>Indebitamento <span class="count">6 indici</span></h3>
+          <h3>Indici di Indebitamento <span class="count">6</span></h3>
           <ul>
             <li>Indice di Indebitamento sul Totale Attivo (Debt Ratio)</li>
             <li>Indice di Indebitamento (escl. TFR)</li>
@@ -244,7 +246,7 @@ footer p { margin-bottom: 0.4rem; }
           </ul>
         </li>
         <li class="group">
-          <h3>Struttura <span class="count">4 indici</span></h3>
+          <h3>Indici di Struttura <span class="count">4</span></h3>
           <ul>
             <li>Indice di Elasticità degli Attivi</li>
             <li>Indice di Rigidità degli Attivi</li>
@@ -253,25 +255,26 @@ footer p { margin-bottom: 0.4rem; }
           </ul>
         </li>
         <li class="group">
-          <h3>Copertura <span class="count">2 indici</span></h3>
+          <h3>Indici di Copertura <span class="count">2</span></h3>
           <ul>
             <li>Indice di Copertura degli Immobilizzi</li>
             <li>Copertura Attività Non Correnti</li>
           </ul>
         </li>
         <li class="group">
-          <h3>Patrimonio <span class="count">1 indice</span></h3>
+          <h3>Indici di Patrimonio <span class="count">1</span></h3>
           <ul>
             <li>Patrimonio Netto Tangibile</li>
           </ul>
         </li>
         <li class="group">
-          <h3>Leva finanziaria <span class="count">1 indice</span></h3>
+          <h3>Indici di Leva Finanziaria <span class="count">1</span></h3>
           <ul>
             <li>Moltiplicatore di Equità</li>
           </ul>
         </li>
       </ul>
+      <!-- kpi:list:end -->
     </div>
   </section>
 
@@ -285,7 +288,7 @@ footer p { margin-bottom: 0.4rem; }
           <p>Per Windows e Linux. Su macOS si parte dal sorgente.</p>
           <ol>
             <li>Apri la <a href="https://github.com/xh74d82hl/italian-gaap-kpi-analyzer/releases">pagina dei rilasci</a> e scarica <code>kpi_cee-windows.zip</code> oppure <code>kpi_cee-linux.tar.gz</code>.</li>
-            <li>Estrai l'archivio e avvia <code>kpi_cee</code> (su Windows <code>kpi_cee.exe</code>).</li>
+            <li>Estrai l'archivio e avvia l'eseguibile che contiene.</li>
             <li>Apri il browser su <code>http://127.0.0.1:5001</code>.</li>
           </ol>
         </div>
@@ -320,7 +323,7 @@ footer p { margin-bottom: 0.4rem; }
 <footer>
   <div class="wrap">
     <p>Software libero con <a href="https://github.com/xh74d82hl/italian-gaap-kpi-analyzer/blob/main/LICENSE">licenza MIT</a>. Codice e segnalazioni: <a href="https://github.com/xh74d82hl/italian-gaap-kpi-analyzer">github.com/xh74d82hl/italian-gaap-kpi-analyzer</a> · <a href="https://github.com/xh74d82hl/italian-gaap-kpi-analyzer/issues">apri una segnalazione</a>.</p>
-    <p>Questa pagina non carica font, script o tracciatori esterni. Le schermate si rigenerano con <code>site/tools/screenshots.sh</code>.</p>
+    <p>Questa pagina non carica font, script o tracciatori esterni. Schermate ed elenco degli indicatori si rigenerano con <code>site/tools/screenshots.sh</code>.</p>
   </div>
 </footer>
 </body>

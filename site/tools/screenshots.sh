@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Regenerates the app screenshots shown on the landing page (site/assets/app-*.png).
+# Regenerates the app screenshots shown on the landing page (site/assets/app-*.png)
+# and the indicator list in site/index.html. See site/README.md.
 #
 # It builds the app from this checkout, starts it, drives it with headless
 # Chromium through "select KPIs -> input -> results" using the synthetic

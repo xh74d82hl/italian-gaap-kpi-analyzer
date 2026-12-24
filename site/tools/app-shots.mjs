@@ -1,9 +1,11 @@
-// Drives the running app through select KPIs -> input -> results and saves
-// the screenshots used by the landing page. Called by screenshots.sh.
+// Drives the running app through select KPIs -> input -> results, saves the
+// screenshots used by the landing page and rewrites the indicator list in
+// site/index.html (between the `kpi:list` markers) with the names the app
+// shows. Called by screenshots.sh.
 //
 //   node app-shots.mjs <base-url> <output-dir>
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launch } from './cdp.mjs';
@@ -30,6 +32,12 @@ try {
   })()`);
   if (!kpiCount) throw new Error('no KPI checkbox found: has the selection page changed?');
   await page.shot(join(outDir, 'app-1-selezione.png'));
+  const groups = await page.eval(`[...document.querySelectorAll('.card')].map((card) => ({
+    name: card.querySelector('.card-header')?.textContent.trim() || '',
+    kpis: [...card.querySelectorAll('.form-check-label')].map((label) => label.textContent.trim()),
+  })).filter((group) => group.name && group.kpis.length)`);
+  const listed = groups.reduce((total, group) => total + group.kpis.length, 0);
+  if (listed !== kpiCount) throw new Error(`found ${kpiCount} checkboxes but ${listed} labels in groups`);
 
   // 2. Input form, filled with the synthetic balance sheet.
   await page.evalAndWaitForLoad(`document.getElementById('kpi-form').submit()`);
@@ -54,7 +62,37 @@ try {
   const results = await page.eval(`document.querySelectorAll('.kpi-result-card').length`);
   await page.shot(join(outDir, 'app-3-risultati.png'));
 
-  console.log(`KPI selected: ${kpiCount}; result cards: ${results}`);
+  if (results !== kpiCount) throw new Error(`${kpiCount} KPI selected but ${results} result cards`);
+  if (!/Equilibrato/.test(balance)) throw new Error(`the demo balance sheet is not reported as balanced: "${balance}"`);
+
+  // Indicator list on the landing page, copied from the selection screen.
+  const escapeHtml = (text) =>
+    text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const pagePath = join(here, '..', 'index.html');
+  const start = '<!-- kpi:list:start -->';
+  const end = '<!-- kpi:list:end -->';
+  let html = readFileSync(pagePath, 'utf8');
+  const from = html.indexOf(start);
+  const to = html.indexOf(end);
+  if (from === -1 || to === -1 || to < from) throw new Error(`kpi:list markers not found in ${pagePath}`);
+  const list = [
+    '',
+    `      <p class="intro">${kpiCount} indicatori in ${groups.length} gruppi, calcolati dalle voci dello stato patrimoniale. Nomi e gruppi sono copiati dall'applicazione in esecuzione, insieme alle schermate.</p>`,
+    '      <ul class="groups">',
+    ...groups.flatMap((group) => [
+      '        <li class="group">',
+      `          <h3>${escapeHtml(group.name)} <span class="count">${group.kpis.length}</span></h3>`,
+      '          <ul>',
+      ...group.kpis.map((name) => `            <li>${escapeHtml(name)}</li>`),
+      '          </ul>',
+      '        </li>',
+    ]),
+    '      </ul>',
+    '      ',
+  ].join('\n');
+  writeFileSync(pagePath, html.slice(0, from + start.length) + list + html.slice(to));
+
+  console.log(`KPI selected: ${kpiCount} in ${groups.length} groups; result cards: ${results}`);
   console.log(balance.replace(/\s+/g, ' '));
 } finally {
   await page.close();
