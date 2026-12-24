@@ -1,71 +1,70 @@
-# Project Structure (Version 0.4.0)
+# Project Structure
 
-This document outlines the main directories and files in the KPI CEE project. The application is written in Rust (edition 2021) using Axum 0.7 for HTTP and Askama for server-side templates.
+The application is written in Rust (edition 2021) with Axum 0.7 for HTTP and Askama for server-side templates. It is one crate with a library target and a binary target.
 
 ```
 italian-gaap-kpi-analyzer/
 ├── Cargo.toml                 # Package metadata and dependencies
 ├── Cargo.lock                 # Locked dependency versions
 ├── src/
-│   ├── main.rs                # Axum router, handlers, and template structs
-│   └── app_logic/             # Core application logic
+│   ├── main.rs                # Binary: binds 127.0.0.1:5001 and serves the router
+│   ├── lib.rs                 # Library: build_router(), handlers, template structs
+│   └── app_logic/             # Calculation logic, no HTTP
 │       ├── mod.rs             # Module declarations
-│       ├── calculator.rs      # KPI calculation and balance-sheet check
-│       ├── positions.rs       # Balance-sheet position definitions
-│       ├── kpi_config.rs      # KPI definitions and the 19 available KPIs
-│       ├── kpi_requirements_logic.rs # Which positions each KPI requires
-│       ├── balance_sheet_config.rs   # Balance-sheet layout data
-│       ├── validators.rs      # Financial data and KPI selection validation
-│       ├── constants.rs       # Shared constants
-│       └── mappings_config.rs # Mapping definitions
-├── templates/                 # Askama templates, compiled into the binary
-│   ├── base.html              # Common layout
-│   ├── select_kpi.html        # KPI selection page (/)
-│   ├── input.html             # Financial data input form (/input)
-│   ├── results.html           # KPI results display (/calculate)
-│   └── error.html             # Friendly error page
+│       ├── positions.rs       # Position codes and the aggregates built from them
+│       ├── balance_sheet_config.rs   # Names and layout of the art. 2424 positions
+│       ├── kpi_config.rs      # The 19 KPIs: key, name, category, description, formula text
+│       ├── kpi_requirements_logic.rs # Which positions each KPI needs
+│       ├── calculator.rs      # KPI formulas, balance check, value formatting, notes
+│       ├── validators.rs      # Form values and KPI selection validation
+│       ├── golden_tests.rs    # Tests against tests/golden/cases.json
+│       ├── constants.rs       # Shared application state
+│       └── mappings_config.rs # Placeholder, no code yet
+├── templates/                 # Askama templates, compiled into the executable
+│   ├── base.html              # Common layout, landmarks, skip link
+│   ├── select_kpi.html        # KPI selection page
+│   ├── input.html             # Balance-sheet input form
+│   ├── results.html           # Results page
+│   └── error.html             # Error page (400, 404)
 ├── static/
-│   └── css/
-│       └── custom.css         # Stylesheet, embedded via include_str!
-├── .github/
-│   └── workflows/
-│       ├── ci.yml             # fmt, clippy, tests and a release build on pull requests and pushes
-│       └── release.yml        # Builds Linux/Windows binaries and publishes releases
-├── docs/                      # Project documentation
-│   ├── README.md              # Documentation overview
-│   ├── 01_installation.md     # How to install and run
-│   ├── 02_building_from_source.md # How to build the release binary
-│   ├── 03_project_structure.md# This file
-│   └── 04_contributing.md     # Guidelines for contributors
-├── demo-screenshots/          # Screenshots (and sample data) used in the READMEs
-├── README.md                  # Main project README (Italian)
+│   ├── css/custom.css         # Application stylesheet, including print rules
+│   └── vendor/                # Bootstrap 5.3.3 and Bootstrap Icons 1.11.3, with their licences
+├── tests/
+│   ├── http_flow.rs           # HTTP tests that drive the router in memory
+│   └── golden/                # cases.json, mapping.json and the script that recomputed KPI 18 and 19
+├── docs/
+│   ├── README.md              # Documentation index
+│   ├── 01_installation.md … 04_contributing.md
+│   └── kpi/                   # Definitions with sources, golden cases, reading notes (Italian)
+├── demo-screenshots/          # Screenshots used in the READMEs
+├── .github/workflows/
+│   ├── ci.yml                 # fmt, clippy, tests and a release build
+│   └── release.yml            # Linux and Windows binaries on version tags
+├── README.md                  # Italian README
 ├── README.en.md               # English README
 ├── CHANGELOG.md               # Release history
-├── .gitignore                 # Intentionally untracked files
-└── LICENSE                    # Project license information
+└── LICENSE                    # MIT
 ```
 
-## Key Components
+## Key components
 
-*   **`src/main.rs`**: The entry point. It defines the Axum `Router`, the request handlers (`/`, `/input`, `/calculate`, `/static/css/custom.css`), the Askama template structs, and the server bootstrap. It binds to `127.0.0.1:5001`; if the port is taken, it prints a friendly message and exits with status 1. The stylesheet is embedded with `include_str!("../static/css/custom.css")`.
-*   **`src/app_logic/`**: The business logic, tested through `#[cfg(test)]` modules.
-    *   `calculator.rs`: Performs the KPI calculations and the balance-sheet integrity check.
-    *   `kpi_config.rs`: Defines the KPIs, including the 19 available ones.
-    *   `kpi_requirements_logic.rs`: Maps each KPI to the balance-sheet positions it needs.
-    *   `positions.rs` / `balance_sheet_config.rs`: Define the CEE-format balance-sheet positions and layout.
-    *   `validators.rs`: Validates user input and KPI selection.
-    *   `constants.rs` / `mappings_config.rs`: Shared constants and mapping definitions.
-*   **`templates/`**: Askama templates. They are compiled into the executable, so changes require a rebuild.
-*   **`static/css/custom.css`**: The only static asset, embedded in the binary at compile time.
-*   **Tests**: The unit tests live next to the code in `src/app_logic/` (`#[cfg(test)]` modules); run them with `cargo test`. The historical Python suite has been removed.
-*   **`.github/workflows/ci.yml`**: Runs `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --all` and `cargo build --release` on pull requests and on pushes to `main` and `xh74d82hl/dev`.
-*   **`.github/workflows/release.yml`**: Release pipeline. On tags matching `v*.*.*` it builds native Linux and Windows binaries, packages them, and publishes a GitHub Release.
-*   **`docs/`**: Detailed documentation for users and developers.
+*   **`src/main.rs`** only binds the listener on the constant `BIND_ADDRESS` (`127.0.0.1:5001`) and serves the router. If the port is taken it prints a message and exits with status 1.
+*   **`src/lib.rs`** exposes `build_router()`. It holds the handlers and the Askama template structs, and serves the stylesheet and the vendored Bootstrap files, which are embedded with `include_str!` and `include_bytes!`. Because the router is a library function, the tests in `tests/http_flow.rs` call it directly.
+*   **`src/app_logic/positions.rs`** is the single source of the aggregates (current assets, fixed assets, equity, current and long-term liabilities and so on). The KPIs and the balance check use the same aggregates, so an amount cannot pass the check and be left out of the KPIs.
+*   **`src/app_logic/calculator.rs`** computes the KPIs. A KPI whose denominator is zero is reported as "n.d.", and a KPI that has no meaning with equity at or below zero as "n.s."; neither is ever shown as 0 or infinity.
+*   **`src/app_logic/validators.rs`** accepts the decimal comma and the decimal point, reports each invalid field and rejects form fields that are not balance-sheet positions.
+*   **`docs/kpi/definitions.md`** is the reference for every formula. The code follows it; where the code makes a debatable choice, the "Decisioni" table says so and how to reverse it.
+*   **`tests/golden/cases.json`** holds five invented balance sheets with the expected value of every KPI, worked out without reading the code. `docs/kpi/golden-cases.md` shows the same cases step by step.
 
-## Request Flow
+## Request flow
 
-1. `GET /` — KPI selection page (19 KPIs available from `kpi_config.rs`).
-2. `POST /input` — validates the selected KPIs and renders the balance-sheet input form.
-3. `POST /calculate` — validates the submitted data and renders the results page.
-4. `GET /calculate` — redirects to `/`.
-5. An empty KPI selection results in a friendly error page or redirect rather than a crash.
+1. `GET /` shows the KPI selection page.
+2. `POST /input` reads the selection and redirects (303) to `GET /input` with the selected keys in the query string. An empty selection redirects back to `/` with a message.
+3. `GET /input` shows the balance-sheet form, grouped as in art. 2424.
+4. `POST /calculate` validates the form:
+    *   valid data: the results page (200) with value, formula, warnings and the balance check;
+    *   an invalid value: the form again (422) with an error summary, a message at each field and the typed values kept;
+    *   an unknown field or no valid KPI: an error page (400).
+5. `GET /calculate` redirects to `/`.
+6. Any other path returns the error page with status 404.
+7. `GET /static/css/custom.css` and `GET /static/vendor/...` serve the embedded files.
