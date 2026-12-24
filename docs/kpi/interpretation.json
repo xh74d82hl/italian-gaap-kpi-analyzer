@@ -2,11 +2,11 @@
   "generated": "2026-12-24",
   "kpis": {
     "current_ratio": {
-      "text_it": "Un valore più alto indica che l'attivo a breve copre con più margine i debiti a breve; un valore più basso indica che parte dei debiti a breve finanzia attivo fisso. Non dice se rimanenze e crediti siano davvero realizzabili né quando scadono i debiti nei dodici mesi. Fondi e TFR sono considerati interamente oltre 12 mesi e i ratei e risconti sono correnti salvo compilazione del campo «oltre»: l'indice può risultare sovrastimato. Controllare anzianità dei crediti, rotazione delle scorte e affidamenti bancari.",
+      "text_it": "Un valore più alto indica che l'attivo a breve copre con più margine le passività a breve; un valore più basso indica un margine minore. Non dice se rimanenze e crediti siano davvero realizzabili né quando scadono i debiti nei dodici mesi. Fondi e TFR sono considerati interamente oltre 12 mesi e i ratei e risconti sono correnti salvo compilazione del campo «oltre»: l'indice può risultare sovrastimato. Rispetto all'indice di liquidità CNDCEC 2019 il numeratore comprende anche crediti immobilizzati entro 12 mesi e crediti verso soci richiamati.",
       "sector_dependent": true,
-      "sector_note_it": "Ragionamento, non dato: chi incassa subito e paga i fornitori a termine (dettaglio, ristorazione) opera con valori più bassi di chi tiene scorte e concede dilazioni (manifattura, ingrosso, costruzioni). La tabella CNDCEC 2019 conferma soglie diverse per settore.",
+      "sector_note_it": "Ragionamento, non dato: chi incassa subito e paga i fornitori a termine (dettaglio, ristorazione) opera con valori più bassi di chi tiene scorte e concede dilazioni (manifattura, ingrosso, costruzioni). La tabella CNDCEC 2019 riporta soglie diverse per settore.",
       "threshold": {
-        "text_it": "Indice simile, non identico, del CNDCEC 2019 (attività a breve / passività a breve): soglie per settore, da leggere solo insieme alle soglie degli altri quattro indici: agricoltura 92,1%; estrazione, manifattura, prod. energia 93,7%; acqua, rifiuti, trasm. energia 84,2%; costruzione edifici 108,0%; ing. civile, costr. specializzate 101,1%; autoveicoli, ingrosso, distr. energia 101,4%; dettaglio, bar, ristoranti 89,8%; trasporto, magazzinaggio, hotel 86,0%; servizi alle imprese 95,4%; servizi alle persone 69,8%. Riferimento storico (allerta abrogata dal D.Lgs. 83/2022), non obbligo di legge.",
+        "text_it": "Indice di liquidità CNDCEC 2019 (in %: 100% = 1,00), simile ma non identico (nell'app il numeratore è più ampio). Segnale se minore o uguale alla soglia, solo con gli altri quattro indici: agricoltura 92,1%; estrazione, manifattura, prod. energia 93,7%; acqua, rifiuti, trasm. energia 84,2%; costruzione edifici 108,0%; ing. civile, costr. specializzate 101,1%; autoveicoli, ingrosso, distr. energia 101,4%; dettaglio, bar, ristoranti 89,8%; trasporto, magazzinaggio, hotel 86,0%; servizi alle imprese 95,4%; servizi alle persone 69,8%. Allerta mai entrata in vigore: sostituita dal D.Lgs. 83/2022.",
         "nature": "prassi professionale",
         "source_ids": [
           "S1",
@@ -20,7 +20,7 @@
       ]
     },
     "quick_ratio": {
-      "text_it": "Un valore più alto indica che crediti a breve, titoli e liquidità coprono i debiti a breve senza contare sulle rimanenze; un valore più basso indica che il rimborso dipende dalla vendita del magazzino o da nuova finanza. Non dice nulla sull'effettiva esigibilità dei crediti né sugli affidamenti disponibili. Restano fuori rimanenze, ratei e risconti attivi e imposte anticipate; fondi e TFR sono considerati interamente oltre 12 mesi. Non esiste una soglia di legge: controllare lo scaduto clienti e confrontare con gli anni precedenti e con imprese simili.",
+      "text_it": "Un valore più alto indica che crediti a breve, titoli e liquidità coprono i debiti a breve senza contare sulle rimanenze; un valore più basso indica che il rimborso dipende di più dalla vendita del magazzino o da nuova finanza. Non dice nulla sull'effettiva esigibilità dei crediti né sugli affidamenti disponibili. Restano fuori rimanenze, ratei e risconti attivi e imposte anticipate; fondi e TFR sono considerati interamente oltre 12 mesi. Non esiste una soglia di legge: controllare lo scaduto clienti e confrontare con gli anni precedenti e con imprese simili.",
       "sector_dependent": true,
       "sector_note_it": "Ragionamento, non dato: il peso delle rimanenze cambia molto tra settori (alto in commercio, manifattura e costruzioni, quasi nullo nei servizi), quindi la distanza dall'indice di liquidità corrente e il livello normale dell'indice non sono confrontabili tra settori.",
       "threshold": null,
@@ -91,7 +91,7 @@
       ]
     },
     "fixed_asset_coverage_ratio": {
-      "text_it": "Un valore più alto indica che una parte maggiore dell'attivo fisso è finanziata con capitale proprio; un valore più basso indica che gli immobilizzi sono coperti in misura maggiore da debiti. Da solo non segnala uno squilibrio: va letto con la copertura che comprende anche le passività oltre 12 mesi. Il denominatore è l'attivo fisso (immobilizzazioni nette più crediti oltre 12 mesi). Con patrimonio netto negativo il valore è mostrato con un avviso. Secondo il CNDCEC (2009) non esistono valori generalmente accettati per dire se una società è sottocapitalizzata: contano settore e dimensione.",
+      "text_it": "Un valore più alto indica che una parte maggiore dell'attivo fisso è finanziata con capitale proprio; un valore più basso indica che gli immobilizzi sono coperti in misura maggiore da debiti. Da solo non segnala uno squilibrio: va letto con la copertura che comprende anche le passività oltre 12 mesi. Il denominatore è l'attivo fisso (immobilizzazioni nette più crediti oltre 12 mesi). Con patrimonio netto negativo il valore è mostrato con un avviso. Per il CNDCEC (2009) non esistono indicatori o valori generalmente accettati per accertare in modo assoluto se una società è sottocapitalizzata.",
       "sector_dependent": true,
       "sector_note_it": "Ragionamento, non dato: le imprese con pochi immobilizzi (servizi, commercio) mostrano valori alti anche con poco patrimonio; quelle ad alta intensità di capitale finanziano normalmente parte degli immobilizzi con debito a lungo termine.",
       "threshold": null,
@@ -105,7 +105,7 @@
       "sector_dependent": true,
       "sector_note_it": "Dato della fonte: la tabella CNDCEC 2019 riporta valori diversi per ciascuno dei dieci raggruppamenti di settore. Ragionamento: le imprese ad alta intensità di lavoro e con pochi attivi (servizi) hanno fisiologicamente più debiti previdenziali e per ritenute rispetto all'attivo.",
       "threshold": {
-        "text_it": "Soglie CNDCEC 2019 per settore, da leggere solo insieme alle soglie degli altri quattro indici: agricoltura 5,6%; estrazione, manifattura, prod. energia 4,9%; acqua, rifiuti, trasm. energia 6,5%; costruzione edifici 3,8%; ing. civile, costr. specializzate 5,3%; autoveicoli, ingrosso, distr. energia 2,9%; dettaglio, bar, ristoranti 7,8%; trasporto, magazzinaggio, hotel 10,2%; servizi alle imprese 11,9%; servizi alle persone 14,6%. Riferimento storico (allerta abrogata dal D.Lgs. 83/2022), non obbligo di legge.",
+        "text_it": "Indice CNDCEC 2019 con la stessa formula, in % dell'attivo (5,6% = 0,056). Segnale se maggiore o uguale alla soglia, solo insieme agli altri quattro indici: agricoltura 5,6%; estrazione, manifattura, prod. energia 4,9%; acqua, rifiuti, trasm. energia 6,5%; costruzione edifici 3,8%; ing. civile, costr. specializzate 5,3%; autoveicoli, ingrosso, distr. energia 2,9%; dettaglio, bar, ristoranti 7,8%; trasporto, magazzinaggio, hotel 10,2%; servizi alle imprese 11,9%; servizi alle persone 14,6%. Allerta mai entrata in vigore: sostituita dal D.Lgs. 83/2022.",
         "nature": "prassi professionale",
         "source_ids": [
           "S1",
@@ -119,7 +119,7 @@
       ]
     },
     "tangible_net_worth": {
-      "text_it": "Un importo più alto indica un patrimonio netto che regge anche senza contare le immobilizzazioni immateriali; un importo negativo indica che il patrimonio netto è rappresentato per intero da immateriali (avviamento, costi capitalizzati, marchi). Non è una stima del valore di realizzo: gli immateriali possono avere valore e le altre attività possono valere meno del valore di bilancio. È un importo in euro, non confrontabile tra imprese di dimensione diversa. Verificare natura, recuperabilità e ammortamento degli immateriali.",
+      "text_it": "Un importo più alto indica un patrimonio netto che regge anche senza contare le immobilizzazioni immateriali; un importo negativo indica che le immobilizzazioni immateriali iscritte (avviamento, costi capitalizzati, marchi) superano il patrimonio netto. Non è una stima del valore di realizzo: gli immateriali possono avere valore e le altre attività possono valere meno del valore di bilancio. È un importo in euro, non confrontabile tra imprese di dimensione diversa. Verificare natura, recuperabilità e ammortamento degli immateriali.",
       "sector_dependent": true,
       "sector_note_it": "Ragionamento, non dato: imprese cresciute per acquisizioni o basate su marchi, software e sviluppo hanno immateriali elevati e quindi un patrimonio tangibile basso o negativo senza che ciò indichi di per sé debolezza; per imprese commerciali o industriali tradizionali lo stesso dato è meno usuale.",
       "threshold": null,
@@ -166,7 +166,7 @@
       ]
     },
     "non_current_assets_coverage": {
-      "text_it": "Un valore più alto indica che l'attivo fisso è coperto con più margine da fonti durevoli (patrimonio netto e passività oltre 12 mesi). Per costruzione, un valore inferiore a 1 equivale a un capitale circolante netto negativo: debiti a breve finanziano attivo fisso. È un'identità contabile, non una soglia di legge: quanto pesi dipende dal ciclo incassi-pagamenti dell'attività. Fondi e TFR sono considerati interamente oltre 12 mesi, perciò la copertura può risultare sovrastimata. Verificare le scadenze effettive dei finanziamenti.",
+      "text_it": "Un valore più alto indica che l'attivo fisso è coperto con più margine da fonti durevoli (patrimonio netto e passività oltre 12 mesi). A stato patrimoniale quadrato, un valore inferiore a 1 equivale a un capitale circolante netto negativo: debiti a breve finanziano attivo fisso. È un'identità contabile, non una soglia di legge: quanto pesi dipende dal ciclo incassi-pagamenti dell'attività. Fondi e TFR sono considerati interamente oltre 12 mesi, perciò la copertura può risultare sovrastimata. Verificare le scadenze effettive dei finanziamenti.",
       "sector_dependent": true,
       "sector_note_it": "Ragionamento, non dato: le imprese che incassano prima di pagare (dettaglio, ristorazione) reggono una copertura più bassa; quelle con ciclo lungo (costruzioni, impianti su commessa) hanno bisogno di più fonti durevoli.",
       "threshold": null,
@@ -186,11 +186,11 @@
       ]
     },
     "debt_to_equity_excl_tfr": {
-      "text_it": "Un valore più alto indica più debiti e ratei e risconti passivi per ogni euro di patrimonio netto; un valore più basso indica maggiore capitalizzazione. Fondi per rischi e oneri e TFR sono esclusi, quindi l'indice è più basso dell'indebitamento complessivo. Comprende anche debiti commerciali e risconti passivi, non solo debito finanziario. È l'inverso dell'indice di adeguatezza patrimoniale del documento CNDCEC 2019: a un valore più alto qui corrisponde un valore più basso là. Con patrimonio netto negativo o nullo: «n.s.».",
+      "text_it": "Un valore più alto indica più debiti e ratei e risconti passivi per ogni euro di patrimonio netto; un valore più basso indica maggiore capitalizzazione. Fondi per rischi e oneri e TFR sono esclusi, quindi l'indice è più basso dell'indebitamento complessivo. Comprende anche debiti commerciali e risconti passivi, non solo debito finanziario. È l'inverso dell'indice di adeguatezza patrimoniale CNDCEC 2019, che però detrae dal patrimonio netto i crediti verso soci per versamenti ancora dovuti e i dividendi deliberati. Con patrimonio netto negativo o nullo: «n.s.».",
       "sector_dependent": true,
       "sector_note_it": "Dato della fonte: la tabella CNDCEC 2019 riporta, per l'indice inverso, valori diversi per ciascun raggruppamento di settore. Ragionamento: valgono le ragioni dell'indice di indebitamento complessivo.",
       "threshold": {
-        "text_it": "Per l'indice inverso (patrimonio netto / debiti totali) il CNDCEC 2019 indicava soglie per settore, da leggere solo insieme alle soglie degli altri quattro indici: agricoltura 9,4%; estrazione, manifattura, prod. energia 7,6%; acqua, rifiuti, trasm. energia 6,7%; costruzione edifici 4,9%; ing. civile, costr. specializzate 5,3%; autoveicoli, ingrosso, distr. energia 6,3%; dettaglio, bar, ristoranti 4,2%; trasporto, magazzinaggio, hotel 4,1%; servizi alle imprese 5,2%; servizi alle persone 2,3%. Riferimento storico (allerta abrogata dal D.Lgs. 83/2022), non obbligo di legge.",
+        "text_it": "CNDCEC 2019, indice inverso (patrimonio netto rettificato / debiti totali, in %): confrontarlo con 1 diviso questo indice. Segnale se minore o uguale alla soglia, solo insieme agli altri quattro indici: agricoltura 9,4%; estrazione, manifattura, prod. energia 7,6%; acqua, rifiuti, trasm. energia 6,7%; costruzione edifici 4,9%; ing. civile, costr. specializzate 5,3%; autoveicoli, ingrosso, distr. energia 6,3%; dettaglio, bar, ristoranti 4,2%; trasporto, magazzinaggio, hotel 4,1%; servizi alle imprese 5,2%; servizi alle persone 2,3%. Allerta mai entrata in vigore: sostituita dal D.Lgs. 83/2022.",
         "nature": "prassi professionale",
         "source_ids": [
           "S1",
@@ -216,12 +216,12 @@
   },
   "sources": {
     "S1": {
-      "ref": "CNDCEC, «Crisi d'impresa. Gli indici dell'allerta», ex art. 13, co. 2, Codice della crisi e dell'insolvenza, documento del 20 ottobre 2019 (la copia aperta riporta «Bozza del 19 ottobre 2019»), 43 pagine: § 3.1.3 pag. 11, tabella «Soglie di allerta» pag. 12, § 3.2.3 pag. 14",
-      "url": "https://cdn.fallcoweb.it/cespec/20250115/Gli_indici_dell_allerta-CNDCEC.pdf",
+      "ref": "CNDCEC, «Crisi d'impresa. Gli indici dell'allerta», ex art. 13, co. 2, Codice della crisi e dell'insolvenza, 20 ottobre 2019, copia del sito CNDCEC, 50 pagine (il testo reca «Bozza del 19 ottobre 2019»; indici mai approvati con decreto ministeriale secondo fonte secondaria): § 3.1.3 pagg. 17-18, § 3.2.3 pag. 21, tabella «Soglie di allerta» e verso dei segnali pag. 42",
+      "url": "https://commercialisti.it/documents/20182/1236821/codice+crisi_definizioni+indici+(ott+2019).pdf/2072f95c-22a2-41e1-bd2f-7e7c7153ed84",
       "consulted": "2026-12-24"
     },
     "S2": {
-      "ref": "Codice civile (R.D. 16 marzo 1942, n. 262), art. 2428 «Relazione sulla gestione», co. 2, testo vigente su Normattiva (atto aggiornato al 15/12/2026)",
+      "ref": "Codice civile (R.D. 16 marzo 1942, n. 262), art. 2428 «Relazione sulla gestione», co. 2, testo vigente su Normattiva (articolo in vigore dal 1/1/2016)",
       "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262:2~art2428",
       "consulted": "2026-12-24"
     },
