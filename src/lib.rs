@@ -1,4 +1,5 @@
 mod app_logic;
+pub mod interpretations;
 
 use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
@@ -103,6 +104,15 @@ struct KpiResultDisplay {
     formula: String,
     /// Sourced note shown next to the KPI (never the unsourced rules of thumb).
     note: String,
+    /// "Come leggerlo": sourced interpretation text. Empty = section left out.
+    reading: String,
+    /// Shown after "Dipende dal settore:" when the KPI is sector-dependent.
+    sector_note: String,
+    /// Kind of historical reference ("prassi professionale"); empty = none.
+    threshold_nature: String,
+    threshold_text: String,
+    /// Plain-text references of the sources (no URLs in the page).
+    sources: Vec<String>,
     /// Non-blocking warning shown under a computed value.
     warning: String,
 }
@@ -385,7 +395,19 @@ async fn calculate_kpis(RawForm(body): RawForm) -> Response {
             .map(|value| format_kpi_value(value, kpi_details.is_ratio))
             .unwrap_or_default();
 
+        let reading = interpretations::interpretations()
+            .and_then(|all| all.kpis.get(key).map(|entry| (all, entry)));
+        let threshold = reading.and_then(|(_, entry)| entry.threshold.as_ref());
+
         display_results.push(KpiResultDisplay {
+            reading: reading.map_or_else(String::new, |(_, entry)| entry.text_it.clone()),
+            sector_note: reading
+                .filter(|(_, entry)| entry.sector_dependent)
+                .and_then(|(_, entry)| entry.sector_note_it.clone())
+                .unwrap_or_default(),
+            threshold_nature: threshold.map_or_else(String::new, |t| t.nature.clone()),
+            threshold_text: threshold.map_or_else(String::new, |t| t.text_it.clone()),
+            sources: reading.map_or_else(Vec::new, |(all, _)| all.source_references(key)),
             name: kpi_details.name_display.clone(),
             value: value_str,
             status: result.status.clone(),

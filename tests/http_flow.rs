@@ -623,3 +623,102 @@ async fn input_page_tags_the_fields_the_selected_kpis_use() {
     assert!(!label("52").contains("Serve ai KPI scelti"));
     assert_eq!(count(&body, "class=\"required-tag\""), 15);
 }
+
+// ------------------------------------------------ sourced interpretation texts
+
+const HISTORICAL_TITLE: &str =
+    "Riferimento storico (prassi professionale, non è una soglia di legge)";
+
+async fn results_for(case_id: &str, selected: &[&str]) -> String {
+    let case = golden_case(case_id);
+    let (status, _, body) = post_form(
+        "/calculate",
+        calculate_body(selected, &golden_fields(&case)),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    body
+}
+
+#[tokio::test]
+async fn every_kpi_shown_has_a_come_leggerlo_section_with_sources() {
+    let keys = kpi_keys();
+    let all: Vec<&str> = keys.iter().map(|(_, key)| key.as_str()).collect();
+
+    // Computed values, n.s. and n.d. alike: the section is always there.
+    for case in [
+        "a_ordinario_sano",
+        "b_crisi_pn_negativo",
+        "c_denominatori_zero",
+    ] {
+        let body = results_for(case, &all).await;
+        assert_eq!(count(&body, ">Come leggerlo</h4>"), 19, "{case}");
+        assert_eq!(count(&body, "<strong>Fonti:</strong>"), 19, "{case}");
+        assert_eq!(
+            count(&body, "<strong>Dipende dal settore:</strong>"),
+            19,
+            "{case}"
+        );
+        assert!(body.contains("docs/kpi/interpretation.md"), "{case}");
+    }
+
+    let two = results_for("a_ordinario_sano", &["cash_ratio", "debt_ratio"]).await;
+    assert_eq!(count(&two, ">Come leggerlo</h4>"), 2);
+    assert_eq!(count(&two, HISTORICAL_TITLE), 0);
+}
+
+#[tokio::test]
+async fn historical_reference_block_only_for_the_three_kpis_with_a_threshold() {
+    let keys = kpi_keys();
+    let all: Vec<&str> = keys.iter().map(|(_, key)| key.as_str()).collect();
+    let body = results_for("a_ordinario_sano", &all).await;
+    assert_eq!(count(&body, HISTORICAL_TITLE), 3);
+
+    let with_threshold = [
+        "current_ratio",
+        "tax_social_debt_on_assets_ratio",
+        "debt_to_equity_excl_tfr",
+    ];
+    for (_, key) in &keys {
+        let body = results_for("a_ordinario_sano", &[key.as_str()]).await;
+        let expected = usize::from(with_threshold.contains(&key.as_str()));
+        assert_eq!(count(&body, HISTORICAL_TITLE), expected, "{key}");
+        assert_eq!(count(&body, "class=\"kpi-historical\""), expected, "{key}");
+        assert_eq!(count(&body, ">Come leggerlo</h4>"), 1, "{key}");
+    }
+}
+
+#[tokio::test]
+async fn interpretation_stays_out_of_the_summary_table_and_the_other_pages() {
+    let body = results_for("a_ordinario_sano", &["current_ratio"]).await;
+    let table_start = body.find("<table").unwrap();
+    let table_end = body.find("</table>").unwrap();
+    let table = &body[table_start..table_end];
+    assert!(!table.contains("Come leggerlo"));
+    assert!(!table.contains("Riferimento storico"));
+    assert!(body[table_end..].contains("Come leggerlo"));
+
+    let (_, _, select) = get("/").await;
+    let (_, _, input) = get("/input?kpis=current_ratio").await;
+    for page in [&select, &input] {
+        assert!(!page.contains("Come leggerlo"));
+        assert!(!page.contains("Riferimento storico"));
+        assert!(!page.contains("93,7%"));
+    }
+}
+
+#[tokio::test]
+async fn interpretation_texts_are_html_escaped() {
+    let body = results_for("a_ordinario_sano", &["current_ratio"]).await;
+
+    // Guillemets and percent signs pass through as they are...
+    assert!(body.contains("«oltre»"));
+    assert!(body.contains("93,7%"));
+    // ...apostrophes are escaped, never copied raw into the markup.
+    assert!(body.contains("indica che l&#x27;attivo a breve copre"));
+    assert!(!body.contains("indica che l'attivo a breve copre"));
+    // References are plain text: no URL of a source reaches the page.
+    assert!(body.contains("CNDCEC"));
+    assert!(!body.contains("http"));
+    assert!(!body.contains("normattiva.it"));
+}

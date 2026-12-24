@@ -834,6 +834,36 @@ fieldset.kpi-category > legend {
     margin-bottom: 0.5rem;
     overflow-wrap: anywhere;
 }
+/* "Come leggerlo": #212529 on #ffffff = 15.43:1 */
+.kpi-reading {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid #adb5bd;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+.kpi-reading h4,
+.kpi-reading h5 {
+    font-weight: 600;
+}
+.kpi-reading p {
+    margin-bottom: 0.5rem;
+}
+/* Historical reference, set apart from the reading text:
+   #212529 on #f8f9fa = 14.63:1 */
+.kpi-historical {
+    margin: 0.75rem 0;
+    padding: 0.5rem 0.75rem;
+    background: #f8f9fa;
+    border: 1px solid #495057;
+    border-left-width: 4px;
+    color: #212529;
+}
+/* Sources: #495057 on #ffffff = 8.18:1 */
+.kpi-sources {
+    font-size: 0.8rem;
+    color: #495057;
+}
 .kpi-summary th[scope="row"] {
     font-weight: 500;
 }
@@ -926,8 +956,17 @@ fieldset.kpi-category > legend {
     }
     .app-muted,
     .kpi-details dt,
+    .kpi-sources,
     .kpi-value-missing {
         color: #000000 !important;
+    }
+    .kpi-historical {
+        background: #ffffff !important;
+        border-color: #000000 !important;
+    }
+    .kpi-reading {
+        border-top-color: #000000;
+        font-size: 9.5pt;
     }
     a[href]::after {
         content: none !important;
