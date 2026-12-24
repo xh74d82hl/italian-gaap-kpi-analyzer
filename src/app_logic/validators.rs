@@ -1,5 +1,7 @@
 use std::collections::BTreeMap;
 
+use super::amounts::parse_amount;
+
 /// Parses and validates the submitted `pos_*` fields.
 ///
 /// Empty fields are not an error and are left out of the result: the form
@@ -26,24 +28,39 @@ pub fn validate_financial_data(
             continue;
         }
 
-        // Accept the Italian decimal comma as well as the dot.
-        let normalized = raw_value.replace(',', ".");
-
-        match normalized.parse::<f64>() {
-            Ok(value) if value.is_finite() => {
-                validated_data.insert(pos.clone(), value);
+        // Italian notation first, nothing guessed silently: see `amounts`.
+        match parse_amount(raw_value) {
+            Ok(amount) => {
+                validated_data.insert(pos.clone(), amount.value);
             }
-            _ => {
+            Err(error) => {
                 validated_data.insert(pos.clone(), 0.0);
-                errors.insert(
-                    field_name,
-                    "Valore non valido. Inserire un numero (es. 1234,56)".to_string(),
-                );
+                errors.insert(field_name, error.message_it());
             }
         }
     }
 
     (validated_data, errors)
+}
+
+/// Fields where a single dot was read as a thousands separator (`1.234` →
+/// 1234, rule 4 of the amount grammar): position, text as typed, value read.
+/// The results page must show them, because the user may have meant a decimal.
+#[allow(dead_code)] // wired by the web layer (review finding W2/W5)
+pub fn thousands_reading_notes(
+    form_data: &BTreeMap<String, String>,
+    required_positions: &[String],
+) -> Vec<(String, String, f64)> {
+    required_positions
+        .iter()
+        .filter_map(|pos| {
+            let typed = form_data.get(&format!("pos_{pos}"))?.trim();
+            let amount = parse_amount(typed).ok()?;
+            amount
+                .read_dot_as_thousands
+                .then(|| (pos.clone(), typed.to_string(), amount.value))
+        })
+        .collect()
 }
 
 /// Submitted `pos_*` fields that are not positions of the form (crafted or
@@ -161,6 +178,59 @@ mod tests {
         );
 
         assert_eq!(unknown, vec!["pos_36".to_string(), "pos_99".to_string()]);
+    }
+
+    #[test]
+    fn italian_notation_is_read_first_and_the_ambiguous_dot_is_reported() {
+        let submitted = form(&[
+            ("pos_31", "1.234"),
+            ("pos_39", "1.234,56"),
+            ("pos_49", " 150.000 "),
+            ("pos_52", "1234.56"),
+            ("pos_79", "1.234.567"),
+        ]);
+        let required = positions(&["31", "39", "49", "52", "79", "88"]);
+        let (data, errors) = validate_financial_data(&submitted, &required);
+
+        assert!(errors.is_empty());
+        assert_eq!(data["31"], 1234.0);
+        assert_eq!(data["39"], 1234.56);
+        assert_eq!(data["49"], 150_000.0);
+        assert_eq!(data["52"], 1234.56);
+        assert_eq!(data["79"], 1_234_567.0);
+        assert!(!data.contains_key("88"));
+
+        assert_eq!(
+            thousands_reading_notes(&submitted, &required),
+            vec![
+                ("31".to_string(), "1.234".to_string(), 1234.0),
+                ("49".to_string(), "150.000".to_string(), 150_000.0),
+            ]
+        );
+    }
+
+    #[test]
+    fn errors_say_what_is_wrong() {
+        let submitted = form(&[
+            ("pos_31", "1,234.56"),
+            ("pos_39", "1e308"),
+            ("pos_49", "1,234,567"),
+            ("pos_52", "99999999999999999999"),
+        ]);
+        let (data, errors) =
+            validate_financial_data(&submitted, &positions(&["31", "39", "49", "52"]));
+
+        assert!(errors["pos_31"].contains("notazione anglosassone"));
+        assert!(errors["pos_39"].contains("notazione esponenziale"));
+        assert!(errors["pos_49"].contains("più di una virgola"));
+        assert!(errors["pos_52"].contains("importo fuori scala"));
+        for (field, message) in &errors {
+            assert!(
+                message.starts_with("Valore non valido"),
+                "{field}: {message}"
+            );
+        }
+        assert!(data.values().all(|value| *value == 0.0));
     }
 
     #[test]
