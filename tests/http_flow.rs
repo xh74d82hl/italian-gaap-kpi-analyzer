@@ -923,6 +923,8 @@ async fn modifica_dati_brings_back_the_amounts_as_typed() {
         ("pos_79", " 800 "),
         ("pos_59", "1200"),
         ("pos_32", "1.234,56"),
+        // A typed zero is not an empty field: KPI 10 tells them apart.
+        ("pos_85", "0"),
         ("pos_50", ""),
     ]);
     let selected = ["current_ratio", "cash_ratio"];
@@ -941,6 +943,7 @@ async fn modifica_dati_brings_back_the_amounts_as_typed() {
         ("79", " 800 "),
         ("59", "1200"),
         ("32", "1.234,56"),
+        ("85", "0"),
     ] {
         let field = format!("id=\"pos-{pos}\" name=\"pos_{pos}\" value=\"{typed}\"");
         assert!(form.contains(&field), "{field}");
