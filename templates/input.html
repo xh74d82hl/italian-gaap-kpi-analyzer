@@ -37,7 +37,7 @@
         <p>I KPI non sono stati calcolati. Correggi i campi elencati qui sotto e premi di nuovo «Calcola KPI». Gli importi che hai inserito sono stati conservati.</p>
         <ul class="mb-0">
           {% for error in errors %}
-            <li><a href="#pos-{{ error.pos }}">Pos. {{ error.pos }} – {{ error.name }}</a>: {{ error.message }}</li>
+            <li><a href="#pos-{{ error.pos }}">Pos. {{ error.pos }} – {{ error.name }}</a>{{ error.message }}</li>
           {% endfor %}
         </ul>
       </div>

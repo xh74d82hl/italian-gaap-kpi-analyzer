@@ -774,12 +774,14 @@ fieldset.kpi-category > legend {
     border-width: 2px;
 }
 .error-summary a {
+    display: block;
+    padding: 0.65rem 0 0.65rem; /* 44 px tap target */
     color: #58151c;
     font-weight: 600;
     text-decoration: underline;
 }
 .error-summary li {
-    padding: 0.35rem 0;
+    padding: 0 0 0.5rem;
     overflow-wrap: anywhere;
 }
 
@@ -823,7 +825,7 @@ fieldset.kpi-category > legend {
     font-weight: 500;
 }
 .kpi-summary caption {
-    caption-side: bottom;
+    caption-side: top;
 }
 
 /* Mobile: nothing wider than the viewport */
@@ -879,9 +881,29 @@ fieldset.kpi-category > legend {
         border: 1px solid #000000 !important;
         height: auto !important;
     }
+    /* One card per line in a plain block flow: flex rows are cut across pages. */
+    .row.g-3 {
+        display: block;
+        margin: 0;
+    }
     .row.g-3 > [class*="col-"] {
-        width: 50%;
-        flex: 0 0 50%;
+        display: block;
+        width: 100%;
+        padding: 0;
+        margin: 0 0 4mm;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+    .kpi-result-card .card-header,
+    .kpi-result-card .card-body {
+        padding: 2mm 3mm;
+    }
+    .kpi-details dd {
+        margin-bottom: 1mm;
+    }
+    h2 {
+        break-after: avoid;
+        page-break-after: avoid;
     }
     .alert,
     .kpi-warning {
