@@ -268,8 +268,13 @@ async fn valid_balance_sheet_shows_every_kpi_with_the_golden_values() {
     // Total assets = total equity and liabilities = 4,170,000.
     assert!(!body.contains("Non equilibrato"));
     assert_eq!(count(&body, "4170000.00"), 2);
-    assert!(!body.contains("n.d."));
-    assert!(!body.contains("n.s."));
+    assert!(!body.contains(">n.d.<"));
+    assert!(!body.contains(">n.s.<"));
+    // Formula text of each KPI is shown; table headers are scoped.
+    assert!(body.contains("Attività Correnti / Passività Correnti"));
+    assert!(body.contains("<th scope=\"col\""));
+    assert_eq!(count(&body, "<th scope=\"row\""), 19);
+    assert_eq!(count(&body, "<dt>Formula</dt>"), 19);
 }
 
 #[tokio::test]
@@ -304,10 +309,19 @@ async fn non_numeric_value_is_reported_and_the_typed_values_are_kept() {
     let fields = pairs(&[("pos_49", "abc"), ("pos_79", "1500,50")]);
     let (status, _, body) = post_form("/calculate", calculate_body(&["cash_ratio"], &fields)).await;
 
-    assert!(!status.is_server_error());
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert!(!body.contains("Risultati KPI"));
     assert!(body.contains("Valore non valido"));
     assert!(body.contains("value=\"abc\""));
+    // Error summary at the top, linked to the field, and the message next to
+    // the field, tied to it with aria-describedby.
+    assert!(body.contains("role=\"alert\""));
+    assert!(body.contains("1 valore da correggere"));
+    assert!(body.contains("href=\"#pos-49\""));
+    assert!(body.contains("id=\"err-pos-49\""));
+    assert!(body.contains("aria-describedby=\"err-pos-49 hint-importi\""));
+    assert_eq!(count(&body, "aria-invalid=\"true\""), 1);
+    assert!(body.contains("Calcola KPI"));
     assert!(body.contains("value=\"1500,50\""));
     assert!(body.contains("name=\"kpi_keys[]\" value=\"cash_ratio\""));
 }
@@ -344,7 +358,8 @@ async fn zero_denominator_shows_nd() {
     .await;
 
     assert_eq!(status, StatusCode::OK);
-    assert!(count(&body, "n.d.") >= 3);
+    assert!(count(&body, ">n.d.<") >= 3);
+    assert!(body.contains("Non determinabile"));
     assert!(body.contains("0.3333"));
     assert!(!body.contains("inf"));
     assert!(!body.contains("NaN"));
@@ -362,7 +377,8 @@ async fn negative_equity_shows_ns_and_the_warning() {
     .await;
 
     assert_eq!(status, StatusCode::OK);
-    assert!(count(&body, "n.s.") >= 2);
+    assert!(count(&body, ">n.s.<") >= 2);
+    assert!(body.contains("Non significativo"));
     assert!(body.contains("Patrimonio netto negativo o nullo"));
     // KPI 5 is still computed (1.2618) and carries the warning as text.
     assert!(body.contains("1.2618"));
@@ -387,7 +403,7 @@ async fn unknown_position_field_is_rejected() {
     let fields = pairs(&[("pos_49", "100"), ("pos_999", "5")]);
     let (status, _, body) = post_form("/calculate", calculate_body(&["cash_ratio"], &fields)).await;
 
-    assert!(!status.is_server_error());
+    assert_eq!(status, StatusCode::BAD_REQUEST);
     assert!(!body.contains("Risultati KPI"));
     assert!(body.contains("pos_999"));
 }
@@ -396,7 +412,7 @@ async fn unknown_position_field_is_rejected() {
 async fn calculate_without_a_valid_kpi_is_rejected() {
     for body in ["pos_49=100", "kpi_keys%5B%5D=does_not_exist&pos_49=100"] {
         let (status, _, page) = post_form("/calculate", body).await;
-        assert!(!status.is_server_error());
+        assert_eq!(status, StatusCode::BAD_REQUEST);
         assert!(page.contains("Nessun KPI selezionato"));
     }
 }
@@ -413,8 +429,9 @@ async fn get_on_calculate_goes_back_to_the_selection() {
 
 #[tokio::test]
 async fn unknown_route_is_404() {
-    let (status, _, _) = get("/does-not-exist").await;
+    let (status, _, body) = get("/does-not-exist").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
+    assert!(body.contains("Pagina non trovata"));
 
     let (status, _, _) = get("/static/css/../../Cargo.toml").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
@@ -468,4 +485,124 @@ async fn non_form_content_type_is_refused() {
     let (status, _, _) = send(request).await;
 
     assert_eq!(status, StatusCode::UNSUPPORTED_MEDIA_TYPE);
+}
+
+// ------------------------------------------------- accessibility, offline use
+
+async fn the_three_pages() -> Vec<(&'static str, String)> {
+    let case = golden_case("b_crisi_pn_negativo");
+    let keys = kpi_keys();
+    let selected: Vec<&str> = keys.iter().map(|(_, key)| key.as_str()).collect();
+
+    let (_, _, select) = get("/").await;
+    let (_, _, input) = get("/input?kpis=current_ratio,debt_ratio").await;
+    let (_, _, results) = post_form(
+        "/calculate",
+        calculate_body(&selected, &golden_fields(&case)),
+    )
+    .await;
+    vec![("select", select), ("input", input), ("results", results)]
+}
+
+#[tokio::test]
+async fn every_page_has_language_one_h1_landmarks_and_a_skip_link() {
+    for (page, body) in the_three_pages().await {
+        assert!(body.contains("<html lang=\"it\">"), "{page}");
+        assert_eq!(count(&body, "<h1"), 1, "{page}");
+        assert_eq!(count(&body, "<main"), 1, "{page}");
+        assert!(body.contains("<header") && body.contains("<nav"), "{page}");
+        assert!(body.contains("<footer"), "{page}");
+        assert!(body.contains("href=\"#contenuto\""), "{page}");
+        assert!(body.contains("id=\"contenuto\""), "{page}");
+    }
+}
+
+#[tokio::test]
+async fn no_page_loads_anything_from_another_host() {
+    for (page, body) in the_three_pages().await {
+        for text in ["http://", "https://", "src=\"//", "href=\"//", "jsdelivr"] {
+            assert!(!body.contains(text), "{page}: {text}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn vendored_assets_are_served_by_the_app() {
+    for (uri, content_type) in [
+        (
+            "/static/vendor/bootstrap-5.3.3/bootstrap.min.css",
+            "text/css",
+        ),
+        (
+            "/static/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js",
+            "text/javascript",
+        ),
+        (
+            "/static/vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css",
+            "text/css",
+        ),
+        (
+            "/static/vendor/bootstrap-icons-1.11.3/fonts/bootstrap-icons.woff2",
+            "font/woff2",
+        ),
+        (
+            "/static/vendor/bootstrap-icons-1.11.3/fonts/bootstrap-icons.woff",
+            "font/woff",
+        ),
+    ] {
+        let response = build_router()
+            .oneshot(Request::get(uri).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK, "{uri}");
+        let served = response.headers()[header::CONTENT_TYPE].to_str().unwrap();
+        assert!(served.starts_with(content_type), "{uri}: {served}");
+        let bytes = response.into_body().collect().await.unwrap().to_bytes();
+        assert!(bytes.len() > 10_000, "{uri}");
+    }
+}
+
+#[tokio::test]
+async fn every_input_has_a_label_and_sits_in_a_fieldset() {
+    let (_, _, input) = get("/input?kpis=current_ratio").await;
+    let fields = count(&input, "inputmode=\"decimal\"");
+    assert!(fields > 90, "{fields}");
+    assert_eq!(
+        count(&input, "<label class=\"form-label\" for=\"pos-"),
+        fields
+    );
+    assert_eq!(count(&input, "aria-describedby=\"hint-importi\""), fields);
+    assert!(input.contains("id=\"hint-importi\""));
+    assert_eq!(count(&input, "<fieldset"), count(&input, "<legend"));
+    for legend in [
+        "B.I) Immobilizzazioni immateriali",
+        "C.II) Crediti",
+        "C.IV) Disponibilità liquide",
+        "A) Patrimonio netto",
+        "D) Debiti",
+    ] {
+        assert!(
+            input.contains(&format!("<legend>{legend}</legend>")),
+            "{legend}"
+        );
+    }
+
+    let (_, _, select) = get("/").await;
+    assert_eq!(
+        count(&select, "<label class=\"form-check-label\" for=\"kpi-"),
+        19
+    );
+    assert_eq!(count(&select, "<fieldset"), count(&select, "<legend"));
+    assert!(count(&select, "<fieldset") >= 2);
+}
+
+#[tokio::test]
+async fn states_are_text_not_colour_alone() {
+    let fields = pairs(&[("pos_49", "100"), ("pos_79", "40"), ("pos_31", "-5")]);
+    let (_, _, body) = post_form("/calculate", calculate_body(&["cash_ratio"], &fields)).await;
+
+    assert!(body.contains("Attenzione:"));
+    assert!(body.contains("Non equilibrato"));
+    assert!(body.contains("<strong>Nota:</strong>"));
+    assert!(body.contains("Data di elaborazione:"));
 }

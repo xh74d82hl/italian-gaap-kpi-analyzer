@@ -6,8 +6,8 @@ use std::sync::Arc;
 use askama::Template;
 use axum::{
     extract::{Query, RawForm},
-    http::header,
-    response::{Html, IntoResponse, Redirect},
+    http::{header, StatusCode},
+    response::{Html, IntoResponse, Redirect, Response},
     routing::get,
     Router,
 };
@@ -15,7 +15,7 @@ use axum::{
 use app_logic::{
     balance_sheet_config::get_position_names,
     calculator::{calculate_selected_kpis, format_kpi_value, input_notes, validate_balance_sheet},
-    kpi_config::get_available_kpis,
+    kpi_config::{get_available_kpis, CNDCEC_2019_NOTE},
     kpi_requirements_logic::get_kpi_requirements,
     positions,
     validators::{unknown_position_fields, validate_financial_data},
@@ -49,11 +49,23 @@ struct KpiItem {
 #[template(path = "input.html")]
 struct InputTemplate {
     version: &'static str,
-    assets: Vec<PositionInput>,
-    liabilities_equity: Vec<PositionInput>,
+    assets: Vec<PositionGroup>,
+    liabilities_equity: Vec<PositionGroup>,
     selected_kpis: Vec<String>,
-    error_count: usize,
-    error: String,
+    /// One entry per invalid field, in form order: the error summary.
+    errors: Vec<FieldError>,
+}
+
+/// A group of positions shown in one `fieldset` (art. 2424 c.c. structure).
+struct PositionGroup {
+    legend: &'static str,
+    items: Vec<PositionInput>,
+}
+
+struct FieldError {
+    pos: String,
+    name: String,
+    message: String,
 }
 
 struct PositionInput {
@@ -74,6 +86,8 @@ struct ResultsTemplate {
     /// Notes on how the input was read (sign normalised, negative amounts).
     input_notes: Vec<String>,
     edit_url: String,
+    /// Date of the calculation (dd/mm/yyyy), for the printed report.
+    date: String,
 }
 
 struct KpiResultDisplay {
@@ -83,6 +97,10 @@ struct KpiResultDisplay {
     message: String,
     is_ratio: bool,
     description: String,
+    /// Formula text of the KPI.
+    formula: String,
+    /// Sourced note shown next to the KPI (never the unsourced rules of thumb).
+    note: String,
     /// Non-blocking warning shown under a computed value.
     warning: String,
 }
@@ -104,6 +122,58 @@ pub fn build_router() -> Router {
         .route("/input", get(input_page).post(process_kpi_selection))
         .route("/calculate", get(results_redirect).post(calculate_kpis))
         .route("/static/css/custom.css", get(custom_css))
+        .route(
+            "/static/vendor/bootstrap-5.3.3/bootstrap.min.css",
+            get(|| async {
+                asset(
+                    "text/css; charset=utf-8",
+                    include_bytes!("../static/vendor/bootstrap-5.3.3/bootstrap.min.css"),
+                )
+            }),
+        )
+        .route(
+            "/static/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js",
+            get(|| async {
+                asset(
+                    "text/javascript; charset=utf-8",
+                    include_bytes!("../static/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js"),
+                )
+            }),
+        )
+        .route(
+            "/static/vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css",
+            get(|| async {
+                asset(
+                    "text/css; charset=utf-8",
+                    include_bytes!(
+                        "../static/vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css"
+                    ),
+                )
+            }),
+        )
+        .route(
+            "/static/vendor/bootstrap-icons-1.11.3/fonts/bootstrap-icons.woff2",
+            get(|| async {
+                asset(
+                    "font/woff2",
+                    include_bytes!(
+                        "../static/vendor/bootstrap-icons-1.11.3/fonts/bootstrap-icons.woff2"
+                    ),
+                )
+            }),
+        )
+        .route(
+            "/static/vendor/bootstrap-icons-1.11.3/fonts/bootstrap-icons.woff",
+            get(|| async {
+                asset(
+                    "font/woff",
+                    include_bytes!(
+                        "../static/vendor/bootstrap-icons-1.11.3/fonts/bootstrap-icons.woff"
+                    ),
+                )
+            }),
+        )
+        .fallback(not_found)
         .with_state(state)
 }
 
@@ -208,7 +278,21 @@ async fn custom_css() -> impl IntoResponse {
     )
 }
 
-async fn calculate_kpis(RawForm(body): RawForm) -> Html<String> {
+/// Vendored third-party assets (Bootstrap, MIT) are compiled into the binary
+/// too: the app makes no request to any other host.
+fn asset(content_type: &'static str, bytes: &'static [u8]) -> Response {
+    ([(header::CONTENT_TYPE, content_type)], bytes).into_response()
+}
+
+async fn not_found() -> Response {
+    let template = ErrorTemplate {
+        version: VERSION,
+        message: "Pagina non trovata.".to_string(),
+    };
+    (StatusCode::NOT_FOUND, Html(template.render().unwrap())).into_response()
+}
+
+async fn calculate_kpis(RawForm(body): RawForm) -> Response {
     let available_kpis = get_available_kpis();
     let kpi_requirements = get_kpi_requirements();
 
@@ -268,12 +352,17 @@ async fn calculate_kpis(RawForm(body): RawForm) -> Html<String> {
     let (validated_data, errors) = validate_financial_data(&form, &positions_to_validate);
 
     if !errors.is_empty() {
-        // Re-render the form with the submitted values and inline errors.
-        return Html(
-            build_input_template(&selected_kpis, &form, &errors)
-                .render()
-                .unwrap(),
-        );
+        // Re-render the form with the submitted values, the error summary
+        // and the message next to each invalid field.
+        return (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Html(
+                build_input_template(&selected_kpis, &form, &errors)
+                    .render()
+                    .unwrap(),
+            ),
+        )
+            .into_response();
     }
 
     let results = calculate_selected_kpis(&validated_data, &selected_kpis);
@@ -305,6 +394,12 @@ async fn calculate_kpis(RawForm(body): RawForm) -> Html<String> {
             },
             is_ratio: kpi_details.is_ratio,
             description: kpi_details.description_short.clone(),
+            formula: kpi_details.tooltip_info.formula_display.clone(),
+            note: if kpi_details.cndcec_2019_index {
+                CNDCEC_2019_NOTE.to_string()
+            } else {
+                String::new()
+            },
             warning: result.details.clone().unwrap_or_default(),
         });
     }
@@ -321,9 +416,10 @@ async fn calculate_kpis(RawForm(body): RawForm) -> Html<String> {
         balance_liabilities_equity: format!("{:.2}", balance.liabilities_equity),
         input_notes: input_notes(&validated_data),
         edit_url: format!("/input?{edit_query}"),
+        date: chrono::Local::now().format("%d/%m/%Y").to_string(),
     };
 
-    Html(template.render().unwrap())
+    Html(template.render().unwrap()).into_response()
 }
 
 fn parse_selected_kpis(raw: Option<&String>) -> Vec<String> {
@@ -349,9 +445,6 @@ fn build_input_template(
 ) -> InputTemplate {
     let position_names = get_position_names();
 
-    let mut assets = Vec::new();
-    let mut liabilities_equity = Vec::new();
-
     let make_item = |pos: &str| -> Option<PositionInput> {
         let name = position_names.get(pos)?;
         let field_name = format!("pos_{pos}");
@@ -363,44 +456,101 @@ fn build_input_template(
         })
     };
 
-    // The form order (and which side a position is on) lives in `positions`.
-    for pos in positions::ASSETS_FORM_ORDER {
-        if let Some(item) = make_item(pos) {
-            assets.push(item);
+    // The form order (and which side a position is on) lives in `positions`;
+    // the groups below only decide under which legend a position is shown.
+    let group = |order: &[&str], groups: &[(&'static str, &[&str])], fallback: &'static str| {
+        let mut result: Vec<PositionGroup> = Vec::new();
+        for pos in order {
+            let Some(item) = make_item(pos) else { continue };
+            let legend = groups
+                .iter()
+                .find(|(_, members)| members.contains(pos))
+                .map_or(fallback, |(legend, _)| *legend);
+            match result.last_mut() {
+                Some(last) if last.legend == legend => last.items.push(item),
+                _ => result.push(PositionGroup {
+                    legend,
+                    items: vec![item],
+                }),
+            }
         }
-    }
-    for pos in positions::EQUITY_LIABILITIES_FORM_ORDER {
-        if let Some(item) = make_item(pos) {
-            liabilities_equity.push(item);
-        }
-    }
+        result
+    };
 
-    let error_count = assets
+    let assets = group(positions::ASSETS_FORM_ORDER, ASSET_GROUPS, "C.II) Crediti");
+    let liabilities_equity = group(
+        positions::EQUITY_LIABILITIES_FORM_ORDER,
+        EQUITY_LIABILITY_GROUPS,
+        "D) Debiti",
+    );
+
+    let field_errors = assets
         .iter()
         .chain(liabilities_equity.iter())
+        .flat_map(|group| group.items.iter())
         .filter(|item| !item.error.is_empty())
-        .count();
+        .map(|item| FieldError {
+            pos: item.pos.clone(),
+            name: item.name.clone(),
+            message: item.error.clone(),
+        })
+        .collect();
 
     InputTemplate {
         version: VERSION,
         assets,
         liabilities_equity,
         selected_kpis: selected_kpis.to_vec(),
-        error_count,
-        error: if error_count > 0 {
-            "Alcuni valori non sono numeri validi. Correggi i campi evidenziati.".to_string()
-        } else {
-            String::new()
-        },
+        errors: field_errors,
     }
 }
 
-fn render_error(message: &str) -> Html<String> {
+/// Legends of the asset side, art. 2424 c.c. Positions not listed here are the
+/// receivables of class C.II.
+const ASSET_GROUPS: &[(&str, &[&str])] = &[
+    (
+        "A) Crediti verso soci per versamenti ancora dovuti",
+        &["A.RICH", "A.NRICH"],
+    ),
+    (
+        "B.I) Immobilizzazioni immateriali",
+        positions::INTANGIBLE_ASSETS,
+    ),
+    (
+        "B.II) Immobilizzazioni materiali",
+        positions::TANGIBLE_ASSETS,
+    ),
+    (
+        "B.III) Immobilizzazioni finanziarie",
+        positions::FINANCIAL_FIXED_ASSETS,
+    ),
+    ("C.I) Rimanenze", &["31", "32", "33", "34", "35"]),
+    (
+        "C.III) Attività finanziarie che non costituiscono immobilizzazioni",
+        positions::CURRENT_FINANCIAL_ASSETS,
+    ),
+    ("C.IV) Disponibilità liquide", positions::CASH),
+    ("D) Ratei e risconti attivi", &["51", "51.NCA"]),
+];
+
+/// Legends of the equity and liabilities side. Positions not listed here are
+/// the debts of class D.
+const EQUITY_LIABILITY_GROUPS: &[(&str, &[&str])] = &[
+    ("A) Patrimonio netto", positions::TOTAL_EQUITY),
+    ("B) Fondi per rischi e oneri", positions::PROVISIONS),
+    (
+        "C) Trattamento di fine rapporto di lavoro subordinato",
+        positions::TFR,
+    ),
+    ("E) Ratei e risconti passivi", &["88", "88.NCA"]),
+];
+
+fn render_error(message: &str) -> Response {
     let template = ErrorTemplate {
         version: VERSION,
         message: message.to_string(),
     };
-    Html(template.render().unwrap())
+    (StatusCode::BAD_REQUEST, Html(template.render().unwrap())).into_response()
 }
 
 fn redirect_with_error(base: &str, message: &str) -> Redirect {

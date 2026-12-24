@@ -611,3 +611,290 @@ hr.mb-4 {
         min-height: 24px; /* Ensure minimum height for each item */
     }
 } 
+/* ------------------------------------------------------------------------
+   Accessibility, mobile and print layer (web layer pass, v0.4).
+   Contrast ratios (WCAG 2.x, computed) are listed next to each colour pair.
+   ------------------------------------------------------------------------ */
+
+/* Skip link: visible only when focused. #ffffff on #0a58ca = 6.44:1 */
+.skip-link {
+    position: absolute;
+    left: 0.5rem;
+    top: -4rem;
+    z-index: 2000;
+    padding: 0.75rem 1rem;
+    background: #0a58ca;
+    color: #ffffff;
+    border-radius: 0.375rem;
+    font-weight: 600;
+}
+.skip-link:focus {
+    top: 0.5rem;
+    color: #ffffff;
+}
+
+/* Navbar: #ffffff on #0a58ca = 6.44:1 (was #0d6efd, 4.50:1) */
+.app-navbar {
+    background-color: #0a58ca;
+}
+.app-navbar .navbar-brand {
+    color: #ffffff;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+}
+
+/* Secondary text: #495057 on #f8f9fa = 7.76:1, on #ffffff = 8.18:1 */
+.app-muted {
+    color: #495057;
+}
+
+/* Primary button: #ffffff on #0a58ca = 6.44:1 */
+.btn-primary.app-btn {
+    background-color: #0a58ca;
+    border-color: #0a58ca;
+}
+.btn-primary.app-btn:hover,
+.btn-primary.app-btn:focus-visible {
+    background-color: #084298; /* #ffffff on #084298 = 9.36:1 */
+    border-color: #084298;
+}
+/* Outline button: #495057 on #f8f9fa = 7.76:1 */
+.btn-outline-secondary.app-btn {
+    color: #495057;
+    border-color: #495057;
+}
+.btn-outline-secondary.app-btn:hover {
+    color: #ffffff; /* on #495057 = 8.18:1 */
+    background-color: #495057;
+}
+
+/* Tap targets of at least 44 px */
+.app-btn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+}
+#input-data-form .form-control,
+#input-data-form .input-group-text {
+    min-height: 44px;
+}
+#input-data-form .input-group-text {
+    min-width: 5.5rem;
+    border-right: 1px solid #dee2e6;
+}
+.kpi-check {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-left: 0;
+}
+.kpi-check .form-check-input {
+    float: none;
+    flex: 0 0 auto;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0;
+    border-color: #495057;
+}
+.kpi-check .form-check-label {
+    flex: 1 1 auto;
+    padding: 0.5rem 0;
+}
+.kpi-check + .description {
+    margin-left: 2rem !important;
+}
+
+/* Visible keyboard focus: #0a58ca outline on #ffffff = 6.44:1, on #f8f9fa = 6.11:1 */
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible {
+    outline: 3px solid #0a58ca;
+    outline-offset: 2px;
+    box-shadow: none;
+}
+.app-navbar a:focus-visible,
+.skip-link:focus-visible {
+    outline-color: #ffffff;
+}
+main:focus,
+#riepilogo-errori:focus {
+    outline: none;
+}
+
+/* Groups of the input form (art. 2424 c.c.) */
+fieldset.kpi-category > legend {
+    float: none;
+    width: 100%;
+    margin: 0;
+    font-size: 1rem;
+}
+.position-group {
+    margin: 0 0 1.25rem;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+.position-group > legend {
+    float: none;
+    width: 100%;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #212529; /* on #ffffff = 15.43:1 */
+    border-bottom: 1px solid #adb5bd;
+    padding-bottom: 0.25rem;
+    margin-bottom: 0.75rem;
+}
+.position-field {
+    margin-bottom: 0.75rem;
+}
+.position-field .form-label {
+    margin-bottom: 0.25rem;
+    font-size: 0.9rem;
+    color: #212529;
+    overflow-wrap: anywhere;
+}
+
+/* Errors: text and a thick border, never colour alone.
+   #a52834 on #ffffff = 7.11:1; summary links #58151c on #f8d7da = 10.22:1 */
+.field-error {
+    margin: 0.25rem 0 0;
+    padding-left: 0.5rem;
+    border-left: 4px solid #a52834;
+    color: #a52834;
+    font-size: 0.9rem;
+}
+.form-control.is-invalid {
+    border-color: #a52834;
+    border-width: 2px;
+}
+.error-summary a {
+    color: #58151c;
+    font-weight: 600;
+    text-decoration: underline;
+}
+.error-summary li {
+    padding: 0.35rem 0;
+    overflow-wrap: anywhere;
+}
+
+/* Results */
+.kpi-value {
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 0.25rem;
+    color: #212529;
+}
+.kpi-number {
+    font-variant-numeric: tabular-nums;
+}
+.kpi-value-missing {
+    color: #495057; /* on #ffffff = 8.18:1 */
+}
+.kpi-value-missing abbr {
+    text-decoration: underline dotted;
+    cursor: help;
+}
+/* Warning text: #664d03 on #fff3cd = 7.21:1 */
+.kpi-warning {
+    margin: 0.5rem 0;
+    padding: 0.5rem 0.75rem;
+    background: #fff3cd;
+    border-left: 4px solid #664d03;
+    color: #664d03;
+}
+.kpi-details {
+    margin-top: 0.75rem;
+    font-size: 0.9rem;
+}
+.kpi-details dt {
+    color: #495057;
+    font-weight: 600;
+}
+.kpi-details dd {
+    margin-bottom: 0.5rem;
+    overflow-wrap: anywhere;
+}
+.kpi-summary th[scope="row"] {
+    font-weight: 500;
+}
+.kpi-summary caption {
+    caption-side: bottom;
+}
+
+/* Mobile: nothing wider than the viewport */
+@media (max-width: 575.98px) {
+    h1 {
+        font-size: 1.6rem;
+    }
+    #kpi-form .app-btn {
+        flex: 1 1 100%;
+    }
+    .card-body {
+        overflow-wrap: anywhere;
+    }
+}
+
+/* Print: results page as a plain report */
+@media print {
+    @page {
+        size: A4;
+        margin: 15mm;
+    }
+    body {
+        background: #ffffff !important;
+        color: #000000;
+        font-size: 10.5pt;
+    }
+    .skip-link,
+    header,
+    footer,
+    .d-print-none {
+        display: none !important;
+    }
+    main.container {
+        max-width: none;
+        width: 100%;
+        padding: 0;
+        margin: 0;
+    }
+    .print-header {
+        font-size: 9pt;
+        border-bottom: 1px solid #000000;
+        padding-bottom: 2mm;
+        margin-bottom: 4mm;
+    }
+    .kpi-result-card,
+    .alert,
+    .kpi-summary tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+    .kpi-result-card {
+        box-shadow: none !important;
+        border: 1px solid #000000 !important;
+        height: auto !important;
+    }
+    .row.g-3 > [class*="col-"] {
+        width: 50%;
+        flex: 0 0 50%;
+    }
+    .alert,
+    .kpi-warning {
+        background: #ffffff !important;
+        color: #000000 !important;
+        border: 1px solid #000000 !important;
+    }
+    .app-muted,
+    .kpi-details dt,
+    .kpi-value-missing {
+        color: #000000 !important;
+    }
+    a[href]::after {
+        content: none !important;
+    }
+}
