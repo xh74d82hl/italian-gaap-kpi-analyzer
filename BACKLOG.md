@@ -5,7 +5,6 @@ Parked work, decisions and closed history. One line per item.
 ## Parked
 
 - Release: the source shows `0.5.0-dev`; choose the number, tag it, then update the landing page and READMEs, which say the published binaries have the old formulas.
-- Enable GitHub Pages and run `pages.yml` by hand, after the merge to `main`.
 - Repository description on GitHub still says "Flask"; the app is Rust.
 - Input page shows every position, not only those the chosen ratios need, because the balance check needs them all. Reverse: see the comment on `input_page_shows_every_position_whatever_the_selection` in `tests/http_flow.rs`.
 - Abbreviated and micro statements (art. 2435-bis, 2435-ter): no dedicated mode; some ratios are approximate or "n.d.".
@@ -15,6 +14,10 @@ Parked work, decisions and closed history. One line per item.
 - Other accounting standards (IFRS, US GAAP): not started.
 - Host header is not checked: low risk while the app stores nothing; revisit if it ever saves data.
 - Not tested: screen readers, a real phone, Firefox, Safari, a real paste from Excel or a PDF.
+
+## 2026-12-25
+
+- Linked the project website in both READMEs and narrowed the landing download note to say only the 0.4.0 binaries are old, since the source is current. Rejected: keeping the stale note about the cloned source.
 
 ## 2026-12-24
 
