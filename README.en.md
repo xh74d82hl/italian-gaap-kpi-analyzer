@@ -1,220 +1,192 @@
-# italian-gaap-kpi-analyzer (KPI Calculator for Italian Financial Statements) - Version 0.3.x
+# italian-gaap-kpi-analyzer — balance-sheet ratios from the Italian statutory format (art. 2424 of the Civil Code)
 
-<!-- Badges: License, Python Version, Flask Version -->
-![License](https://img.shields.io/github/license/VincenzoRocchi/kpi_cee)
-![Python Version](https://img.shields.io/badge/python-3.12-blue)
-![Flask Version](https://img.shields.io/badge/flask-3.1.0-blue)
+Versione italiana: [README.md](./README.md)
 
-**A web application to calculate Key Performance Indicators (KPIs) from Italian GAAP-compliant financial statements.**
+![License](https://img.shields.io/github/license/xh74d82hl/italian-gaap-kpi-analyzer)
+![Rust edition](https://img.shields.io/badge/rust-2021%20edition-orange)
+![Axum](https://img.shields.io/badge/axum-0.7-blue)
 
-## Table of Contents
-- [About The Project](#about-the-project)
-- [Features](#features)
-- [Demo Screenshots](#demo-screenshots)
-- [Getting Started](#getting-started)
-- [How to Use](#how-to-use)
-- [Building Your Own Executable](#building-your-own-executable)
+A local web application, written in Rust (Axum + Askama), that computes 19 balance-sheet ratios from the line items of the Italian statutory balance sheet (art. 2424 of the Italian Civil Code).
+
+## Contents
+
+- [What it is and who it is for](#what-it-is-and-who-it-is-for)
+- [Limits and known issues](#limits-and-known-issues)
+- [What it computes](#what-it-computes)
+- [Screenshots](#screenshots)
+- [Install and run](#install-and-run)
+- [How to use it](#how-to-use-it)
+- [Privacy](#privacy)
+- [Tests](#tests)
 - [Documentation](#documentation)
-- [Dependencies](#dependencies)
-- [License](#license)
+- [Roadmap](#roadmap)
 - [Contributing](#contributing)
-- [Development](#development)
-- [CI/CD Pipeline (Automated Releases)](#cicd-pipeline-automated-releases)
-- [Roadmap / Future Enhancements](#roadmap--future-enhancements)
-- [Contact](#contact)
+- [Licence](#licence)
 
-## About The Project
+## What it is and who it is for
 
-KPI CEE is a Flask-based web tool designed for financial analysts, accountants, students, and business owners. It simplifies the analysis of financial statements by automatically calculating key financial ratios and KPIs based on the structure defined by the Italian Civil Code (Art. 2424 Codice Civile - CEE format).
+You pick the ratios, type in the balance-sheet items and get, for each ratio, its value, the formula applied with the balance-sheet items it is made of, and any warnings. It is meant for people who read Italian financial statements drawn up in the ordinary (full) format: accountants, auditors, analysts, students, business owners.
 
-This is an open-source project, free to use, modify, and distribute. Use it as a learning tool, a quick calculator, or adapt it to your specific needs!
+It is a calculator, not an opinion on the company: it gives no scores and applies no thresholds that lack a source.
 
-## Features
+## Limits and known issues
 
-- **Italian GAAP Compliance**: Structured around the official CEE format.
-- **Multiple KPI Calculations**: Including Current Ratio, Quick Ratio, Debt to Equity, and more.
-- **Intuitive Web Interface**: Easily select KPIs and input financial data.
-- **Detailed Results**: View calculated KPIs with interpretations.
-- **PDF Export**: Print KPI results (summary or full report with input data) to PDF directly from your browser.
+**Check a formula before you quote its result.** Every ratio has several definitions in the literature and in practice: the one applied here, with its sources and the alternatives that were set aside, is in [docs/kpi/definitions.md](./docs/kpi/definitions.md) (in Italian).
 
-## Demo Screenshots
+- **Balance sheet only.** No ratio uses the income statement (art. 2425): no ROE, ROI, EBITDA, net financial position or DSCR.
+- **Abbreviated (art. 2435-bis) and micro (art. 2435-ter) statements are not fully supported.** There is no dedicated mode; some ratios come out approximate or as "n.d.". The cases are listed at the end of [docs/kpi/definitions.md](./docs/kpi/definitions.md).
+- **Quick ratio.** Accrued income and prepayments stay out of the numerator, by a documented choice. Three of the 95 reference values (the golden cases) use the opposite reading and are not reproduced: an ignored test keeps the question open.
+- **Reversible choices.** Some classifications (provisions and employee severance treated as due entirely after 12 months, the treatment of receivables from shareholders, the numerator of the "payables and accruals" ratios) are reasoned but debatable: they are listed in the "Decisioni" table of [docs/kpi/definitions.md](./docs/kpi/definitions.md), each with the way to reverse it.
+- **The version 0.4.0 binaries contain the old formulas.** The names and results of several ratios changed after that version (see [CHANGELOG.md](./CHANGELOG.md)). To get the formulas described here, build from source.
+- **The input page shows every item** of the format, not only the ones the selected ratios need.
+- **Careful when pasting amounts with a dot: `1.234` means 1234 here.** A single dot followed by exactly three digits is read as a thousands separator; version 0.4.0 read it as a decimal (just over one). The results page says so at the top and lists, after the summary, every amount read this way. The opposite form, `1,234`, is ambiguous and is rejected. The full rules are in [How to use it](#how-to-use-it).
+- **Fixed address.** The server always listens on `127.0.0.1:5001`; changing it means rebuilding.
+- **The interface is in Italian only.**
+- **Nothing is saved.** Data is not kept between sessions and there is no file import or export. The "Stampa PDF" button opens the browser's print dialog.
 
-Below are example screenshots demonstrating the main features and workflow of the KPI Analyzer:
+## What it computes
 
-*The data utilized in these screenshots is available in the `demo-screenshots/data` folder.*
+Nineteen ratios, all from the balance sheet reclassified by liquidity and maturity:
 
-### KPI Selection
+- **Liquidity:** current ratio, quick ratio, cash ratio, net working capital and its share of total assets.
+- **Debt:** total debt to equity, debt to total assets, equity multiplier, financial debt due after 12 months to equity, the two "payables and accruals" ratios (excluding provisions and employee severance) to equity and to total assets, tax and social-security payables to assets.
+- **Structure and coverage:** asset rigidity and elasticity, fixed-asset coverage, non-current asset coverage, tangible net worth, share of intangible assets and of financial assets.
 
-![Screenshot of KPI selection page, showing available KPIs to choose](demo-screenshots/selezione%20kpi.png)
-*Choose which KPIs to calculate from the available list.*
+Definitions, formulas on the item codes and sources: [docs/kpi/definitions.md](./docs/kpi/definitions.md). Five invented balance sheets worked out step by step, independently of the code: [docs/kpi/golden-cases.md](./docs/kpi/golden-cases.md).
 
-### KPI Selection (Scrolled)
+Also:
 
-![Screenshot of KPI selection page after scrolling, showing more KPI options](demo-screenshots/selezione%20kpi_1.png)
-*View of the KPI selection page after scrolling down to see more options.*
+- **Balance check** to the cent (assets = liabilities and equity) on the same totals the ratios use.
+- **Explicit states:** "n.s." (not meaningful) when equity is negative or zero, "n.d." (cannot be determined) when the denominator is zero. Never zero or infinity in place of a value that does not exist.
+- **Warnings** on negative values and on the sign of the negative reserve for treasury shares, which is normalised.
+- **Sourced reading notes:** the texts in [docs/kpi/interpretation.md](./docs/kpi/interpretation.md) are shown on the results page, in the "Come leggerlo" section of each ratio. Three ratios carry a historical sector reference (CNDCEC 2019); the other sixteen have no threshold at all.
 
-### Data Entry
+## Screenshots
 
-![Screenshot of data entry page, where users input financial statement data](demo-screenshots/inserimento%20dati.png)
-*Enter the required financial statement data for KPI calculation.*
+At 1280 px and 390 px wide.
+
+### Selecting the ratios
+
+![Selection page: the ratios grouped by category, each with a checkbox and a description](demo-screenshots/select-kpi-1280.png)
+
+![The same selection page at 390 px](demo-screenshots/select-kpi-390.png)
+
+### Entering the data
+
+![Input page: the balance-sheet items grouped as in art. 2424](demo-screenshots/input-data-1280.png)
+
+![The same input page at 390 px](demo-screenshots/input-data-390.png)
+
+### Input errors
+
+![Input page with the error summary at the top and a message next to each invalid field](demo-screenshots/input-errors-1280.png)
+
+![The same input errors at 390 px](demo-screenshots/input-errors-390.png)
 
 ### Results
 
-![Screenshot of results page, displaying calculated KPIs and their interpretations](demo-screenshots/risultati.png)
-*View the calculated KPIs and their interpretations.*
+![Results page: value, formula and warnings for each ratio, with the outcome of the balance check](demo-screenshots/results-1280.png)
 
-## Getting Started
+![The same results page at 390 px](demo-screenshots/results-390.png)
 
-There are two main ways to use KPI CEE:
+![Results at 390 px with ratios in the "n.s." and "n.d." states](demo-screenshots/results-states-390.png)
 
-### 1. Using Pre-built Releases (Windows & Linux)
+## Install and run
 
-Download ready-to-run executables for Windows and Linux. For macOS, running from source (see below) is the recommended method.
+### From source (recommended)
 
-1. Go to the **[Releases Page](https://github.com/VincenzoRocchi/kpi_cee/releases)**.
-2. Download the archive for your OS (e.g., `kpi_cee-windows.zip` or `kpi_cee-linux.tar.gz`).
-3. Extract the archive.
-4. Run the `kpi_cee` executable found inside the extracted folder.
+You need [Git](https://git-scm.com/) and a stable Rust toolchain installed with [rustup](https://rustup.rs).
 
-For more detailed OS-specific instructions, see the **[Installation Guide in our Docs](./docs/01_installation.md)** (Note: macOS executable instructions may be outdated).
+```bash
+git clone https://github.com/xh74d82hl/italian-gaap-kpi-analyzer.git
+cd italian-gaap-kpi-analyzer
+cargo run --release
+```
 
-### 2. Running from Source Code (Recommended for macOS, also for Windows/Linux)
+When `Server running on http://127.0.0.1:5001` appears, open that address in your browser. If port 5001 is taken, the program says so and exits with status 1.
 
-This gives you more flexibility, is the best way to get the latest updates, and is great if you want to see the code or modify it.
+To get just the executable:
 
-#### Installing `uv` (Recommended Package Installer)
+```bash
+cargo build --release
+./target/release/italian-gaap-kpi-analyzer
+```
 
-We recommend using [`uv`](https://docs.astral.sh/uv/getting-started/installation/) for fast Python package management. Please refer to the [official uv installation guide](https://docs.astral.sh/uv/getting-started/installation/) or a [YouTube tutorial](https://www.youtube.com/results?search_query=python+uv+installer) for up-to-date installation instructions.
+The executable is self-contained: templates, stylesheets, Bootstrap and the icons are compiled into it, so it can be copied and started from any folder.
 
-#### Setup Steps
+### Pre-built binaries (version 0.4.0, old formulas)
 
-1. **Prerequisites:**
-    - **Python:** Version 3.10 or newer is recommended.
-        - **macOS:** The easiest way to install Python is using [Homebrew](https://brew.sh/). Once Homebrew is installed, run: `brew install python`
-        - **Windows/Linux:** Download from the [official Python website](https://www.python.org/downloads/) or use your system's package manager (e.g., `apt` on Debian/Ubuntu).
-    - **Git:** To clone the repository. ([Install Git](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git)).
+The [Releases page](https://github.com/xh74d82hl/italian-gaap-kpi-analyzer/releases) has the 0.4.0 binaries for Linux and Windows (not macOS). **They contain the formulas and the interface from before the revision this README describes**: use them only knowing that the names and results of several ratios differ. Details in [docs/01_installation.md](./docs/01_installation.md).
 
-2. **Clone the repository:**
+## How to use it
 
-    ```bash
-    git clone https://github.com/VincenzoRocchi/kpi_cee.git
-    cd kpi_cee
-    ```
+1. Open `http://127.0.0.1:5001` and pick the ratios.
+2. Enter the balance-sheet items. A field left empty counts as zero in the sums; the exception is the tax and social-security payables ratio, which is "n.d." when none of its fields is filled in.
+   Amounts are typed in Italian notation:
+   - `1234,56`, `1.234,56` and `1.234.567` are read as an Italian reader expects;
+   - `1.234` (a single dot followed by exactly three digits) means 1234 and is reported on the results page;
+   - `1234.56` is still a decimal: the dot cannot be a thousands separator there;
+   - at most two decimals: `1,234`, `150,000`, `0.500` and `1234.567` are rejected, with the right way to write them;
+   - a negative amount takes a minus sign in front (`-1.234,56`), not parentheses;
+   - also rejected: English notation (`1,234.56`), more than one comma, misplaced dots (`1.23.456`), exponent notation (`1e5`), a `+` sign, currency symbols, letters, spaces and apostrophes inside the number, and amounts of 10<sup>15</sup> euro or more.
+3. If a value is not valid, the page comes back with an error summary at the top, a message next to each field and the values you already typed.
+4. Read the results: value, formula, warnings and balance check.
+5. To correct an amount use "Modifica dati", to compute other ratios "Cambia selezione KPI": either way the amounts stay as you typed them. "Nuova analisi" starts from scratch.
+6. To keep the result use "Stampa PDF": it opens the browser's print dialog, with a dedicated print stylesheet.
 
-3. **Set up a Python virtual environment:**
-    - **Using `uv` (Recommended):**
+## Privacy
 
-        ```bash
-        uv venv
-        # Activate the environment (uv will show the command, usually:)
-        # On macOS/Linux: source .venv/bin/activate
-        # On Windows: .venv\Scripts\activate
-        ```
+The server listens only on `127.0.0.1`, that is, on your own computer. The pages load nothing from third parties: Bootstrap and the icons are inside the executable. The data you enter is neither written to disk nor sent anywhere else. Amounts never appear in a page address, so they do not end up in the browser history, and the browser is told not to cache the pages.
 
-    - **Using standard `venv`:**
+## Tests
 
-        ```bash
-        python -m venv venv
-        # On Windows: venv\Scripts\activate
-        # On macOS/Linux: source venv/bin/activate
-        ```
+```bash
+cargo test
+```
 
-4. **Install dependencies:**
-    - **Using `uv` (Recommended, installs from `pyproject.toml`):**
+The suite includes:
 
-        ```bash
-        uv pip install -e .
-        ```
+- a test that recomputes every ratio from the formula printed on the page and compares it with the program's result, so text and calculation cannot drift apart (`src/app_logic/formulas.rs`);
+- unit tests on the formulas, the balance check, how amounts are read, the validators and the items each ratio requires;
+- "golden" tests: the five balance sheets of [docs/kpi/golden-cases.md](./docs/kpi/golden-cases.md), worked out without reading the code, compared with the program's results (`tests/golden/cases.json`);
+- property tests: accounting identities and invariants checked on generated balance sheets (`src/app_logic/property_tests.rs`);
+- HTTP flow tests run in memory, without opening a port (`tests/http_flow.rs`): pages, status codes, error messages, typed values kept, no third-party requests.
 
-    - **Using `pip` (installs Flask from `requirements.txt`):**
+One test is ignored on purpose and documents an open question: the quick-ratio numerator.
 
-        ```bash
-        pip install -r requirements.txt 
-        # Note: For development tools like pytest and PyInstaller, 
-        # ensure they are installed separately if not using the uv command above,
-        # or if they are removed from pyproject.toml's main dependencies in the future.
-        ```
+The checks CI runs on every pull request are:
 
-5. **Set `SECRET_KEY` (Rarely Needed for Local Use):**
-    Flask uses a `SECRET_KEY` for session management. This application will automatically generate a temporary key if one isn't set, which is perfectly fine for its typical local, in-memory operation. If you have a specific need to set it (e.g., advanced session testing), you can do so:
-    - macOS/Linux (in your terminal):
-
-        ```bash
-        export SECRET_KEY='my_local_dev_key'
-        ```
-
-    - Windows (Command Prompt):
-
-        ```bash
-        set SECRET_KEY=my_local_dev_key
-        ```
-
-6. **Run the application:**
-
-    ```bash
-    python app.py
-    ```
-
-    Open your browser and go to `http://127.0.0.1:5001`.
-
-For further details, refer to the **[Installation Guide for Running from Source](./docs/01_installation.md#option-2-running-from-source-code)**.
-
-## How to Use
-
-1. Open your browser and go to `http://127.0.0.1:5001` after starting the application.
-2. Select the KPIs you want to calculate from the list.
-3. Enter the required financial statement data.
-4. View the calculated KPIs and their interpretations on the results page.
-5. Optionally, export the results to PDF.
-
-## Building Your Own Executable
-
-If you've modified the code or want to package it yourself, you can build your own executables using PyInstaller.
-
-Detailed instructions are available in the **[Building from Source Guide](./docs/02_building_from_source.md)**.
+```bash
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
+cargo test --all
+cargo build --release
+```
 
 ## Documentation
 
-For more in-depth information, including project structure and contribution guidelines, please visit our main **[Documentation Hub](./docs/README.md)**.
+- [docs/README.md](./docs/README.md): documentation index.
+- [docs/kpi/definitions.md](./docs/kpi/definitions.md): definitions, sources and reversible decisions (in Italian).
+- [docs/kpi/golden-cases.md](./docs/kpi/golden-cases.md): reference cases (in Italian).
+- [CHANGELOG.md](./CHANGELOG.md): what changed since 0.4.0.
 
-## Dependencies
+## Roadmap
 
-- Python 3.10+ (3.12 recommended)
-- Flask >=3.0.0
-(See `requirements.txt` for the exact Flask version).
+Not done yet:
 
-## License
-
-This project is licensed under the terms detailed in the [LICENSE](./LICENSE) file.
+- Italian and English interface;
+- custom item mappings;
+- income-statement ratios (art. 2425);
+- net financial position and debt-service ratios;
+- Altman Z-score variants;
+- XBRL, CSV and JSON import and export;
+- a mode for abbreviated statements;
+- other accounting standards (IFRS, for example).
 
 ## Contributing
 
-Contributions, suggestions, and bug reports are welcome! Please see our **[Contributing Guide](./docs/04_contributing.md)** for more details.
+Bug reports and proposals: [GitHub Issues](https://github.com/xh74d82hl/italian-gaap-kpi-analyzer/issues). Contribution rules, including how to add a ratio: [docs/04_contributing.md](./docs/04_contributing.md).
 
-## Development
+## Licence
 
-If you're contributing or modifying the code:
-
-- Follow the "Running from Source" steps above to set up your environment, preferably using `uv`.
-- If you used `uv pip install -e .` or installed the project from `pyproject.toml`, development tools like `pytest` (for testing) and `PyInstaller` (for building executables, if you choose to) are already installed as they are listed in `pyproject.toml`.
-- Run tests using Pytest:
-
-    ```bash
-    pytest
-    ```
-
-## CI/CD Pipeline (Automated Releases)
-
-This project uses GitHub Actions to automatically build executables for Windows and Linux, and create GitHub Releases when a new version tag (e.g., `v0.3.0`) is pushed. See the [workflow file](./.github/workflows/release.yml) for details.
-
-## Roadmap / Future Enhancements
-
-Planned features and improvements:
-- Double language support (English/Italian)
-- Possible support for additional balance sheet standards (e.g., IFRS)
-- More mappings and the ability to standardize them for various use cases
-- User-customizable mappings (users can implement their own mapping logic if needed)
-
-## Contact
-
-For questions, support, or suggestions, please open an issue on the [GitHub Issues page](https://github.com/VincenzoRocchi/kpi_cee/issues) or contact the maintainer via the email listed in the repository profile. 
+MIT: see [LICENSE](./LICENSE). Bootstrap and Bootstrap Icons, included under `static/vendor/`, come with their own MIT licences, in their folders.

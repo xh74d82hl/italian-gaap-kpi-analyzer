@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>italian-gaap-kpi-analyzer — indici di bilancio dallo schema dell'art. 2424 c.c.</title>
+<meta name="description" content="Applicazione web locale in Rust: scegli gli indicatori, inserisci le voci dello stato patrimoniale secondo lo schema dell'art. 2424 del codice civile, leggi i risultati. Licenza MIT.">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fb;
+  --surface: #ffffff;
+  --text: #131c2b;
+  --muted: #48556a;
+  --accent: #0a4ea3;
+  --border: #cfd8e6;
+  --button-bg: #0a4ea3;
+  --button-text: #ffffff;
+  --code-bg: #e6ecf5;
+  --chip-bg: #dfe9f8;
+  --chip-text: #0b3a78;
+  --term-bg: #0d1117;
+  --term-text: #d6deeb;
+  --term-prompt: #8fbcff;
+  --term-dim: #9aa7bd;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e131c;
+    --surface: #171e2b;
+    --text: #e7ecf5;
+    --muted: #a7b2c6;
+    --accent: #8fbcff;
+    --border: #33405a;
+    --button-bg: #8fbcff;
+    --button-text: #0e131c;
+    --code-bg: #222c3d;
+    --chip-bg: #1d2a42;
+    --chip-text: #b9d4ff;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  overflow-wrap: break-word;
+}
+h1, h2, h3 { line-height: 1.15; margin: 0; letter-spacing: -0.015em; }
+h1 { font-size: clamp(2rem, 5.2vw, 2.9rem); text-wrap: balance; }
+h2 { font-size: clamp(1.5rem, 4vw, 2.1rem); margin-bottom: 0.9rem; }
+h3 { font-size: 1.15rem; margin-bottom: 0.4rem; }
+p { margin: 0 0 1rem; }
+a { color: var(--accent); text-underline-offset: 0.2em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+img { max-width: 100%; height: auto; display: block; }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; font-size: 0.9em; }
+.wrap { max-width: 70rem; margin: 0 auto; padding: 0 1.25rem; }
+.skip {
+  position: absolute; left: 1rem; top: -4rem; z-index: 10;
+  background: var(--button-bg); color: var(--button-text);
+  padding: 0.6rem 1rem; border-radius: 6px; font-weight: 600;
+}
+.skip:focus { top: 1rem; }
+
+.top { border-bottom: 1px solid var(--border); background: var(--surface); }
+.top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.5rem; padding-top: 0.9rem; padding-bottom: 0.9rem; }
+.brand { font-weight: 700; color: var(--text); text-decoration: none; margin-right: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.98rem; }
+.top ul { display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; list-style: none; margin: 0; padding: 0; }
+.top li a { display: inline-block; padding: 0.3rem 0; color: var(--text); text-decoration: none; border-bottom: 2px solid transparent; }
+.top li a:hover { border-bottom-color: var(--accent); }
+
+.hero { padding: 3rem 0; }
+.hero .wrap { display: grid; gap: 2rem; align-items: center; }
+.hero .wrap > * { min-width: 0; }
+@media (min-width: 62rem) { .hero .wrap { grid-template-columns: 1.15fr 1fr; gap: 3rem; } }
+.kicker { font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 0.8rem; }
+.lead { font-size: 1.18rem; color: var(--muted); margin-top: 1.1rem; max-width: 34rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 1.5rem; }
+.btn { display: inline-block; padding: 0.7rem 1.2rem; border-radius: 8px; font-weight: 600; text-decoration: none; border: 2px solid var(--button-bg); }
+.btn.primary { background: var(--button-bg); color: var(--button-text); }
+.btn.ghost { color: var(--text); }
+.btn:hover { text-decoration: underline; }
+figure { margin: 0; }
+.shot { max-width: 30rem; margin-inline: auto; width: 100%; }
+.shot a { display: block; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 10px 30px rgba(10, 30, 70, 0.12); }
+.shot img { width: 100%; }
+.shot img { -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+@media (prefers-color-scheme: dark) { .shot img { filter: brightness(0.9); } }
+.honest { font-size: 0.98rem; border-left: 4px solid var(--accent); padding-left: 0.9rem; margin-top: 1.2rem; max-width: 34rem; }
+.caution { color: var(--text); }
+figcaption { font-size: 0.9rem; color: var(--muted); margin-top: 0.6rem; }
+
+section { padding: 3.2rem 0; border-top: 1px solid var(--border); }
+.intro { color: var(--muted); max-width: 46rem; }
+.steps { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; gap: 2.5rem; counter-reset: passo; }
+.steps > li { counter-increment: passo; display: grid; gap: 1.2rem; align-items: center; }
+.steps > li > * { min-width: 0; }
+@media (min-width: 62rem) {
+  .steps > li { grid-template-columns: 1fr 1fr; gap: 2.5rem; }
+  .steps > li:nth-child(even) .text { order: 2; }
+}
+.steps h3::before {
+  content: counter(passo); display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; margin-right: 0.6rem;
+  border-radius: 50%; background: var(--button-bg); color: var(--button-text); font-size: 1rem;
+}
+.steps h3 { font-size: 1.35rem; margin-bottom: 0.7rem; }
+.steps p { color: var(--muted); }
+.note { border-left: 4px solid var(--accent); padding: 0.2rem 0 0.2rem 1rem; margin: 2rem 0 0; max-width: 48rem; }
+.note p:last-child { margin-bottom: 0; }
+
+.groups { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; gap: 1rem; }
+@media (min-width: 44rem) { .groups { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 62rem) { .groups { grid-template-columns: repeat(3, 1fr); } }
+.group { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem 1.2rem; min-width: 0; }
+.group h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; }
+.count { font-size: 0.8rem; font-weight: 700; background: var(--chip-bg); color: var(--chip-text); border-radius: 999px; padding: 0.15rem 0.6rem; white-space: nowrap; letter-spacing: 0; }
+.group ul { margin: 0.6rem 0 0; padding-left: 1.1rem; color: var(--muted); font-size: 0.97rem; }
+.group li { margin-bottom: 0.25rem; }
+
+.ways { display: grid; gap: 1.2rem; margin-top: 1.5rem; }
+.ways > * { min-width: 0; }
+@media (min-width: 62rem) { .ways { grid-template-columns: 1fr 1fr; } }
+.way { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.2rem 1.25rem; }
+.way ol { padding-left: 1.2rem; margin: 0.4rem 0 0; }
+.way li { margin-bottom: 0.4rem; }
+.term { background: var(--term-bg); color: var(--term-text); border-radius: 10px; border: 1px solid #2a3344; margin: 0.9rem 0 0; overflow: hidden; }
+.term pre { margin: 0; padding: 0.9rem 1rem; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.85rem; line-height: 1.55; }
+.term pre:focus-visible { outline: 3px solid var(--term-prompt); outline-offset: -3px; }
+.term .prompt { color: var(--term-prompt); }
+.term .dim { color: var(--term-dim); }
+.limits { padding-left: 1.2rem; max-width: 48rem; }
+.limits li { margin-bottom: 0.6rem; }
+footer { border-top: 1px solid var(--border); padding: 2rem 0 3rem; color: var(--muted); font-size: 0.95rem; }
+footer p { margin-bottom: 0.4rem; }
+</style>
+</head>
+<body>
+<a class="skip" href="#contenuto">Salta al contenuto</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#inizio">italian-gaap-kpi-analyzer</a>
+    <nav aria-label="Sezioni della pagina">
+      <ul>
+        <li><a href="#come-funziona">Come funziona</a></li>
+        <li><a href="#indicatori">Indicatori</a></li>
+        <li><a href="#avvio">Avvio</a></li>
+        <li><a href="#limiti">Limiti</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="contenuto">
+  <div class="hero" id="inizio">
+    <div class="wrap">
+      <div>
+        <p class="kicker">Rust · Axum · schema dell'art. 2424 c.c.</p>
+        <h1>Dal bilancio agli indici, in tre schermate.</h1>
+        <p class="lead">Per chi legge bilanci civilistici: analisti, contabili, studenti. Scegli gli indicatori, inserisci le voci dello stato patrimoniale, leggi i risultati. Il calcolo avviene sul tuo computer.</p>
+        <p class="honest">Detto subito: la versione mostrata qui non è ancora quella che si scarica da GitHub. I dettagli sono in <a href="#avvio">Avvio</a>, i limiti in <a href="#limiti">Cosa non fa</a>.</p>
+        <div class="actions">
+          <a class="btn primary" href="#avvio">Avvialo in locale</a>
+          <a class="btn ghost" href="https://github.com/xh74d82hl/italian-gaap-kpi-analyzer">Codice su GitHub</a>
+        </div>
+      </div>
+      <figure class="shot">
+        <a href="assets/app-0-sintesi.png"><img src="assets/app-0-sintesi.png" width="480" height="340"
+             alt="Particolare della schermata dei risultati: il riquadro con l'esito della quadratura del bilancio di esempio e, sotto, l'inizio della tabella di riepilogo con i primi indici, il valore e l'esito."></a>
+        <figcaption>Particolare di una schermata reale, con i dati di un'azienda inventata. Tocca l'immagine per aprirla a grandezza piena.</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <section id="come-funziona" aria-labelledby="t-come">
+    <div class="wrap">
+      <h2 id="t-come">Come funziona</h2>
+      <p class="intro">Tre passaggi, nessun account, nessuna configurazione. Le schermate qui sotto sono catturate dall'applicazione in esecuzione, in una finestra stretta perché si leggano anche da telefono; ogni immagine si apre a grandezza piena.</p>
+      <ol class="steps">
+        <li>
+          <div class="text">
+            <h3>Scegli gli indicatori</h3>
+            <p>Gli indicatori sono divisi in gruppi. Puoi selezionarli tutti con un clic o spuntare solo quelli che ti servono: nei risultati troverai soltanto quelli scelti.</p>
+          </div>
+          <figure class="shot">
+            <a href="assets/app-1-selezione.png"><img src="assets/app-1-selezione.png" width="480" height="600"
+                 alt="Schermata di selezione: i pulsanti per selezionare o deselezionare tutto e procedere, poi le caselle di spunta raggruppate per categoria, ciascuna con il nome dell'indice e una riga di descrizione."></a>
+            <figcaption>Selezione degli indicatori, tutti spuntati. La schermata continua sotto.</figcaption>
+          </figure>
+        </li>
+        <li>
+          <div class="text">
+            <h3>Inserisci le voci di bilancio</h3>
+            <p>Prima l'attivo, poi il passivo con il patrimonio netto, nell'ordine dello schema civilistico (su uno schermo largo, in due colonne affiancate). Gli importi si scrivono all'italiana, con al massimo due decimali: 1234,56 oppure 1.234,56. Attenzione al punto da solo: 1.234 vale milleduecentotrentaquattro, e la pagina dei risultati te lo ricorda. Se un importo non è valido, il modulo spiega perché accanto al campo e conserva gli altri.</p>
+          </div>
+          <figure class="shot">
+            <a href="assets/app-2-inserimento.png"><img src="assets/app-2-inserimento.png" width="480" height="600"
+                 alt="Schermata di inserimento dati: alcune voci dell'attivo, ognuna con la descrizione, il numero di posizione e il campo con l'importo dell'azienda di esempio."></a>
+            <figcaption>Inserimento delle voci, con gli importi dell'azienda di esempio. La schermata comincia prima e continua sotto.</figcaption>
+          </figure>
+        </li>
+        <li>
+          <div class="text">
+            <h3>Leggi i risultati</h3>
+            <p>Prima di tutto un controllo di quadratura, al centesimo: totale attivo contro passivo e patrimonio netto. Poi una tabella di riepilogo e, per ogni indicatore, il valore, la formula applicata con le voci che la compongono, che cosa misura e una nota di lettura con le fonti. Quando un indice non si può calcolare o non ha significato, lo dice («n.d.», «n.s.») invece di mostrare un numero. Dal browser puoi stampare tutto in PDF.</p>
+          </div>
+          <figure class="shot">
+            <a href="assets/app-3-risultati.png"><img src="assets/app-3-risultati.png" width="480" height="600"
+                 alt="Schermata dei risultati: l'esito della quadratura del bilancio in alto e, sotto, la tabella di riepilogo con il nome, il valore e l'esito di ogni indice."></a>
+            <figcaption>Risultati: quadratura in alto, poi il riepilogo degli indicatori. La schermata continua sotto.</figcaption>
+          </figure>
+        </li>
+      </ol>
+      <div class="note">
+        <p><strong>Sui dati degli esempi.</strong> «Officine Esempio S.p.A.» non esiste: è un bilancio sintetico costruito per le schermate, con totale attivo di 13.470.000 euro pari a passivo più patrimonio netto. I valori che vedi dimostrano l'interfaccia, non sono un giudizio su nessuno.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="indicatori" aria-labelledby="t-indicatori">
+    <div class="wrap">
+      <h2 id="t-indicatori">Gli indicatori</h2>
+      <!-- kpi:list:start -->
+      <p class="intro">19 indicatori in 6 gruppi, calcolati dalle voci dello stato patrimoniale. Nomi e gruppi sono copiati dall'applicazione in esecuzione, insieme alle schermate.</p>
+      <p class="intro caution"><strong>Prima di citarne uno:</strong> per molti indici esistono più definizioni. Accanto a ogni risultato il programma mostra la formula che ha applicato: controlla che sia quella che ti serve.</p>
+      <ul class="groups">
+        <li class="group">
+          <h3>Indici di Liquidità <span class="count">5</span></h3>
+          <ul>
+            <li>Indice di Liquidità di Cassa (Cash Ratio)</li>
+            <li>Indice di Liquidità Corrente</li>
+            <li>Incidenza del Capitale Circolante Netto</li>
+            <li>Indice di Liquidità Immediata (Acid Test)</li>
+            <li>Capitale Circolante Netto (Working Capital)</li>
+          </ul>
+        </li>
+        <li class="group">
+          <h3>Indici di Indebitamento <span class="count">6</span></h3>
+          <ul>
+            <li>Indice di Indebitamento sul Totale Attivo (Debt Ratio)</li>
+            <li>Indice di Indebitamento (debiti e ratei, escl. fondi e TFR) su Totale Attivo</li>
+            <li>Indice di Indebitamento Complessivo (Mezzi di terzi / Patrimonio netto)</li>
+            <li>Indice di Indebitamento (debiti e ratei, escl. fondi e TFR) su Patrimonio Netto</li>
+            <li>Debiti Finanziari oltre 12 mesi su Patrimonio Netto</li>
+            <li>Indice Debiti Tributari/Previdenziali su Attivo</li>
+          </ul>
+        </li>
+        <li class="group">
+          <h3>Indici di Struttura <span class="count">4</span></h3>
+          <ul>
+            <li>Indice di Elasticità degli Attivi</li>
+            <li>Indice di Rigidità degli Attivi</li>
+            <li>Incidenza delle Attività Finanziarie</li>
+            <li>Incidenza delle Attività Immateriali</li>
+          </ul>
+        </li>
+        <li class="group">
+          <h3>Indici di Copertura <span class="count">2</span></h3>
+          <ul>
+            <li>Indice di Copertura degli Immobilizzi</li>
+            <li>Copertura Attività Non Correnti</li>
+          </ul>
+        </li>
+        <li class="group">
+          <h3>Indici di Patrimonio <span class="count">1</span></h3>
+          <ul>
+            <li>Patrimonio Netto Tangibile</li>
+          </ul>
+        </li>
+        <li class="group">
+          <h3>Indici di Leva Finanziaria <span class="count">1</span></h3>
+          <ul>
+            <li>Moltiplicatore del Capitale Proprio (Leva finanziaria, Totale attivo / PN)</li>
+          </ul>
+        </li>
+      </ul>
+      <!-- kpi:list:end -->
+    </div>
+  </section>
+
+  <section id="avvio" aria-labelledby="t-avvio">
+    <div class="wrap">
+      <h2 id="t-avvio">Avvio</h2>
+      <p class="intro">Il programma è un solo eseguibile: modelli di pagina e foglio di stile sono compilati al suo interno. Una volta avviato, risponde all'indirizzo <code>http://127.0.0.1:5001</code> del tuo computer.</p>
+      <p class="intro caution"><strong>Oggi si scarica ancora la versione precedente:</strong> finché quella mostrata qui non entra nel ramo principale, sia i binari (0.4.0) sia il sorgente clonato hanno formule, nomi e schermate diversi, leggono 1.234 come un decimale e prendono lo stile delle pagine da una CDN. Quella mostrata qui si presenta come 0.5.0-dev.</p>
+      <div class="ways">
+        <div class="way">
+          <h3>Con i binari già pronti</h3>
+          <p>Per Windows e Linux. Su macOS si parte dal sorgente. Gli archivi portano ancora il vecchio nome del progetto, <code>kpi_cee</code>.</p>
+          <ol>
+            <li>Apri la <a href="https://github.com/xh74d82hl/italian-gaap-kpi-analyzer/releases">pagina dei rilasci</a> e scarica <code>kpi_cee-windows.zip</code> oppure <code>kpi_cee-linux.tar.gz</code>.</li>
+            <li>Estrai l'archivio e avvia l'eseguibile che contiene.</li>
+            <li>Apri il browser su <code>http://127.0.0.1:5001</code>.</li>
+          </ol>
+        </div>
+        <div class="way">
+          <h3>Dal sorgente</h3>
+          <p>Serve una toolchain Rust stabile; nient'altro.</p>
+          <div class="term">
+            <pre tabindex="0" role="region" aria-label="Comandi per avviare dal sorgente"><span class="prompt">$</span> git clone https://github.com/xh74d82hl/italian-gaap-kpi-analyzer.git
+<span class="prompt">$</span> cd italian-gaap-kpi-analyzer
+<span class="prompt">$</span> cargo run
+<span class="dim">Server running on http://127.0.0.1:5001</span></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="limiti" aria-labelledby="t-limiti">
+    <div class="wrap">
+      <h2 id="t-limiti">Cosa non fa</h2>
+      <ul class="limits">
+        <li><strong>Non legge il conto economico.</strong> Gli indicatori di oggi usano solo lo stato patrimoniale: niente redditività, niente margini.</li>
+        <li><strong>Non importa file.</strong> Le voci si inseriscono a mano nel modulo; non c'è caricamento da XBRL, PDF o fogli di calcolo.</li>
+        <li><strong>Non ha una modalità per i bilanci abbreviati e micro.</strong> Con quegli schemi alcuni indici risultano approssimati o «n.d.».</li>
+        <li><strong>Non sostituisce il tuo giudizio.</strong> Non dà voti né giudizi sull'impresa: prima di mettere un indice in una relazione, ricontrolla la formula. Chi ha scritto questa pagina lo farebbe due volte.</li>
+        <li><strong>Non salva e non trasmette nulla.</strong> Gli importi restano sul tuo computer: il programma non li scrive su disco e le pagine non caricano nulla da altri siti, quindi funziona anche senza rete. Per conservare un risultato, stampalo.</li>
+        <li><strong>Non cambia porta.</strong> Usa sempre la 5001; se è occupata, te lo dice e si ferma.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Software libero con <a href="https://github.com/xh74d82hl/italian-gaap-kpi-analyzer/blob/main/LICENSE">licenza MIT</a>. Codice e segnalazioni: <a href="https://github.com/xh74d82hl/italian-gaap-kpi-analyzer">github.com/xh74d82hl/italian-gaap-kpi-analyzer</a> · <a href="https://github.com/xh74d82hl/italian-gaap-kpi-analyzer/issues">apri una segnalazione</a>.</p>
+    <p>Dello stesso autore: <a href="https://github.com/xh74d82hl/francesco">Francesco</a>, skill per revisione legale e organo di controllo · <a href="https://github.com/xh74d82hl">profilo GitHub</a>.</p>
+    <p>Questa pagina non carica font, script o tracciatori esterni.</p>
+  </div>
+</footer>
+</body>
+</html>

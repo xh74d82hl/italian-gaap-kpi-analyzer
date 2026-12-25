@@ -1,36 +1,67 @@
-<!DOCTYPE html>
-<html lang="it">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KPI CEE Analyzer - Selezione KPI</title>
-    <link href="/static/css/custom.css" rel="stylesheet">
-</head>
-<body>
-    <div class="container">
-        <h1>KPI CEE Analyzer</h1>
-        <p class="version">Versione 0.4.0</p>
-        
-        <form action="/input" method="post">
-            <h2>Seleziona i KPI da calcolare:</h2>
-            
-            {% for category in categories %}
-                <div class="category">
-                    <h3>{{ category.name }}</h3>
-                    {% for kpi in category.kpis %}
-                        <div class="kpi-item">
-                            <label>
-                                <input type="checkbox" name="kpi_keys" value="{{ kpi.key }}">
-                                <strong>{{ kpi.name }}</strong>
-                            </label>
-                            <p class="description">{{ kpi.description }}</p>
-                        </div>
-                    {% endfor %}
-                </div>
-            {% endfor %}
-            
-            <button type="submit" class="btn-primary">Procedi all'inserimento dati</button>
-        </form>
+{% extends "base.html" %}
+
+{% block title %}Selezione dei KPI – italian-gaap-kpi-analyzer{% endblock %}
+
+{% block content %}
+  <h1>italian-gaap-kpi-analyzer</h1>
+  <p class="app-muted">Versione {{ version }}</p>
+
+  {% if !error.is_empty() %}
+    <div class="alert alert-danger" role="alert" id="errore-selezione">
+      <strong>Errore:</strong> {{ error }} Spunta almeno una casella qui sotto e premi «Procedi all'inserimento dati».
     </div>
-</body>
-</html>
+  {% endif %}
+
+  {% if !typed_values.is_empty() %}
+    <div class="alert alert-info" id="importi-conservati">
+      <strong>Nota:</strong> gli importi già inseriti sono conservati: li ritrovi nel modulo dopo aver scelto i KPI.
+    </div>
+  {% endif %}
+
+  <form action="/input" method="post" id="kpi-form">
+    {% for field in typed_values %}
+      <input type="hidden" name="{{ field.0 }}" value="{{ field.1 }}">
+    {% endfor %}
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+      <h2 class="h4 mb-0 me-auto">Seleziona i KPI da calcolare</h2>
+      <button type="button" class="btn btn-outline-secondary app-btn" id="select-all" hidden>
+        Seleziona tutti
+      </button>
+      <button type="button" class="btn btn-outline-secondary app-btn" id="deselect-all" hidden>
+        Deseleziona tutti
+      </button>
+      <button type="submit" class="btn btn-primary app-btn">Procedi all'inserimento dati</button>
+    </div>
+
+    <div class="row g-3">
+      {% for category in categories %}
+        <div class="col-12">
+          <fieldset class="card shadow-sm kpi-category">
+            <legend class="card-header fw-bold">{{ category.name }}</legend>
+            <div class="card-body">
+              <div class="row g-3">
+                {% for kpi in category.kpis %}
+                  <div class="col-md-6">
+                    <div class="form-check kpi-check">
+                      <input class="form-check-input" type="checkbox" name="kpi_keys"
+                             id="kpi-{{ kpi.key }}" value="{{ kpi.key }}"
+                             aria-describedby="desc-{{ kpi.key }}"{% if kpi.checked %} checked{% endif %}>
+                      <label class="form-check-label" for="kpi-{{ kpi.key }}">
+                        <strong>{{ kpi.name }}</strong>
+                      </label>
+                    </div>
+                    <p class="description app-muted small mb-0 ms-4" id="desc-{{ kpi.key }}">{{ kpi.description }}</p>
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+          </fieldset>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="mt-4 mb-4">
+      <button type="submit" class="btn btn-primary app-btn">Procedi all'inserimento dati</button>
+    </div>
+  </form>
+{% endblock %}

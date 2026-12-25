@@ -1,61 +1,60 @@
-# Installation Guide
+# Installation
 
-There are several ways to get KPI CEE running on your system.
+The application is a Rust web server (Axum + Askama) that runs on your own computer. It needs no database, no configuration file and no environment variable.
 
-## Option 1: Using Pre-built Executables (Recommended for most users)
+## Option 1: run from source (recommended)
 
-Pre-built versions of the application for Windows, macOS, and Linux are available for download from the [GitHub Releases page](https://github.com/yourusername/kpi_cee/releases). (Replace `yourusername/kpi_cee` with the actual repository path).
+This is the only way to get the current formulas and interface.
 
-1.  Navigate to the Releases page.
-2.  Download the archive (`.zip` or `.tar.gz`) for your operating system.
-3.  Extract the archive.
-4.  Run the `kpi_cee` executable (or `kpi_cee.app` on macOS) found within the extracted folder.
+1.  **Install a stable Rust toolchain** with [rustup](https://rustup.rs):
 
-For detailed instructions on running the executables, please refer to the main [README.md#downloading-and-running-pre-built-executables](../README.md#downloading-and-running-pre-built-executables) of the project.
-
-## Option 2: Running from Source Code (For developers or users comfortable with Python)
-
-This method requires Python to be installed on your system (Python 3.12+ recommended).
-
-1.  **Clone the repository:**
-    ```bash
-    git clone https://github.com/yourusername/kpi_cee.git # Replace with your actual repository path
-    cd kpi_cee
-    ```
-
-2.  **Set up a Python virtual environment:**
-    ```bash
-    python -m venv venv
-    # On Windows:
-    # venv\Scripts\activate
-    # On macOS/Linux:
-    # source venv/bin/activate
-    ```
-
-3.  **Install dependencies:**
-    ```bash
-    pip install -r requirements.txt
-    ```
-
-4.  **Set the `SECRET_KEY` environment variable:**
-    Flask uses a `SECRET_KEY` for session management. For local use or development, you can set this environment variable to any non-empty string. This key helps secure session data.
-
-    *   Example for macOS/Linux (in your terminal):
+    *   **macOS/Linux:**
         ```bash
-        export SECRET_KEY='your_chosen_local_key'
+        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
         ```
-    *   Example for Windows (Command Prompt):
-        ```bash
-        set SECRET_KEY=your_chosen_local_key
-        ```
-    *   Example for Windows (PowerShell):
-        ```bash
-        $env:SECRET_KEY="your_chosen_local_key"
-        ```
-    Choose any string you like for local runs; it doesn't need to be cryptographically complex for this purpose.
+    *   **Windows:** download and run `rustup-init.exe` from [rustup.rs](https://rustup.rs).
 
-5.  **Run the application:**
+    Check it:
     ```bash
-    python app.py
+    rustc --version
+    cargo --version
     ```
-    The application should then be accessible at `http://127.0.0.1:5000` in your web browser. 
+
+2.  **Clone the repository:**
+    ```bash
+    git clone https://github.com/xh74d82hl/italian-gaap-kpi-analyzer.git
+    cd italian-gaap-kpi-analyzer
+    ```
+
+3.  **Build and start:**
+    ```bash
+    cargo run --release
+    ```
+    The first build downloads the crates listed in `Cargo.toml`, so it needs network access. When `Server running on http://127.0.0.1:5001` appears, open that address in your browser.
+
+To build once and start the executable directly:
+
+```bash
+cargo build --release
+./target/release/italian-gaap-kpi-analyzer
+```
+
+On Windows the executable is `target\release\italian-gaap-kpi-analyzer.exe`.
+
+The executable is self-contained: templates, stylesheets, Bootstrap and the icon font are compiled into it. It can be copied anywhere and started from any folder, and its pages load nothing from other hosts.
+
+## Option 2: pre-built binaries of version 0.4.0 (old formulas)
+
+The [GitHub Releases page](https://github.com/xh74d82hl/italian-gaap-kpi-analyzer/releases) has binaries of version 0.4.0 for **Linux and Windows**. No macOS binary is published.
+
+**These binaries contain the formulas and the interface from before the formula audit.** The names and results of several KPIs differ from what the READMEs and `docs/kpi/definitions.md` describe; the [changelog](../CHANGELOG.md) lists the differences. Use Option 1 if you need the current formulas.
+
+1.  Download the archive for your system (`kpi_cee-linux.tar.gz` or `kpi_cee-windows.zip`).
+2.  Extract it and start the executable:
+    *   **Linux:** `tar -xzvf kpi_cee-linux.tar.gz`, then `cd kpi_cee && ./kpi_cee`
+    *   **Windows:** extract `kpi_cee-windows.zip` and run `italian-gaap-kpi-analyzer.exe`
+3.  Open `http://127.0.0.1:5001` in your browser.
+
+## If the port is taken
+
+The server always listens on `127.0.0.1:5001`; the address cannot be changed without rebuilding. If the port is already in use, the program prints a message and exits with status 1. Close the other instance, or free the port, and start again.
