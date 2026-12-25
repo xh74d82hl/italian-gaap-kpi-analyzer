@@ -2,6 +2,8 @@
 
 Versione italiana: [README.md](./README.md)
 
+**Project website** (in Italian): <https://xh74d82hl.github.io/italian-gaap-kpi-analyzer/>
+
 ![License](https://img.shields.io/github/license/xh74d82hl/italian-gaap-kpi-analyzer)
 ![Rust edition](https://img.shields.io/badge/rust-2021%20edition-orange)
 ![Axum](https://img.shields.io/badge/axum-0.7-blue)
